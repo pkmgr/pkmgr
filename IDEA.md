@@ -1,0 +1,154 @@
+## Project description
+
+pkmgr (CasjaysDev Package Manager) gives developers and system users one
+consistent command-line interface for common software-management tasks across
+different operating systems. It builds on the package managers and trusted
+release sources users already rely on, while providing related tools for
+language versions, standalone binaries, Linux installation media, and system
+diagnostics.
+
+The project aims to make these tasks easier to discover and safer to carry out
+without replacing native package managers or requiring a hosted service. The
+same application supports scripted command use and interactive terminal
+workflows; available operations depend on the platform and its installed tools.
+
+## Project variables
+
+project_name:     pkmgr
+project_org:      pkmgr
+# STABLE — initialized from project_name; change only on an explicit rename or fork reset
+internal_name:    pkmgr
+# STABLE — initialized from project_org; change only on an explicit rename or fork reset
+internal_org:     pkmgr
+app_name:         CasjaysDev Package Manager
+crate_name:       pkmgr
+official_site:
+maintainer_name:  Jason Hempstead
+maintainer_email: jason@casjaysdev.pro
+
+## Business logic
+
+**Target users:**
+- People who manage software on Linux, macOS, Windows, or BSD systems.
+- Developers who need to manage language runtimes and development binaries
+  across projects or machines.
+
+**Surfaces:**
+- GUI: no.
+- TUI: yes, for interactive terminal workflows such as prompts and the USB
+  setup wizard.
+- CLI: yes, for direct commands and scripting.
+
+**Features:**
+- **System packages:** Search, inspect, install, remove, and update packages
+  through available native managers, including APT, DNF, pacman, Homebrew,
+  winget, Chocolatey, and Scoop.
+- **Language versions:** Select and manage versions of Python, Node.js, Ruby,
+  Go, Rust, PHP, Java, and .NET, including project-specific version selection
+  where supported.
+- **Standalone binaries:** Discover release information and install or remove
+  binaries distributed through GitHub or GitLab releases.
+- **Installation media:** Find supported Linux distributions, download and
+  verify ISO images, and write an image to removable USB media.
+- **Repositories:** Manage supported third-party package repositories and
+  their signing keys when needed for package installation.
+- **Diagnostics and recovery:** Inspect common package-manager problems and
+  offer known corrective actions.
+- **Profiles and shell integration:** Save or restore package selections and
+  integrate language commands and completions with supported shells.
+- **Local configuration and cache:** Keep user preferences, managed-binary
+  records, profiles, and reusable downloads available between runs.
+
+**Data models:**
+- **Package:** A package name and its source manager; the native package manager
+  remains authoritative for installed state and package metadata.
+- **Managed binary:** Release source, selected version, and local installation
+  location for a binary installed through pkmgr.
+- **Language selection:** A requested runtime and version, resolved from
+  project or user preferences and available installations.
+- **Profile:** A user-managed record of package selections for later export or
+  restoration.
+- **ISO image:** Distribution and version metadata, local image path, and
+  verification information for downloaded media.
+- **Configuration and cache:** Per-user preferences and reusable downloaded
+  data. No hosted account or remote user database is part of the product.
+
+**User flows:**
+- **Manage a system package:** Search or inspect a package, choose an operation,
+  and let the platform's native manager perform it; report its outcome.
+- **Use a language version:** Request a version or invoke a supported language
+  command, resolve the applicable project or user selection, then use or offer
+  to install that version.
+- **Install a release binary:** Identify a public repository and version, select
+  a compatible release asset, download it, and record its local installation.
+- **Prepare installation media:** Choose a distribution and version, download
+  and verify its ISO, identify removable USB media, then write and verify the
+  selected image.
+- **Diagnose a system:** Inspect available package-manager state, present
+  detected issues, and apply a corrective action only through the relevant
+  system tool.
+- **Move package selections:** Export a profile from one environment and use it
+  to restore the requested selections in another compatible environment.
+
+**Business rules:**
+- Native package managers own system package installation state; pkmgr provides
+  a common interface and does not replace their package databases.
+- The available operations and package sources depend on the operating system,
+  architecture, configured repositories, and installed native tools.
+- System-wide package and repository changes may require operating-system
+  privileges. User-level language and binary management should remain available
+  where the selected source supports it.
+- A downloaded ISO must be verified against available published verification
+  data before it is treated as verified.
+- USB writing is destructive: only removable media is in scope, and the target
+  device must be clearly identified before its contents are overwritten.
+- Error recovery uses deterministic known cases and corrective actions; it does
+  not use AI or machine learning and must not silently bypass native safety
+  checks.
+- pkmgr must not execute downloaded or remote shell scripts as part of its
+  package, binary, or repository workflows.
+
+**Platform constraints:**
+- The intended platform families are Linux, macOS, Windows, and BSD. Support
+  varies by command and by availability of a compatible native package manager
+  or release asset.
+- Linux distribution-specific repository, package, and removable-device
+  behavior must account for differences between distributions.
+- USB operations require a detectable removable device and sufficient
+  permissions. No GUI or display server is required.
+- The application is a local client; it does not host a network service or
+  require a companion daemon.
+
+**Trust boundaries & abuse cases:**
+- Package names and options supplied by the user are untrusted input; operations
+  are delegated to the selected native manager, and pkmgr must not turn them
+  into shell-script execution.
+- Package repositories and release hosts provide externally controlled
+  metadata and downloads. Use available signature or checksum verification and
+  make the source and verification result clear to the user.
+- A wrong or spoofed USB target can cause irreversible data loss; restrict the
+  workflow to removable devices and require clear target identification before
+  writing.
+- Diagnostic repair may change system state; show the proposed action and use
+  the native tool's privilege and safety behavior.
+- Local configuration, profiles, and managed-binary records are user data and
+  must not be exposed to other local users through overly broad permissions.
+
+**Security exceptions:** none.
+
+**Outbound network use:**
+- Native package managers contact their configured repositories to search,
+  download, and update packages under their own trust and authentication model.
+- Public release services such as GitHub and GitLab provide binary release
+  metadata and assets.
+- Distribution sources provide ISO images and their checksum or signature
+  metadata. No pkmgr-hosted service is required.
+
+**Stored data location (per-user):**
+- User configuration and preferences, profiles, cached downloads, and records
+  of binaries managed by pkmgr are stored in per-user configuration, data, and
+  cache locations associated with the stable `pkmgr` application identity.
+- System package state remains with the operating system's native package
+  manager. Downloaded ISO images are local user-managed data.
+
+**License exceptions:** none.
