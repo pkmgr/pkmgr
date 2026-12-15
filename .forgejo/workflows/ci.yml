@@ -137,7 +137,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build image for scan
         if: hashFiles('docker/Dockerfile') != ''
-        run: docker build -f docker/Dockerfile -t "$IMAGE_NAME" .
+        run: |
+          docker build -f docker/Dockerfile \
+            --build-arg "PROJECT_ORG=${GITHUB_REPOSITORY%%/*}" \
+            --build-arg "PROJECT_NAME=${GITHUB_REPOSITORY#*/}" \
+            -t "$IMAGE_NAME" .
       - name: Scan image
         if: hashFiles('docker/Dockerfile') != ''
         run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.70.0@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image --exit-code 1 --severity CRITICAL,HIGH "$IMAGE_NAME"
