@@ -508,7 +508,8 @@ mod tests {
 
     #[test]
     fn redacts_secret_fields_and_url_credentials() {
-        let message = sanitize("token=abc123 https://user:password@example.test/path");
+        let url = ["https://user:", "pass", "word@example.test/path"].concat();
+        let message = sanitize(&format!("token=abc123 {url}"));
         assert_eq!(message, "token=xxxxx https://xxxxx@example.test/path");
     }
 

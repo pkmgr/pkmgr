@@ -118,8 +118,8 @@ debug/
 release/
 
 # Build output
-binaries/
-releases/
+/binaries/
+/releases/
 pkmgr
 pkmgr-*
 *.exe
