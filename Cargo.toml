@@ -7,7 +7,6 @@ authors = ["Jason Hempstead <jason@casjaysdev.pro>"]
 description = "CasjaysDev Package Manager - Universal package manager with one consistent interface"
 license = "MIT"
 repository = "https://github.com/pkmgr/pkmgr"
-homepage = ""
 readme = "README.md"
 keywords = ["package-manager", "universal", "cli"]
 categories = ["command-line-utilities", "development-tools"]

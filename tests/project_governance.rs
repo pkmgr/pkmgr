@@ -1,0 +1,76 @@
+use serde_json::Value;
+
+#[test]
+fn renovate_tracks_dependencies_across_project_providers() {
+    let config: Value =
+        serde_json::from_str(include_str!("../renovate.json")).expect("valid Renovate JSON");
+    let managers = config["enabledManagers"]
+        .as_array()
+        .expect("enabled managers list");
+    for manager in [
+        "cargo",
+        "github-actions",
+        "gitlabci",
+        "dockerfile",
+        "custom.regex",
+    ] {
+        assert!(
+            managers.iter().any(|value| value == manager),
+            "missing Renovate manager {manager}"
+        );
+    }
+
+    let presets = config["extends"].as_array().expect("Renovate presets");
+    assert!(
+        presets
+            .iter()
+            .any(|value| value == "helpers:pinGitHubActionDigests")
+    );
+
+    let managers = config["customManagers"]
+        .as_array()
+        .expect("custom Renovate managers");
+    let jenkins_manager = managers
+        .iter()
+        .find(|manager| {
+            manager["managerFilePatterns"]
+                .as_array()
+                .is_some_and(|patterns| {
+                    patterns
+                        .iter()
+                        .any(|pattern| pattern == "/(^|/)Jenkinsfile$/")
+                })
+        })
+        .expect("Jenkinsfile Docker manager");
+    assert_eq!(jenkins_manager["datasourceTemplate"], "docker");
+    let match_strings = jenkins_manager["matchStrings"]
+        .as_array()
+        .expect("Jenkins Docker image matchers");
+    assert_eq!(match_strings.len(), 3);
+    assert!(match_strings.iter().any(|pattern| {
+        pattern.as_str().is_some_and(|pattern| {
+            pattern.contains("TOOLCHAIN_IMAGE")
+                && pattern.contains("currentValue")
+                && pattern.contains("currentDigest")
+        })
+    }));
+    assert!(match_strings.iter().any(|pattern| {
+        pattern.as_str().is_some_and(|pattern| {
+            pattern.contains("docker run")
+                && pattern.contains("currentValue")
+                && pattern.contains("currentDigest")
+        })
+    }));
+    assert!(match_strings.iter().any(|pattern| {
+        pattern.as_str().is_some_and(|pattern| {
+            pattern.contains("scripts/docker-run\\.sh")
+                && pattern.contains("currentValue")
+                && pattern.contains("currentDigest")
+        })
+    }));
+    assert!(
+        jenkins_manager["autoReplaceStringTemplate"]
+            .as_str()
+            .is_some_and(|template| template.contains("newDigest"))
+    );
+}

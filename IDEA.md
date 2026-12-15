@@ -24,7 +24,6 @@ internal_name:    pkmgr
 internal_org:     pkmgr
 app_name:         CasjaysDev Package Manager
 crate_name:       pkmgr
-official_site:
 maintainer_name:  Jason Hempstead
 maintainer_email: jason@casjaysdev.pro
 
@@ -183,7 +182,10 @@ maintainer_email: jason@casjaysdev.pro
 - Local configuration, profiles, and managed-binary records are user data and
   must not be exposed to other local users through overly broad permissions.
 
-**Security exceptions:** none.
+**Security exceptions:** The production container runs as root and does not drop
+privileges because pkmgr delegates explicitly requested system package and
+repository operations to native package managers, which require root. The
+container is invoked for a user-selected command and does not run as a service.
 
 **Outbound network use:**
 - Native package managers contact their configured repositories to search,

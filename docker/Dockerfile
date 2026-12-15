@@ -10,8 +10,9 @@ WORKDIR /app
 COPY . .
 
 RUN test -n "$PROJECT_ORG" && test -n "$PROJECT_NAME" && \
+    unset RUSTUP_TOOLCHAIN && \
     VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" \
-    cargo --config .cargo/release-paths.toml \
+      cargo --config .cargo/release-paths.toml \
       --config "target.x86_64-unknown-linux-musl.rustflags=['-C','target-feature=+crt-static']" \
       build --release --target x86_64-unknown-linux-musl && \
     mkdir -p /out && \

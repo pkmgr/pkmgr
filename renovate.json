@@ -3,12 +3,27 @@
   "extends": [
     "config:recommended",
     ":dependencyDashboard",
-    ":semanticCommits"
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigests"
   ],
-  "enabledManagers": ["cargo", "github-actions", "dockerfile", "gitlabci", "regex"],
+  "enabledManagers": ["cargo", "github-actions", "dockerfile", "gitlabci", "custom.regex"],
   "pinDigests": true,
   "rangeStrategy": "bump",
   "labels": ["dependencies"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update Docker images used by Jenkins",
+      "managerFilePatterns": ["/(^|/)Jenkinsfile$/"],
+      "matchStrings": [
+        "(?<prefix>TOOLCHAIN_IMAGE\\s*=\\s*')(?<depName>[a-z0-9./_-]+):(?<currentValue>[a-z0-9._-]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?(?<suffix>')",
+        "(?<prefix>docker run[^\\n]*?\\s)(?<depName>[a-z0-9./_-]+):(?<currentValue>[a-z0-9._-]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?",
+        "(?<prefix>scripts/docker-run\\.sh[^\\n]*?\\s)(?<depName>[a-z0-9./_-]+):(?<currentValue>[a-z0-9._-]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
+      ],
+      "datasourceTemplate": "docker",
+      "autoReplaceStringTemplate": "{{{prefix}}}{{{depName}}}:{{{newValue}}}{{#if newDigest}}@{{{newDigest}}}{{/if}}{{{suffix}}}"
+    }
+  ],
   "packageRules": [
     {
       "matchManagers": ["cargo"],
@@ -21,7 +36,7 @@
       "pinDigests": true
     },
     {
-      "matchManagers": ["dockerfile", "gitlabci"],
+      "matchManagers": ["dockerfile", "gitlabci", "custom.regex"],
       "groupName": "Container images",
       "pinDigests": true
     }

@@ -43,22 +43,24 @@ jobs:
           fetch-depth: 0
       - name: Build release binary
         run: |
+          unset RUSTUP_TOOLCHAIN
           BUILD_EPOCH="$(date -u +%s)"
           VERSION="${GITHUB_REF_NAME#v}"
+          COMMIT_ID="${GITHUB_SHA:0:7}"
           export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
           export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
           case "${{ matrix.target }}" in
-            *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.${{ matrix.target }}.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target '${{ matrix.target }}' ;;
-            *) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target '${{ matrix.target }}' ;;
+            *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.${{ matrix.target }}.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target '${{ matrix.target }}' ;;
+            *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target '${{ matrix.target }}' ;;
           esac
           mkdir -p binaries
           case '${{ matrix.target }}' in *-pc-windows-*) BIN=pkmgr.exe ;; *) BIN=pkmgr ;; esac
           cp "target/${{ matrix.target }}/release/$BIN" "binaries/${PROJECT_NAME}-${{ matrix.artifact }}"
           case '${{ matrix.target }}' in
             *-unknown-linux-musl)
-              LINKAGE="$(ldd "target/${{ matrix.target }}/release/$BIN" 2>&1)"
+              LINKAGE="$(ldd "target/${{ matrix.target }}/release/$BIN" 2>&1 || true)"
               printf '%s\n' "$LINKAGE"
-              grep -qE 'not a dynamic executable|statically linked' <<< "$LINKAGE"
+              grep -qiE 'not a dynamic executable|statically linked|not a valid dynamic program' <<< "$LINKAGE"
               ;;
             *-apple-darwin)
               LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
@@ -126,19 +128,22 @@ jobs:
           fi
       - name: Rebuild all release targets
         run: |
+          unset RUSTUP_TOOLCHAIN
           BUILD_EPOCH="$(date -u +%s)"
           echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
           VERSION="${GITHUB_REF_NAME#v}"
+          COMMIT_ID="${GITHUB_SHA:0:7}"
           export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
           export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
           for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
             case "$TARGET" in
-              *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
-              *) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+              *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
+              *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
             esac
           done
       - name: Create SBOM and aggregate checksums
         run: |
+          unset RUSTUP_TOOLCHAIN
           cp Cargo.toml Cargo.lock binaries/
           (cd binaries && BUILD_EPOCH="$BUILD_EPOCH" cargo cyclonedx --manifest-path Cargo.toml --format json)
           mv -- binaries/pkmgr.cdx.json "binaries/${PROJECT_NAME}-bom.json"

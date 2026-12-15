@@ -1,5 +1,10 @@
 PROJECT_NAME ?= $(shell sed -n 's/^name = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
 PROJECT_ORG ?= $(shell git remote get-url origin 2>/dev/null | sed -E 's#^https?://[^/]+/([^/]+)/.*#\1#;t;s#^git@[^:]+:([^/]+)/.*#\1#')
+PROJECT_REPOSITORY ?= $(shell git remote get-url origin 2>/dev/null)
+PROJECT_LICENSE ?= $(shell sed -n 's/^license = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+MAINTAINER_NAME ?= $(shell sed -n 's/^maintainer_name:[[:space:]]*//p' IDEA.md | head -n 1)
+MAINTAINER_EMAIL ?= $(shell sed -n 's/^maintainer_email:[[:space:]]*//p' IDEA.md | head -n 1)
+MAINTAINER_ANNOTATION = $(MAINTAINER_NAME)$(if $(strip $(MAINTAINER_EMAIL)), <$(MAINTAINER_EMAIL)>)
 INTERNAL_NAME ?= $(shell sed -n 's/^internal_name:[[:space:]]*//p' IDEA.md | head -n 1)
 INTERNAL_ORG ?= $(shell sed -n 's/^internal_org:[[:space:]]*//p' IDEA.md | head -n 1)
 
@@ -25,9 +30,24 @@ DOCKER_MEM ?= 8g
 DOCKER_CPUS ?= 2
 DOCKER_CPU_SHARES ?= 256
 DOCKER_TIMEOUT ?= 3600
+PKMGR_INCUS_TESTS ?= 0
+PKMGR_INCUS_BINARY ?=
+INCUS_CLIENT ?= $(shell command -v incus 2>/dev/null)
+INCUS_SOCKET ?= $(if $(XDG_RUNTIME_DIR),$(XDG_RUNTIME_DIR)/incus/unix.socket,/var/lib/incus/unix.socket)
+
+ifeq ($(PKMGR_INCUS_TESTS),1)
+ifeq ($(strip $(INCUS_CLIENT)),)
+$(error INCUS_TESTS=1 requires the Incus client on the host)
+endif
+ifeq ($(wildcard $(INCUS_SOCKET)),)
+$(error INCUS_TESTS=1 requires a running Incus daemon socket at $(INCUS_SOCKET))
+endif
+INCUS_DOCKER_ARGS = -v "$(INCUS_CLIENT):/usr/local/bin/incus:ro" -v "$(INCUS_SOCKET):$(INCUS_SOCKET)"
+endif
 
 REGISTRY ?= ghcr.io/$(shell printf '%s' '$(PROJECT_ORG)/$(INTERNAL_NAME)' | tr '[:upper:]' '[:lower:]')
 PROJECT_IMAGE ?= casjaysdev/rust:latest
+RUST_TOOLCHAIN ?= $(shell sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)
 
 CARGO_DOCKER = timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthcheck \
 	--name $(PROJECT_NAME)-$$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8) \
@@ -40,27 +60,31 @@ CARGO_DOCKER = timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthcheck 
 	-v "$(RUSTUP_CACHE)":/usr/local/share/rustup \
 	-v "$(SCCACHE_CACHE)":/root/.cache/sccache \
 	-v "$(CARGO_TARGET)":/app/target \
+	$(INCUS_DOCKER_ARGS) \
 	-w /app \
 	-e CARGO_HOME=/usr/local/share/cargo \
 	-e RUSTUP_HOME=/usr/local/share/rustup \
-	-e RUSTUP_TOOLCHAIN=stable \
+	-e RUSTUP_TOOLCHAIN=$(RUST_TOOLCHAIN) \
 	-e CARGO_INCREMENTAL=0 \
 	-e RUSTC_WRAPPER=sccache \
 	-e CARGO_TARGET_DIR=/app/target \
+	-e PKMGR_INCUS_TESTS=$(PKMGR_INCUS_TESTS) \
+	-e PKMGR_INCUS_BINARY=$(PKMGR_INCUS_BINARY) \
 	-e VERSION=$(VERSION) \
 	-e COMMIT_ID=$(COMMIT_ID) \
 	-e BUILD_EPOCH=$(BUILD_EPOCH) \
 	$(PROJECT_IMAGE)
 
-RUSTUP_SEED_DOCKER = docker run --rm --no-healthcheck \
+RUSTUP_SEED_DOCKER = timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthcheck \
 	--name $(PROJECT_NAME)-$$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8) \
+	--memory=$(DOCKER_MEM) --cpus=$(DOCKER_CPUS) --cpu-shares=$(DOCKER_CPU_SHARES) \
 	-v "$(CARGO_CACHE)":/tmp/cargo-cache \
 	-v "$(RUSTUP_CACHE)":/tmp/rustup-cache \
 	-v "$(SCCACHE_CACHE)":/root/.cache/sccache \
 	$(PROJECT_IMAGE)
 
 .DEFAULT_GOAL := help
-.PHONY: build test release docker dev clean help prepare-caches
+.PHONY: build fmt lint test test-incus release docker dev clean help prepare-caches
 
 prepare-caches:
 	@mkdir -p "$(CARGO_CACHE)" "$(RUSTUP_CACHE)" "$(SCCACHE_CACHE)" "$(CARGO_TARGET)"
@@ -72,6 +96,12 @@ build: prepare-caches
 	@mkdir -p "$(BINDIR)"
 	$(CARGO_DOCKER) cargo build --target "$(TARGET)"
 	@cp "$(CARGO_TARGET)/$(TARGET)/debug/$(PROJECT_NAME)" "$(BINDIR)/$(PROJECT_NAME)"
+
+fmt: prepare-caches
+	$(CARGO_DOCKER) cargo fmt --all
+
+lint: prepare-caches
+	$(CARGO_DOCKER) sh -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets --all-features -- -D warnings'
 
 dev: prepare-caches
 	$(CARGO_DOCKER) cargo run -- $(ARGS)
@@ -100,6 +130,10 @@ test: prepare-caches
 	cargo run -- --licenses > "$$run_dir/licenses.smoke.md"; \
 	test -s "$$run_dir/licenses.smoke.md"'
 
+test-incus:
+	$(MAKE) release TARGETS=x86_64-unknown-linux-musl
+	$(MAKE) test PKMGR_INCUS_TESTS=1 PKMGR_INCUS_BINARY="$(RELDIR)/$(PROJECT_NAME)-linux-amd64"
+
 release: prepare-caches
 	@mkdir -p "$(RELDIR)"
 	$(CARGO_DOCKER) sh -c 'set -eu; \
@@ -108,9 +142,7 @@ release: prepare-caches
 	export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"; \
 	for target in $(TARGETS); do \
 	  case "$$target" in \
-	    *-unknown-linux-musl|*-pc-windows-gnu) \
-	      cargo --config .cargo/release-paths.toml --config "target.$$target.rustflags=[\"-C\",\"target-feature=+crt-static\"]" zigbuild --release --target "$$target" ;; \
-	    aarch64-pc-windows-gnullvm) \
+	    *-unknown-linux-musl|*-pc-windows-gnu|aarch64-pc-windows-gnullvm) \
 	      cargo --config .cargo/release-paths.toml --config "target.$$target.rustflags=[\"-C\",\"target-feature=+crt-static\"]" zigbuild --release --target "$$target" ;; \
 	    *) cargo --config .cargo/release-paths.toml zigbuild --release --target "$$target" ;; \
 	  esac; \
@@ -125,13 +157,31 @@ release: prepare-caches
 	  esac; \
 	  binary="$(PROJECT_NAME)"; \
 	  case "$$target" in *-pc-windows-*) binary="$(PROJECT_NAME).exe" ;; esac; \
-	  cp "target/$$target/release/$$binary" "$(RELDIR)/$$artifact"; \
+	  binary_path="target/$$target/release/$$binary"; \
+	  case "$$target" in \
+	    *-unknown-linux-musl) \
+	      linkage=$$(ldd "$$binary_path" 2>&1) || true; printf '%s\n' "$$linkage"; \
+	      printf '%s\n' "$$linkage" | grep -qiE "not a dynamic executable|statically linked|not a valid dynamic program" ;; \
+	    *-apple-darwin) \
+	      llvm_objdump="$$(rustc --print sysroot)/lib/rustlib/$$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; \
+	      test -x "$$llvm_objdump"; linkage=$$("$$llvm_objdump" --macho --dylibs-used "$$binary_path"); \
+	      printf '%s\n' "$$linkage"; \
+	      if printf '%s\n' "$$linkage" | tail -n +2 | grep -Ev "^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\\.B\\.dylib|libSystem\\.B\\.dylib([[:space:]]|$$))"; then \
+	        echo "Unexpected non-Apple dynamic library dependency: $$target" >&2; exit 1; fi ;; \
+	    *-pc-windows-*) \
+	      llvm_objdump="$$(rustc --print sysroot)/lib/rustlib/$$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; \
+	      test -x "$$llvm_objdump"; dependencies=$$("$$llvm_objdump" --private-headers "$$binary_path" | sed -n "s/^[[:space:]]*DLL Name: //p" | tr "[:upper:]" "[:lower:]"); \
+	      test -n "$$dependencies"; printf '%s\n' "$$dependencies"; \
+	      if printf '%s\n' "$$dependencies" | grep -Ev "^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\\.dll$$"; then \
+	        echo "Unexpected non-Windows system DLL dependency: $$target" >&2; exit 1; fi ;; \
+	  esac; \
+	  cp "$$binary_path" "$(RELDIR)/$$artifact"; \
 	  strip "$(RELDIR)/$$artifact" 2>/dev/null || true; \
 	done; \
 	cp /app/Cargo.toml /app/Cargo.lock "$(RELDIR)/"; \
 	cd "$(RELDIR)"; \
 	cargo cyclonedx --manifest-path Cargo.toml --format json; \
-	mv -- pkmgr.cdx.json "$(PROJECT_NAME)-bom.json"; \
+	mv -- "$(PROJECT_NAME).cdx.json" "$(PROJECT_NAME)-bom.json"; \
 	rm -- Cargo.toml Cargo.lock; \
 	release_file_list=$$(mktemp "$(PROJECT_TMP_DIR)/runs/release-files-XXXXXX"); \
 	trap '\''rm -- "$$release_file_list"'\'' EXIT INT TERM; \
@@ -141,6 +191,22 @@ release: prepare-caches
 
 docker:
 	docker buildx build --platform linux/amd64 --load \
+		--annotation "manifest:maintainer=$(MAINTAINER_ANNOTATION)" \
+		--annotation "manifest:org.opencontainers.image.vendor=$(PROJECT_ORG)" \
+		--annotation "manifest:org.opencontainers.image.authors=$(PROJECT_ORG)" \
+		--annotation "manifest:org.opencontainers.image.title=$(PROJECT_NAME)" \
+		--annotation "manifest:org.opencontainers.image.base.name=$(PROJECT_NAME)" \
+		--annotation "manifest:org.opencontainers.image.description=Containerized version of $(PROJECT_NAME)" \
+		--annotation "manifest:org.opencontainers.image.url=$(PROJECT_REPOSITORY)" \
+		--annotation "manifest:org.opencontainers.image.source=$(PROJECT_REPOSITORY)" \
+		--annotation "manifest:org.opencontainers.image.documentation=$(PROJECT_REPOSITORY)" \
+		--annotation "manifest:org.opencontainers.image.vcs-type=Git" \
+		--annotation "manifest:com.github.containers.toolbox=false" \
+		--annotation "manifest:org.opencontainers.image.licenses=$(PROJECT_LICENSE)" \
+		--annotation "manifest:org.opencontainers.image.created=$(BUILD_DATE)" \
+		--annotation "manifest:org.opencontainers.image.version=$(VERSION)" \
+		--annotation "manifest:org.opencontainers.image.schema-version=$(VERSION)" \
+		--annotation "manifest:org.opencontainers.image.revision=$(COMMIT_ID)" \
 		--build-arg PROJECT_ORG="$(PROJECT_ORG)" \
 		--build-arg PROJECT_NAME="$(PROJECT_NAME)" \
 		--build-arg VERSION="$(VERSION)" \
@@ -157,9 +223,11 @@ clean:
 help:
 	@printf '%s\n' \
 		'build    Build the debug binary in Docker' \
+		'fmt      Format Rust source in Docker' \
+		'lint     Check formatting and Clippy in Docker' \
 		'test     Run formatting, lint, security, license, test, coverage, docs, and CLI gates in Docker' \
 		'release  Build release artifacts and checksums in Docker' \
-		'docker   Build the local multi-platform runtime image' \
+		'docker   Build the local runtime image' \
 		'dev      Run the application in the Rust toolchain container' \
 		'clean    Remove generated project binaries and release artifacts' \
 		'help     Show available targets'

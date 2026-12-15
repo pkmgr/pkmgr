@@ -100,13 +100,13 @@ pub struct Cli {
 
     /// Print shell completion code or an rc-file initialization command
     #[arg(
-        long,
+        long = "shell",
         global = true,
         num_args = 1..=2,
         value_names = ["ACTION", "SHELL"],
         add = crate::shell::completion::shell_argument_completer()
     )]
-    pub shell: Option<Vec<String>>,
+    pub shell_flag: Option<Vec<String>>,
 
     /// Auto-confirm all prompts
     #[arg(short, long, global = true)]
@@ -413,7 +413,7 @@ mod tests {
         ] {
             let cli = Cli::try_parse_from(args).expect("parse shell flag");
             let expected = expected.into_iter().map(str::to_string).collect::<Vec<_>>();
-            assert_eq!(cli.shell.as_deref(), Some(expected.as_slice()));
+            assert_eq!(cli.shell_flag.as_deref(), Some(expected.as_slice()));
         }
     }
 

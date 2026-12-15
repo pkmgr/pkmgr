@@ -134,7 +134,7 @@ async fn run() -> Result<()> {
         .get_matches_from(args);
     let cli = Cli::from_arg_matches(&matches)?;
 
-    if let Some(shell_args) = cli.shell.as_deref() {
+    if let Some(shell_args) = cli.shell_flag.as_deref() {
         let detected_shell = env::var("SHELL").ok();
         match pkmgr::shell::builtin::execute(shell_args, detected_shell.as_deref()) {
             Ok(output) => {

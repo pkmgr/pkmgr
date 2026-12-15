@@ -12,7 +12,9 @@ permissions:
   contents: read
 
 env:
-  IMAGE_NAME: ${{ github.event.repository.name }}:ci
+  PROJECT_NAME: ${{ github.event.repository.name }}
+  PROJECT_IMAGE: casjaysdev/rust:latest
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}:ci
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,6 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Format and lint
         run: |
+          unset RUSTUP_TOOLCHAIN
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --all-features -- -D warnings
           cargo deny check licenses advisories bans sources
@@ -57,6 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Test and enforce coverage
         run: |
+          unset RUSTUP_TOOLCHAIN
           cargo test --workspace --all-features
           cargo llvm-cov --workspace --all-features --fail-under-lines 60
 
@@ -71,10 +75,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Capture build metadata and build
         run: |
+          unset RUSTUP_TOOLCHAIN
           BUILD_EPOCH="$(date -u +%s)"
           VERSION="${GITHUB_REF_NAME#v}"
           if [[ "$GITHUB_REF_TYPE" != tag ]]; then VERSION="${GITHUB_SHA:0:7}"; fi
-          VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml build --release
+          COMMIT_ID="${GITHUB_SHA:0:7}" VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml build --release
 
   secret-scan:
     runs-on: ubuntu-26.04
@@ -129,7 +134,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Audit Rust dependencies
         if: hashFiles('Cargo.lock') != ''
-        run: cargo audit
+        run: unset RUSTUP_TOOLCHAIN && cargo audit
 
   image-scan:
     runs-on: ubuntu-26.04
@@ -138,10 +143,52 @@ jobs:
       - name: Build image for scan
         if: hashFiles('docker/Dockerfile') != ''
         run: |
-          docker build -f docker/Dockerfile \
-            --build-arg "PROJECT_ORG=${GITHUB_REPOSITORY%%/*}" \
-            --build-arg "PROJECT_NAME=${GITHUB_REPOSITORY#*/}" \
-            -t "$IMAGE_NAME" .
+          BUILD_EPOCH="$(date -u +%s)"
+          BUILD_DATE="$(date -u -d "@$BUILD_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
+          VERSION="${GITHUB_SHA:0:7}"
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$BUILD_DATE" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
+        if: hashFiles('docker/Dockerfile') != ''
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}
+          tags: type=raw,value=ci
+          annotations: |
+            org.opencontainers.image.vendor=${{ github.repository_owner }}
+            org.opencontainers.image.authors=${{ github.repository_owner }}
+            org.opencontainers.image.title=${{ github.event.repository.name }}
+            org.opencontainers.image.description=Containerized version of ${{ github.event.repository.name }}
+            org.opencontainers.image.url=${{ github.event.repository.html_url }}
+            org.opencontainers.image.source=${{ github.event.repository.html_url }}
+            org.opencontainers.image.documentation=${{ github.event.repository.html_url }}
+            org.opencontainers.image.vcs-type=Git
+            com.github.containers.toolbox=false
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.created=${{ env.BUILD_DATE }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.schema-version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        if: hashFiles('docker/Dockerfile') != ''
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            PROJECT_ORG=${{ github.repository_owner }}
+            PROJECT_NAME=${{ github.event.repository.name }}
+            VERSION=${{ env.VERSION }}
+            COMMIT_ID=${{ github.sha }}
+            BUILD_EPOCH=${{ env.BUILD_EPOCH }}
+            BUILD_DATE=${{ env.BUILD_DATE }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          labels: ""
+          provenance: false
       - name: Scan image
         if: hashFiles('docker/Dockerfile') != ''
-        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.70.0@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image --exit-code 1 --severity CRITICAL,HIGH "$IMAGE_NAME"
+        run: |
+          "$GITHUB_WORKSPACE/scripts/docker-run.sh" -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.70.0@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image --exit-code 1 --severity CRITICAL,HIGH "$IMAGE_NAME"

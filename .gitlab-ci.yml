@@ -23,6 +23,7 @@ lint:
   image: casjaysdev/rust:latest
   interruptible: true
   script:
+    - unset RUSTUP_TOOLCHAIN
     - cargo fmt --all -- --check
     - cargo clippy --workspace --all-targets --all-features -- -D warnings
     - cargo deny check licenses advisories bans sources
@@ -49,6 +50,7 @@ test:
   image: casjaysdev/rust:latest
   interruptible: true
   script:
+    - unset RUSTUP_TOOLCHAIN
     - cargo test --workspace --all-features
     - cargo llvm-cov --workspace --all-features --fail-under-lines 60
   rules:
@@ -59,9 +61,12 @@ build:
   image: casjaysdev/rust:latest
   interruptible: true
   script:
+    - unset RUSTUP_TOOLCHAIN
     - export BUILD_EPOCH="$(date -u +%s)"
     - export VERSION="${CI_COMMIT_TAG#v}"
+    - export COMMIT_ID="$(git rev-parse --short=7 HEAD)"
     - if [ -z "$CI_COMMIT_TAG" ]; then export VERSION="$(git rev-parse --short=7 HEAD)"; fi
+    - export COMMIT_ID="$(git rev-parse --short=7 HEAD)"
     - cargo --config .cargo/release-paths.toml build --release
   rules:
     - if: '$CI_PIPELINE_SOURCE != "schedule"'
@@ -102,6 +107,7 @@ vuln-scan:
   stage: security
   image: casjaysdev/rust:latest
   script:
+    - unset RUSTUP_TOOLCHAIN
     - cargo audit
 
 image-scan:
@@ -114,7 +120,36 @@ image-scan:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
   script:
-    - docker build -f docker/Dockerfile -t "$CI_REGISTRY_IMAGE:ci" .
+    - |
+      set -euo pipefail
+      BUILD_EPOCH="$(date -u +%s)"
+      BUILD_DATE="$(date -u -d "@$BUILD_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
+      VERSION="${CI_COMMIT_TAG#v}"
+      if [ -z "$CI_COMMIT_TAG" ]; then VERSION="$CI_COMMIT_SHORT_SHA"; fi
+      docker buildx build --load --platform linux/amd64 \
+        --annotation "manifest:maintainer=$CI_PROJECT_NAMESPACE" \
+        --annotation "manifest:org.opencontainers.image.vendor=$CI_PROJECT_NAMESPACE" \
+        --annotation "manifest:org.opencontainers.image.authors=$CI_PROJECT_NAMESPACE" \
+        --annotation "manifest:org.opencontainers.image.title=$CI_PROJECT_NAME" \
+        --annotation "manifest:org.opencontainers.image.base.name=$CI_PROJECT_NAME" \
+        --annotation "manifest:org.opencontainers.image.description=Containerized version of $CI_PROJECT_NAME" \
+        --annotation "manifest:org.opencontainers.image.url=$CI_PROJECT_URL" \
+        --annotation "manifest:org.opencontainers.image.source=$CI_PROJECT_URL" \
+        --annotation "manifest:org.opencontainers.image.documentation=$CI_PROJECT_URL" \
+        --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
+        --annotation "manifest:com.github.containers.toolbox=false" \
+        --annotation "manifest:org.opencontainers.image.licenses=MIT" \
+        --annotation "manifest:org.opencontainers.image.created=$BUILD_DATE" \
+        --annotation "manifest:org.opencontainers.image.version=$VERSION" \
+        --annotation "manifest:org.opencontainers.image.schema-version=$VERSION" \
+        --annotation "manifest:org.opencontainers.image.revision=$CI_COMMIT_SHA" \
+        --build-arg PROJECT_ORG="$CI_PROJECT_NAMESPACE" \
+        --build-arg PROJECT_NAME="$CI_PROJECT_NAME" \
+        --build-arg VERSION="$VERSION" \
+        --build-arg COMMIT_ID="$CI_COMMIT_SHORT_SHA" \
+        --build-arg BUILD_EPOCH="$BUILD_EPOCH" \
+        --build-arg BUILD_DATE="$BUILD_DATE" \
+        -t "$CI_REGISTRY_IMAGE:ci" -f docker/Dockerfile .
     - trivy image --exit-code 1 --severity CRITICAL,HIGH "$CI_REGISTRY_IMAGE:ci"
 
 release:
@@ -124,16 +159,18 @@ release:
     - if: '$CI_COMMIT_TAG =~ /^v/'
   script:
     - mkdir -p binaries
+    - unset RUSTUP_TOOLCHAIN
     - export BUILD_EPOCH="$(date -u +%s)"
     - export VERSION="${CI_COMMIT_TAG#v}"
+    - export COMMIT_ID="$(git rev-parse --short=7 HEAD)"
     - |
       set -euo pipefail
       export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
       export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
       for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
         case "$TARGET" in
-          *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
-          *) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+          *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
+          *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
         esac
         case "$TARGET" in
         x86_64-unknown-linux-musl) ARTIFACT="$CI_PROJECT_NAME-linux-amd64"; BIN=pkmgr ;;
