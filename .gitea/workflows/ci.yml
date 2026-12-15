@@ -73,7 +73,7 @@ jobs:
         run: |
           BUILD_EPOCH="$(date -u +%s)"
           VERSION="${GITHUB_REF_NAME#v}"
-          if [[ "$GITHUB_REF_TYPE" != tag ]]; then VERSION="$(git rev-parse --short=7 HEAD)"; fi
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then VERSION="${GITHUB_SHA:0:7}"; fi
           VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml build --release
 
   secret-scan:
