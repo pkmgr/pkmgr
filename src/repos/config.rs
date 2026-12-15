@@ -1,11 +1,11 @@
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 use std::fs;
+use std::path::PathBuf;
 
 /// Repository configuration stored by pkmgr
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct RepositoryConfig {
     pub repositories: HashMap<String, RepositoryEntry>,
     pub preferences: RepositoryPreferences,
@@ -18,8 +18,8 @@ pub struct RepositoryEntry {
     pub url: String,
     pub enabled: bool,
     pub priority: u32,
-    pub added_date: chrono::DateTime<chrono::Utc>,
-    pub last_updated: Option<chrono::DateTime<chrono::Utc>>,
+    pub added_date: jiff::Timestamp,
+    pub last_updated: Option<jiff::Timestamp>,
     pub auto_added: bool,
     pub package_count: Option<usize>,
 }
@@ -43,16 +43,6 @@ pub struct MirrorConfig {
     pub enabled: bool,
 }
 
-impl Default for RepositoryConfig {
-    fn default() -> Self {
-        Self {
-            repositories: HashMap::new(),
-            preferences: RepositoryPreferences::default(),
-            mirrors: HashMap::new(),
-        }
-    }
-}
-
 impl Default for RepositoryPreferences {
     fn default() -> Self {
         Self {
@@ -71,11 +61,14 @@ impl RepositoryConfig {
     pub fn load() -> Result<Self> {
         let config_path = Self::config_path()?;
 
+        Self::load_from_path(&config_path)
+    }
+
+    fn load_from_path(config_path: &std::path::Path) -> Result<Self> {
         if config_path.exists() {
-            let content = fs::read_to_string(&config_path)
-                .context("Failed to read repository config")?;
-            toml::from_str(&content)
-                .context("Failed to parse repository config")
+            let content =
+                fs::read_to_string(config_path).context("Failed to read repository config")?;
+            toml::from_str(&content).context("Failed to parse repository config")
         } else {
             Ok(Self::default())
         }
@@ -83,19 +76,17 @@ impl RepositoryConfig {
 
     /// Save configuration to file
     pub fn save(&self) -> Result<()> {
-        let config_path = Self::config_path()?;
+        Self::save_to_path(self, &Self::config_path()?)
+    }
 
-        // Ensure directory exists
+    fn save_to_path(&self, config_path: &std::path::Path) -> Result<()> {
         if let Some(parent) = config_path.parent() {
             fs::create_dir_all(parent)?;
         }
 
-        let content = toml::to_string_pretty(self)
-            .context("Failed to serialize repository config")?;
-
-        fs::write(&config_path, content)
-            .context("Failed to write repository config")?;
-
+        let content =
+            toml::to_string_pretty(self).context("Failed to serialize repository config")?;
+        fs::write(config_path, content).context("Failed to write repository config")?;
         Ok(())
     }
 
@@ -114,7 +105,7 @@ impl RepositoryConfig {
             url,
             enabled: true,
             priority: 100,
-            added_date: chrono::Utc::now(),
+            added_date: jiff::Timestamp::now(),
             last_updated: None,
             auto_added,
             package_count: None,
@@ -137,7 +128,7 @@ impl RepositoryConfig {
     pub fn update_repository(&mut self, name: &str, package_count: usize) {
         if let Some(entry) = self.repositories.get_mut(name) {
             entry.package_count = Some(package_count);
-            entry.last_updated = Some(chrono::Utc::now());
+            entry.last_updated = Some(jiff::Timestamp::now());
         }
     }
 
@@ -172,8 +163,83 @@ impl RepositoryConfig {
 
     /// Check if a repository was auto-added
     pub fn is_auto_added(&self, name: &str) -> bool {
-        self.repositories.get(name)
+        self.repositories
+            .get(name)
             .map(|e| e.auto_added)
             .unwrap_or(false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repository_config_round_trips_and_defaults_for_missing_path() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let path = temp.path().join("nested/repos.toml");
+        assert!(
+            RepositoryConfig::load_from_path(&path)
+                .expect("missing config uses defaults")
+                .repositories
+                .is_empty()
+        );
+
+        let mut config = RepositoryConfig::default();
+        config.add_repository(
+            "example".to_string(),
+            "https://repo.example/".to_string(),
+            true,
+        );
+        config.update_repository("example", 12);
+        config.add_mirror(
+            "nearby".to_string(),
+            "https://repo.example".to_string(),
+            "https://mirror.example".to_string(),
+            "local".to_string(),
+        );
+        config.preferences.prefer_mirrors = true;
+        config.save_to_path(&path).expect("save config");
+
+        let loaded = RepositoryConfig::load_from_path(&path).expect("load config");
+        let entry = loaded.get_repository("example").expect("repository entry");
+        assert!(entry.auto_added);
+        assert_eq!(entry.package_count, Some(12));
+        assert!(entry.last_updated.is_some());
+        assert_eq!(
+            loaded.get_best_mirror("https://repo.example/packages"),
+            Some("https://mirror.example")
+        );
+        assert!(loaded.is_auto_added("example"));
+        assert!(!loaded.is_auto_added("missing"));
+    }
+
+    #[test]
+    fn repository_preferences_gate_mirrors_and_remove_is_reported() {
+        let mut config = RepositoryConfig::default();
+        config.add_repository(
+            "manual".to_string(),
+            "https://repo.example".to_string(),
+            false,
+        );
+        config.add_mirror(
+            "nearby".to_string(),
+            "https://repo.example".to_string(),
+            "https://mirror.example".to_string(),
+            "local".to_string(),
+        );
+        assert_eq!(config.get_best_mirror("https://repo.example"), None);
+        assert!(!config.is_auto_added("manual"));
+        assert!(config.remove_repository("manual"));
+        assert!(!config.remove_repository("manual"));
+        assert!(config.get_repository("manual").is_none());
+    }
+
+    #[test]
+    fn repository_config_reports_corrupt_files() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let path = temp.path().join("repos.toml");
+        fs::write(&path, "not = [valid").expect("write malformed TOML");
+        assert!(RepositoryConfig::load_from_path(&path).is_err());
     }
 }

@@ -2,169 +2,157 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
-      - '[0-9]*.[0-9]*.[0-9]*'
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
-  CARGO_TERM_COLOR: always
-  RUST_BACKTRACE: 1
-  PROJECTNAME: pkmgr
+  PROJECT_NAME: ${{ github.event.repository.name }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    name: Build ${{ matrix.target }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/rust:latest
+      options: "--user 0:0"
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Linux x86_64
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-musl
-            binary_name: pkmgr-linux-amd64
-          # Linux ARM64
-          - os: ubuntu-latest
-            target: aarch64-unknown-linux-musl
-            binary_name: pkmgr-linux-arm64
-          # macOS x86_64
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            binary_name: pkmgr-darwin-amd64
-          # macOS ARM64
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            binary_name: pkmgr-darwin-arm64
-          # Windows x86_64
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            binary_name: pkmgr-windows-amd64.exe
-          # Windows ARM64 (skip for now - cross-compilation complex)
-          # - os: windows-latest
-          #   target: aarch64-pc-windows-msvc
-          #   binary_name: pkmgr-windows-arm64.exe
-          # FreeBSD builds (skip for now - require cross toolchain)
-          # - os: ubuntu-latest
-          #   target: x86_64-unknown-freebsd
-          #   binary_name: pkmgr-freebsd-amd64
-          # - os: ubuntu-latest
-          #   target: aarch64-unknown-freebsd
-          #   binary_name: pkmgr-freebsd-arm64
-
+          - target: x86_64-unknown-linux-musl
+            artifact: linux-amd64
+          - target: aarch64-unknown-linux-musl
+            artifact: linux-arm64
+          - target: x86_64-pc-windows-gnu
+            artifact: windows-amd64.exe
+          - target: aarch64-pc-windows-gnullvm
+            artifact: windows-arm64.exe
+          - target: x86_64-apple-darwin
+            artifact: darwin-amd64
+          - target: aarch64-apple-darwin
+            artifact: darwin-arm64
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
-
-      - name: Get version
-        id: version
-        shell: bash
+      - name: Build release binary
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF#refs/tags/v}"
-          else
-            VERSION="$(git describe --tags --always --dirty 2>/dev/null || echo 'dev')"
-          fi
-          echo "VERSION=${VERSION}" >> $GITHUB_OUTPUT
-          echo "COMMIT=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
-          echo "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> $GITHUB_OUTPUT
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+          BUILD_EPOCH="$(date -u +%s)"
+          VERSION="${GITHUB_REF_NAME#v}"
+          export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
+          export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+          case "${{ matrix.target }}" in
+            *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.${{ matrix.target }}.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target '${{ matrix.target }}' ;;
+            *) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target '${{ matrix.target }}' ;;
+          esac
+          mkdir -p binaries
+          case '${{ matrix.target }}' in *-pc-windows-*) BIN=pkmgr.exe ;; *) BIN=pkmgr ;; esac
+          cp "target/${{ matrix.target }}/release/$BIN" "binaries/${PROJECT_NAME}-${{ matrix.artifact }}"
+          case '${{ matrix.target }}' in
+            *-unknown-linux-musl)
+              LINKAGE="$(ldd "target/${{ matrix.target }}/release/$BIN" 2>&1)"
+              printf '%s\n' "$LINKAGE"
+              grep -qE 'not a dynamic executable|statically linked' <<< "$LINKAGE"
+              ;;
+            *-apple-darwin)
+              LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
+              test -x "$LLVM_OBJDUMP"
+              LINKAGE="$("$LLVM_OBJDUMP" --macho --dylibs-used "target/${{ matrix.target }}/release/$BIN")"
+              printf '%s\n' "$LINKAGE"
+              if sed -n '2,$p' <<< "$LINKAGE" | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\.B\.dylib|libSystem\.B\.dylib([[:space:]]|$))'; then echo '::error::Unexpected non-Apple dynamic library dependency'; exit 1; fi
+              ;;
+            *-pc-windows-*)
+              LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
+              test -x "$LLVM_OBJDUMP"
+              "$LLVM_OBJDUMP" --private-headers "target/${{ matrix.target }}/release/$BIN" | tee binaries/linkage.txt
+              dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"
+              test -n "$dependencies"
+              if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\.dll$' <<< "$dependencies"; then echo '::error::Unexpected non-Windows system DLL dependency'; exit 1; fi
+              rm -- binaries/linkage.txt
+              ;;
+          esac
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
-          targets: ${{ matrix.target }}
-
-      - name: Install musl tools (Linux only)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y musl-tools
-
-      - name: Cache cargo registry
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/registry
-          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Cache cargo index
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/git
-          key: ${{ runner.os }}-cargo-index-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Cache cargo build
-        uses: actions/cache@v4
-        with:
-          path: target
-          key: ${{ runner.os }}-cargo-build-target-${{ matrix.target }}-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Build binary
-        run: |
-          cargo build --release --target ${{ matrix.target }}
-
-      - name: Rename binary (Unix)
-        if: runner.os != 'Windows'
-        run: |
-          cp target/${{ matrix.target }}/release/pkmgr ${{ matrix.binary_name }}
-          chmod +x ${{ matrix.binary_name }}
-
-      - name: Rename binary (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          Copy-Item target\${{ matrix.target }}\release\pkmgr.exe ${{ matrix.binary_name }}
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.binary_name }}
-          path: ${{ matrix.binary_name }}
-          if-no-files-found: error
+          name: ${{ github.event.repository.name }}-${{ matrix.artifact }}
+          path: binaries/${{ github.event.repository.name }}-${{ matrix.artifact }}
+          retention-days: 7
 
   release:
-    name: Create Release
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/rust:latest
+      options: "--user 0:0"
     permissions:
       contents: write
-
+      attestations: write
+      id-token: write
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Ensure release tag
+        run: |
+          ref="${GITHUB_REF}"
+          if [[ "$ref" != refs/tags/* ]]; then
+            echo "::error::release.yml triggered on non-tag ref '$ref'. Releases require a tag push (refs/tags/v...)."
+            exit 1
+          fi
+          tag="${ref#refs/tags/}"
+          if printf '%s' "$tag" | grep -qP '[[:space:][:cntrl:]]'; then
+            echo "::error::Tag '$tag' contains whitespace or control characters and is not a valid tag name."
+            exit 1
+          fi
+          git tag -d "$tag" 2>/dev/null || true
+          git push origin ":refs/tags/$tag" 2>/dev/null || true
+          git tag "$tag"
+          git push origin "refs/tags/$tag"
+          echo "Ensured tag '$tag' at $(git rev-parse HEAD)"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
         with:
           path: binaries
           merge-multiple: true
-
-      - name: Set version
+      - name: Validate release tag
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          # VERSION for version.txt (strip v if present)
-          echo "VERSION=${TAG#v}" >> $GITHUB_ENV
-          # RELEASE_TAG: add v prefix only if semver without v
-          if [[ "$TAG" == v* ]]; then
-            echo "RELEASE_TAG=$TAG" >> $GITHUB_ENV
-          elif [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
-            echo "RELEASE_TAG=v$TAG" >> $GITHUB_ENV
-          else
-            echo "RELEASE_TAG=$TAG" >> $GITHUB_ENV
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "::error::Release requires a pushed v-prefixed tag; received $GITHUB_REF."
+            exit 1
           fi
-
-      - name: Create version.txt
-        run: echo "${{ env.VERSION }}" > binaries/version.txt
-
-      - name: Create source archive
+      - name: Rebuild all release targets
         run: |
-          tar --exclude='.git' --exclude='.github' --exclude='.gitea' \
-            --exclude='target' --exclude='binaries' --exclude='*.tar.gz' \
-            -czf binaries/${{ env.PROJECTNAME }}-${{ env.VERSION }}-source.tar.gz .
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v1
+          BUILD_EPOCH="$(date -u +%s)"
+          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
+          VERSION="${GITHUB_REF_NAME#v}"
+          export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
+          export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+          for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
+            case "$TARGET" in
+              *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
+              *) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+            esac
+          done
+      - name: Create SBOM and aggregate checksums
+        run: |
+          cp Cargo.toml Cargo.lock binaries/
+          (cd binaries && BUILD_EPOCH="$BUILD_EPOCH" cargo cyclonedx --manifest-path Cargo.toml --format json)
+          mv -- binaries/pkmgr.cdx.json "binaries/${PROJECT_NAME}-bom.json"
+          rm -- binaries/Cargo.toml binaries/Cargo.lock
+          cd binaries
+          find . -maxdepth 1 -type f ! -name sha256.txt ! -name sha512.txt -printf '%f\n' | sort > ../release-files.txt
+          while IFS= read -r file; do sha256sum "$file"; done < ../release-files.txt > sha256.txt
+          while IFS= read -r file; do sha512sum "$file"; done < ../release-files.txt > sha512.txt
+      - name: Attest release assets
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be  # v2.4.0
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          files: binaries/*
+          subject-path: binaries/*
+      - name: Publish release
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64  # v3.0.3
+        with:
           generate_release_notes: true
-          make_latest: true
+          files: binaries/*

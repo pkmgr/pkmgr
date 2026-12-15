@@ -1,7 +1,12 @@
+use crate::ui::output::Output;
 use anyhow::{Context, Result};
+use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use tempfile::NamedTempFile;
+use tokio::io::AsyncWriteExt;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum UpdateBranch {
@@ -19,7 +24,7 @@ impl UpdateBranch {
         }
     }
 
-    pub fn from_str(s: &str) -> Result<Self> {
+    pub fn parse(s: &str) -> Result<Self> {
         match s.to_lowercase().as_str() {
             "stable" => Ok(UpdateBranch::Stable),
             "beta" => Ok(UpdateBranch::Beta),
@@ -47,21 +52,59 @@ pub struct UpdateManager {
     current_version: String,
     repo_owner: String,
     repo_name: String,
+    output: Output,
+}
+
+fn parse_latest_version(branch: UpdateBranch, json: &serde_json::Value) -> Result<Option<String>> {
+    match branch {
+        UpdateBranch::Stable => {
+            let tag = json["tag_name"]
+                .as_str()
+                .context("No tag_name in response")?;
+            Ok(Some(tag.trim_start_matches('v').to_string()))
+        }
+        UpdateBranch::Beta => {
+            let releases = json.as_array().context("Expected array of releases")?;
+            for release in releases {
+                if release["prerelease"].as_bool() == Some(true)
+                    && let Some(tag) = release["tag_name"].as_str()
+                    && tag.contains("-beta")
+                {
+                    return Ok(Some(tag.trim_start_matches('v').to_string()));
+                }
+            }
+            Ok(None)
+        }
+        UpdateBranch::Daily => {
+            let releases = json.as_array().context("Expected array of releases")?;
+            for release in releases {
+                if release["prerelease"].as_bool() == Some(true)
+                    && let Some(tag) = release["tag_name"].as_str()
+                    && !tag.contains("-beta")
+                    && tag.chars().all(|character| character.is_ascii_digit())
+                {
+                    return Ok(Some(tag.to_string()));
+                }
+            }
+            Ok(None)
+        }
+    }
 }
 
 impl UpdateManager {
-    pub fn new(current_version: String) -> Result<Self> {
+    pub fn new(current_version: String, output: Output) -> Result<Self> {
         let config_dir = dirs::config_dir()
             .context("Could not determine config directory")?
             .join("pkmgr");
-        
+
         fs::create_dir_all(&config_dir)?;
-        
+
         Ok(Self {
             config_path: config_dir.join("update.toml"),
             current_version,
             repo_owner: "pkmgr".to_string(),
             repo_name: "pkmgr".to_string(),
+            output,
         })
     }
 
@@ -72,7 +115,7 @@ impl UpdateManager {
 
         let content = fs::read_to_string(&self.config_path)?;
         let config: UpdateConfig = toml::from_str(&content)?;
-        UpdateBranch::from_str(&config.branch)
+        UpdateBranch::parse(&config.branch)
     }
 
     pub fn set_branch(&self, branch: UpdateBranch) -> Result<()> {
@@ -83,32 +126,40 @@ impl UpdateManager {
         let content = toml::to_string_pretty(&config)?;
         fs::write(&self.config_path, content)?;
 
-        println!("✅ Update branch set to: {}", branch.as_str());
+        self.output
+            .success(&format!("Update branch set to: {}", branch.as_str()));
         Ok(())
     }
 
-    pub fn check_for_updates(&self) -> Result<Option<String>> {
+    pub async fn check_for_updates(&self) -> Result<Option<String>> {
         let branch = self.get_branch()?;
-        
-        println!("🔍 Checking for updates on {} branch...", branch.as_str());
-        
-        let latest_version = self.fetch_latest_version(branch)?;
-        
+
+        self.output.progress(&format!(
+            "Checking for updates on {} branch...",
+            branch.as_str()
+        ));
+
+        let latest_version = self.fetch_latest_version(branch).await?;
+
         if let Some(ref version) = latest_version {
             if version != &self.current_version {
-                println!("✨ New version available: {} → {}", self.current_version, version);
+                self.output.info(&format!(
+                    "New version available: {} → {}",
+                    self.current_version, version
+                ));
                 return Ok(Some(version.clone()));
             } else {
-                println!("✅ Already up to date ({})", self.current_version);
+                self.output
+                    .success(&format!("Already up to date ({})", self.current_version));
             }
         } else {
-            println!("ℹ️  No updates available");
+            self.output.info("No updates available");
         }
 
         Ok(latest_version)
     }
 
-    fn fetch_latest_version(&self, branch: UpdateBranch) -> Result<Option<String>> {
+    async fn fetch_latest_version(&self, branch: UpdateBranch) -> Result<Option<String>> {
         let url = match branch {
             UpdateBranch::Stable => {
                 format!(
@@ -124,152 +175,427 @@ impl UpdateManager {
             }
         };
 
-        let client = reqwest::blocking::ClientBuilder::new()
+        let client = reqwest::ClientBuilder::new()
             .user_agent("pkmgr")
             .timeout(std::time::Duration::from_secs(30))
             .build()?;
 
-        let response = client.get(&url).send()?;
+        let response = client.get(&url).send().await?;
 
         if response.status() == 404 {
             return Ok(None);
         }
 
-        response.error_for_status_ref()?;
+        let response = response.error_for_status()?;
 
-        let json: serde_json::Value = response.json()?;
-
-        match branch {
-            UpdateBranch::Stable => {
-                let tag = json["tag_name"]
-                    .as_str()
-                    .context("No tag_name in response")?;
-                Ok(Some(tag.trim_start_matches('v').to_string()))
-            }
-            UpdateBranch::Beta => {
-                let releases = json
-                    .as_array()
-                    .context("Expected array of releases")?;
-                
-                for release in releases {
-                    if release["prerelease"].as_bool() == Some(true) {
-                        let tag = release["tag_name"]
-                            .as_str()
-                            .context("No tag_name in release")?;
-                        
-                        if tag.contains("-beta") {
-                            return Ok(Some(tag.trim_start_matches('v').to_string()));
-                        }
-                    }
-                }
-                Ok(None)
-            }
-            UpdateBranch::Daily => {
-                let releases = json
-                    .as_array()
-                    .context("Expected array of releases")?;
-                
-                for release in releases {
-                    if release["prerelease"].as_bool() == Some(true) {
-                        let tag = release["tag_name"]
-                            .as_str()
-                            .context("No tag_name in release")?;
-                        
-                        // Daily builds are timestamps without -beta suffix
-                        if !tag.contains("-beta") && tag.chars().all(|c| c.is_ascii_digit()) {
-                            return Ok(Some(tag.to_string()));
-                        }
-                    }
-                }
-                Ok(None)
-            }
-        }
+        let json: serde_json::Value = response.json().await?;
+        parse_latest_version(branch, &json)
     }
 
-    pub fn perform_update(&self) -> Result<()> {
+    pub async fn perform_update(&self) -> Result<()> {
         let branch = self.get_branch()?;
-        
-        println!("⏳ Checking for updates on {} branch...", branch.as_str());
-        
-        let latest_version = self.fetch_latest_version(branch)?;
-        
+
+        self.output.progress(&format!(
+            "Checking for updates on {} branch...",
+            branch.as_str()
+        ));
+
+        let latest_version = self.fetch_latest_version(branch).await?;
+
         match latest_version {
             Some(version) if version != self.current_version => {
-                println!("📦 Downloading version {}...", version);
-                self.download_and_install(&version, branch)?;
+                self.output
+                    .progress(&format!("Downloading version {}...", version));
+                self.download_and_install(&version, branch).await?;
             }
             Some(_) => {
-                println!("✅ Already up to date ({})", self.current_version);
+                self.output
+                    .success(&format!("Already up to date ({})", self.current_version));
             }
             None => {
-                println!("ℹ️  No updates available");
+                self.output.info("No updates available");
             }
         }
 
         Ok(())
     }
 
-    fn download_and_install(&self, version: &str, branch: UpdateBranch) -> Result<()> {
-        let os = std::env::consts::OS;
-        let arch = std::env::consts::ARCH;
-        
+    async fn download_and_install(&self, version: &str, branch: UpdateBranch) -> Result<()> {
         let tag = match branch {
             UpdateBranch::Stable => format!("v{}", version),
             _ => version.to_string(),
         };
-
-        let binary_name = if os == "windows" {
-            format!("pkmgr-{}-{}.exe", os, arch)
-        } else {
-            format!("pkmgr-{}-{}", os, arch)
-        };
+        let binary_name = release_asset_name(
+            &self.repo_name,
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+        )?;
 
         let download_url = format!(
             "https://github.com/{}/{}/releases/download/{}/{}",
             self.repo_owner, self.repo_name, tag, binary_name
         );
+        let checksum_url = format!(
+            "https://github.com/{}/{}/releases/download/{}/sha256.txt",
+            self.repo_owner, self.repo_name, tag
+        );
 
-        let client = reqwest::blocking::ClientBuilder::new()
+        let client = reqwest::ClientBuilder::new()
             .user_agent("pkmgr")
             .timeout(std::time::Duration::from_secs(300))
             .build()?;
 
-        println!("📥 Downloading from: {}", download_url);
-        
-        let response = client.get(&download_url).send()?;
-        response.error_for_status_ref()?;
+        self.output
+            .progress(&format!("Downloading update from: {}", download_url));
 
-        let bytes = response.bytes()?;
-        
+        let expected_sha256 = fetch_asset_sha256(&client, &checksum_url, &binary_name).await?;
+        let response = client.get(&download_url).send().await?.error_for_status()?;
+
         let current_exe = std::env::current_exe()?;
-        let backup_path = current_exe.with_extension("bak");
-        
-        println!("💾 Creating backup...");
-        fs::copy(&current_exe, &backup_path)?;
+        let current_exe_parent = current_exe
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        let staged_executable = create_update_stage(current_exe_parent)?;
+        let mut staged_file = tokio::fs::File::from_std(staged_executable.reopen()?);
+        let mut hasher = Sha256::new();
 
-        println!("✨ Installing new version...");
-        
+        let mut stream = response.bytes_stream();
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.context("Failed to read downloaded update")?;
+            hasher.update(&chunk);
+            staged_file
+                .write_all(&chunk)
+                .await
+                .context("Failed to write downloaded update")?;
+        }
+        staged_file
+            .flush()
+            .await
+            .context("Failed to flush downloaded update")?;
+        staged_file
+            .sync_all()
+            .await
+            .context("Failed to sync downloaded update")?;
+        drop(staged_file);
+        verify_sha256(
+            &binary_name,
+            &format!("{:x}", hasher.finalize()),
+            &expected_sha256,
+        )?;
+
+        self.output.progress("Creating update backup...");
+        let backup_path = backup_path(&current_exe, &self.current_version)?;
+        create_update_backup(&current_exe, current_exe_parent, &backup_path)?;
+
+        self.output.progress("Installing new version...");
+
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let temp_path = current_exe.with_extension("new");
-            fs::write(&temp_path, &bytes)?;
             let mut perms = fs::metadata(&current_exe)?.permissions();
             perms.set_mode(0o755);
-            fs::set_permissions(&temp_path, perms)?;
-            fs::rename(&temp_path, &current_exe)?;
+            fs::set_permissions(staged_executable.path(), perms)?;
         }
 
-        #[cfg(windows)]
-        {
-            let temp_path = current_exe.with_extension("new");
-            fs::write(&temp_path, &bytes)?;
-            fs::rename(&temp_path, &current_exe)?;
-        }
+        staged_executable
+            .persist(&current_exe)
+            .map_err(|error| error.error)
+            .context("Failed to atomically install downloaded update")?;
 
-        println!("✅ Update complete! Version {} installed", version);
-        println!("💡 Restart pkmgr to use the new version");
+        self.output
+            .success(&format!("Update complete! Version {} installed", version));
+        self.output.info("Restart pkmgr to use the new version");
 
         Ok(())
+    }
+}
+
+fn release_asset_name(project_name: &str, os: &str, arch: &str) -> Result<String> {
+    let platform = match os {
+        "linux" => "linux",
+        "windows" => "windows",
+        "macos" => "darwin",
+        _ => anyhow::bail!("Self-updates are unavailable for operating system '{os}'"),
+    };
+    let architecture = match arch {
+        "x86_64" => "amd64",
+        "aarch64" => "arm64",
+        _ => anyhow::bail!("Self-updates are unavailable for architecture '{arch}'"),
+    };
+    let extension = if platform == "windows" { ".exe" } else { "" };
+    Ok(format!(
+        "{project_name}-{platform}-{architecture}{extension}"
+    ))
+}
+
+async fn fetch_asset_sha256(
+    client: &reqwest::Client,
+    manifest_url: &str,
+    asset_name: &str,
+) -> Result<String> {
+    const MAX_MANIFEST_BYTES: usize = 64 * 1024;
+
+    let response = client
+        .get(manifest_url)
+        .send()
+        .await?
+        .error_for_status()
+        .context("Failed to download release checksum manifest")?;
+    if response
+        .content_length()
+        .is_some_and(|length| length > MAX_MANIFEST_BYTES as u64)
+    {
+        anyhow::bail!("Release checksum manifest exceeds the size limit");
+    }
+
+    let mut bytes = Vec::new();
+    let mut stream = response.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.context("Failed to read release checksum manifest")?;
+        if bytes.len().saturating_add(chunk.len()) > MAX_MANIFEST_BYTES {
+            anyhow::bail!("Release checksum manifest exceeds the size limit");
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    let manifest = std::str::from_utf8(&bytes).context("Checksum manifest is not UTF-8")?;
+    parse_asset_sha256(manifest, asset_name)
+}
+
+fn parse_asset_sha256(manifest: &str, asset_name: &str) -> Result<String> {
+    let mut matching = None;
+    for line in manifest.lines() {
+        let Some((hash, name)) = line.split_once("  ") else {
+            continue;
+        };
+        if name != asset_name {
+            continue;
+        }
+        if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            anyhow::bail!("Invalid SHA-256 entry for release asset '{asset_name}'");
+        }
+        if matching.is_some() {
+            anyhow::bail!("Duplicate SHA-256 entries for release asset '{asset_name}'");
+        }
+        matching = Some(hash.to_ascii_lowercase());
+    }
+    matching.with_context(|| format!("No SHA-256 entry for release asset '{asset_name}'"))
+}
+
+fn verify_sha256(asset_name: &str, actual: &str, expected: &str) -> Result<()> {
+    if !actual.eq_ignore_ascii_case(expected) {
+        anyhow::bail!("SHA-256 mismatch for release asset '{asset_name}'");
+    }
+    Ok(())
+}
+
+fn create_update_stage(parent: &Path) -> Result<NamedTempFile> {
+    tempfile::Builder::new()
+        .prefix(".pkmgr-update-")
+        .tempfile_in(parent)
+        .context("Failed to create update staging file")
+}
+
+fn backup_path(current_exe: &Path, version: &str) -> Result<PathBuf> {
+    let file_name = current_exe
+        .file_name()
+        .context("Current executable path has no file name")?
+        .to_string_lossy();
+    let parent = current_exe
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    Ok(parent.join(format!(".{file_name}-{version}.bak")))
+}
+
+fn create_update_backup(current_exe: &Path, parent: &Path, backup_path: &Path) -> Result<()> {
+    if backup_path.exists() {
+        let metadata = fs::metadata(backup_path)
+            .with_context(|| format!("Failed to inspect backup {}", backup_path.display()))?;
+        if metadata.is_file() && metadata.len() > 0 {
+            return Ok(());
+        }
+        anyhow::bail!(
+            "Existing update backup is invalid: {}",
+            backup_path.display()
+        );
+    }
+
+    let mut staged_backup = create_update_stage(parent)?;
+    let mut source = fs::File::open(current_exe).context("Failed to open current executable")?;
+    std::io::copy(&mut source, &mut staged_backup)
+        .context("Failed to copy current executable into backup")?;
+    staged_backup
+        .as_file()
+        .sync_all()
+        .context("Failed to sync update backup")?;
+    staged_backup
+        .persist(backup_path)
+        .map_err(|error| error.error)
+        .with_context(|| format!("Failed to install backup {}", backup_path.display()))?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn manager(config_path: PathBuf) -> UpdateManager {
+        UpdateManager {
+            config_path,
+            current_version: "1.0.0".to_string(),
+            repo_owner: "example".to_string(),
+            repo_name: "pkmgr".to_string(),
+            output: Output::new("never".into(), false),
+        }
+    }
+
+    #[test]
+    fn update_branches_parse_case_insensitively_and_reject_unknown_values() {
+        for (value, branch, canonical) in [
+            ("stable", UpdateBranch::Stable, "stable"),
+            ("BETA", UpdateBranch::Beta, "beta"),
+            ("Daily", UpdateBranch::Daily, "daily"),
+        ] {
+            assert_eq!(UpdateBranch::parse(value).expect("valid branch"), branch);
+            assert_eq!(branch.as_str(), canonical);
+        }
+        assert!(UpdateBranch::parse("nightly").is_err());
+    }
+
+    #[test]
+    fn update_branch_storage_defaults_saves_and_reports_malformed_config() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let path = temp.path().join("update.toml");
+        let manager = manager(path.clone());
+        assert_eq!(
+            manager.get_branch().expect("default branch"),
+            UpdateBranch::Stable
+        );
+        manager
+            .set_branch(UpdateBranch::Beta)
+            .expect("save beta branch");
+        assert_eq!(
+            manager.get_branch().expect("read branch"),
+            UpdateBranch::Beta
+        );
+        fs::write(&path, "branch = [").expect("write malformed config");
+        assert!(manager.get_branch().is_err());
+    }
+
+    #[test]
+    fn release_metadata_parser_selects_each_branch_and_handles_invalid_shapes() {
+        let stable = serde_json::json!({"tag_name":"v2.3.4"});
+        assert_eq!(
+            parse_latest_version(UpdateBranch::Stable, &stable).unwrap(),
+            Some("2.3.4".to_string())
+        );
+        assert!(parse_latest_version(UpdateBranch::Stable, &serde_json::json!({})).is_err());
+
+        let releases = serde_json::json!([
+            {"prerelease":false,"tag_name":"v3.0.0"},
+            {"prerelease":true,"tag_name":"v2.4.0-beta.1"},
+            {"prerelease":true,"tag_name":"20261213"}
+        ]);
+        assert_eq!(
+            parse_latest_version(UpdateBranch::Beta, &releases).unwrap(),
+            Some("2.4.0-beta.1".to_string())
+        );
+        assert_eq!(
+            parse_latest_version(UpdateBranch::Daily, &releases).unwrap(),
+            Some("20261213".to_string())
+        );
+        assert_eq!(
+            parse_latest_version(UpdateBranch::Beta, &serde_json::json!([])).unwrap(),
+            None
+        );
+        assert!(parse_latest_version(UpdateBranch::Beta, &stable).is_err());
+        assert_eq!(
+            parse_latest_version(
+                UpdateBranch::Daily,
+                &serde_json::json!([
+                    {"prerelease":true,"tag_name":"v20261213"},
+                    {"prerelease":true,"tag_name":"2026-12-13"}
+                ])
+            )
+            .unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn dropping_an_incomplete_update_stage_removes_it() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let staged = create_update_stage(temp.path()).expect("create update stage");
+        let staged_path = staged.path().to_path_buf();
+        assert!(staged_path.exists());
+
+        drop(staged);
+
+        assert!(!staged_path.exists());
+    }
+
+    #[test]
+    fn update_backup_path_includes_current_version_and_stays_next_to_binary() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let executable = temp.path().join("pkmgr");
+
+        let backup = backup_path(&executable, "1.2.3").expect("backup path");
+
+        assert_eq!(backup, temp.path().join(".pkmgr-1.2.3.bak"));
+    }
+
+    #[test]
+    fn release_asset_names_match_the_published_platform_matrix() {
+        for (os, arch, expected) in [
+            ("linux", "x86_64", "pkmgr-linux-amd64"),
+            ("linux", "aarch64", "pkmgr-linux-arm64"),
+            ("windows", "x86_64", "pkmgr-windows-amd64.exe"),
+            ("windows", "aarch64", "pkmgr-windows-arm64.exe"),
+            ("macos", "x86_64", "pkmgr-darwin-amd64"),
+            ("macos", "aarch64", "pkmgr-darwin-arm64"),
+        ] {
+            assert_eq!(
+                release_asset_name("pkmgr", os, arch).expect("supported artifact"),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn release_asset_names_reject_unpublished_targets() {
+        assert!(release_asset_name("pkmgr", "freebsd", "x86_64").is_err());
+        assert!(release_asset_name("pkmgr", "linux", "x86").is_err());
+    }
+
+    #[test]
+    fn checksum_parser_selects_only_the_exact_asset_name() {
+        let checksum = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        let manifest =
+            format!("{checksum}  pkmgr-linux-amd64-extra\n{checksum}  pkmgr-linux-amd64\n");
+
+        assert_eq!(
+            parse_asset_sha256(&manifest, "pkmgr-linux-amd64").expect("exact asset checksum"),
+            checksum
+        );
+    }
+
+    #[test]
+    fn checksum_parser_rejects_missing_malformed_and_duplicate_entries() {
+        assert!(parse_asset_sha256("", "pkmgr-linux-amd64").is_err());
+        assert!(
+            parse_asset_sha256("not-a-hash  pkmgr-linux-amd64\n", "pkmgr-linux-amd64").is_err()
+        );
+        let checksum = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        let duplicate = format!("{checksum}  pkmgr-linux-amd64\n{checksum}  pkmgr-linux-amd64\n");
+        assert!(parse_asset_sha256(&duplicate, "pkmgr-linux-amd64").is_err());
+    }
+
+    #[test]
+    fn downloaded_asset_checksum_mismatch_is_rejected() {
+        let actual = format!("{:x}", Sha256::digest(b"downloaded executable"));
+        let expected = "0000000000000000000000000000000000000000000000000000000000000000";
+
+        assert!(verify_sha256("pkmgr-linux-amd64", &actual, expected).is_err());
     }
 }

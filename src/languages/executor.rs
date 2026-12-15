@@ -1,11 +1,11 @@
-use anyhow::{Context, Result, bail};
-use std::collections::HashMap;
-use std::env;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::os::unix::process::CommandExt;
 use crate::languages::resolver::{ResolvedVersion, VersionResolver};
 use crate::ui::output::Output;
+#[cfg(not(unix))]
+use anyhow::Context;
+use anyhow::{Result, bail};
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::process::Command;
 
 /// Language command executor
 pub struct LanguageExecutor {
@@ -29,7 +29,7 @@ impl LanguageExecutor {
         let override_version = self.extract_version_override(&args);
 
         // Resolve version
-        let resolver = VersionResolver::new(self.language.clone(), self.output.clone());
+        let resolver = VersionResolver::new(self.language.clone());
         let resolved = resolver.resolve_version(override_version).await?;
 
         self.output.debug(&format!(
@@ -101,14 +101,18 @@ impl LanguageExecutor {
             "php" => self.setup_php_env(&mut env_vars, resolved)?,
             "java" => self.setup_java_env(&mut env_vars, resolved)?,
             "dotnet" => self.setup_dotnet_env(&mut env_vars, resolved)?,
-            _ => {},
+            _ => {}
         }
 
         Ok(env_vars)
     }
 
     /// Set up Python environment variables
-    fn setup_python_env(&self, env_vars: &mut HashMap<String, String>, resolved: &ResolvedVersion) -> Result<()> {
+    fn setup_python_env(
+        &self,
+        env_vars: &mut HashMap<String, String>,
+        resolved: &ResolvedVersion,
+    ) -> Result<()> {
         if resolved.version != "system" {
             let base_path = &resolved.path;
 
@@ -120,105 +124,168 @@ impl LanguageExecutor {
                 resolved.version.clone()
             };
 
-            env_vars.insert("PYTHONPATH".to_string(),
-                format!("{}/lib/python{}/site-packages", base_path.display(), major_minor));
-            env_vars.insert("PYTHONUSERBASE".to_string(), base_path.display().to_string());
+            env_vars.insert(
+                "PYTHONPATH".to_string(),
+                format!(
+                    "{}/lib/python{}/site-packages",
+                    base_path.display(),
+                    major_minor
+                ),
+            );
+            env_vars.insert(
+                "PYTHONUSERBASE".to_string(),
+                base_path.display().to_string(),
+            );
             env_vars.insert("PYTHONNOUSERSITE".to_string(), "1".to_string());
         }
         Ok(())
     }
 
     /// Set up Node.js environment variables
-    fn setup_node_env(&self, env_vars: &mut HashMap<String, String>, resolved: &ResolvedVersion) -> Result<()> {
+    fn setup_node_env(
+        &self,
+        env_vars: &mut HashMap<String, String>,
+        resolved: &ResolvedVersion,
+    ) -> Result<()> {
         if resolved.version != "system" {
             let base_path = &resolved.path;
-            env_vars.insert("NODE_PATH".to_string(),
-                format!("{}/lib/node_modules", base_path.display()));
-            env_vars.insert("NPM_CONFIG_PREFIX".to_string(), base_path.display().to_string());
-            env_vars.insert("NPM_CONFIG_USERCONFIG".to_string(),
-                format!("{}/.npmrc", base_path.display()));
+            env_vars.insert(
+                "NODE_PATH".to_string(),
+                format!("{}/lib/node_modules", base_path.display()),
+            );
+            env_vars.insert(
+                "NPM_CONFIG_PREFIX".to_string(),
+                base_path.display().to_string(),
+            );
+            env_vars.insert(
+                "NPM_CONFIG_USERCONFIG".to_string(),
+                format!("{}/.npmrc", base_path.display()),
+            );
         }
         Ok(())
     }
 
     /// Set up Ruby environment variables
-    fn setup_ruby_env(&self, env_vars: &mut HashMap<String, String>, resolved: &ResolvedVersion) -> Result<()> {
+    fn setup_ruby_env(
+        &self,
+        env_vars: &mut HashMap<String, String>,
+        resolved: &ResolvedVersion,
+    ) -> Result<()> {
         if resolved.version != "system" {
             let base_path = &resolved.path;
-            env_vars.insert("GEM_HOME".to_string(),
-                format!("{}/lib/ruby/gems/{}", base_path.display(), resolved.version));
-            env_vars.insert("GEM_PATH".to_string(),
-                format!("{}/lib/ruby/gems/{}", base_path.display(), resolved.version));
-            env_vars.insert("RUBYLIB".to_string(),
-                format!("{}/lib/ruby/{}", base_path.display(), resolved.version));
+            env_vars.insert(
+                "GEM_HOME".to_string(),
+                format!("{}/lib/ruby/gems/{}", base_path.display(), resolved.version),
+            );
+            env_vars.insert(
+                "GEM_PATH".to_string(),
+                format!("{}/lib/ruby/gems/{}", base_path.display(), resolved.version),
+            );
+            env_vars.insert(
+                "RUBYLIB".to_string(),
+                format!("{}/lib/ruby/{}", base_path.display(), resolved.version),
+            );
         }
         Ok(())
     }
 
     /// Set up Rust environment variables
-    fn setup_rust_env(&self, env_vars: &mut HashMap<String, String>, resolved: &ResolvedVersion) -> Result<()> {
+    fn setup_rust_env(
+        &self,
+        env_vars: &mut HashMap<String, String>,
+        resolved: &ResolvedVersion,
+    ) -> Result<()> {
         if resolved.version != "system" {
             let base_path = &resolved.path;
             env_vars.insert("RUSTUP_HOME".to_string(), base_path.display().to_string());
             env_vars.insert("CARGO_HOME".to_string(), base_path.display().to_string());
-            env_vars.insert("RUSTC".to_string(),
-                format!("{}/bin/rustc", base_path.display()));
+            env_vars.insert(
+                "RUSTC".to_string(),
+                format!("{}/bin/rustc", base_path.display()),
+            );
         }
         Ok(())
     }
 
     /// Set up Go environment variables
-    fn setup_go_env(&self, env_vars: &mut HashMap<String, String>, resolved: &ResolvedVersion) -> Result<()> {
+    fn setup_go_env(
+        &self,
+        env_vars: &mut HashMap<String, String>,
+        resolved: &ResolvedVersion,
+    ) -> Result<()> {
         if resolved.version != "system" {
             let base_path = &resolved.path;
             env_vars.insert("GOROOT".to_string(), base_path.display().to_string());
 
             // Set GOPATH to user's go directory
             if let Some(home) = dirs::home_dir() {
-                env_vars.insert("GOPATH".to_string(),
-                    home.join("go").display().to_string());
+                env_vars.insert("GOPATH".to_string(), home.join("go").display().to_string());
             }
 
-            env_vars.insert("GOBIN".to_string(),
-                format!("{}/bin", base_path.display()));
+            env_vars.insert("GOBIN".to_string(), format!("{}/bin", base_path.display()));
             env_vars.insert("GO111MODULE".to_string(), "on".to_string());
         }
         Ok(())
     }
 
     /// Set up PHP environment variables
-    fn setup_php_env(&self, env_vars: &mut HashMap<String, String>, resolved: &ResolvedVersion) -> Result<()> {
+    fn setup_php_env(
+        &self,
+        env_vars: &mut HashMap<String, String>,
+        resolved: &ResolvedVersion,
+    ) -> Result<()> {
         if resolved.version != "system" {
             let base_path = &resolved.path;
-            env_vars.insert("PHP_INI_DIR".to_string(),
-                format!("{}/etc", base_path.display()));
-            env_vars.insert("COMPOSER_HOME".to_string(),
-                format!("{}/.composer", base_path.display()));
+            env_vars.insert(
+                "PHP_INI_DIR".to_string(),
+                format!("{}/etc", base_path.display()),
+            );
+            env_vars.insert(
+                "COMPOSER_HOME".to_string(),
+                format!("{}/.composer", base_path.display()),
+            );
         }
         Ok(())
     }
 
     /// Set up Java environment variables
-    fn setup_java_env(&self, env_vars: &mut HashMap<String, String>, resolved: &ResolvedVersion) -> Result<()> {
+    fn setup_java_env(
+        &self,
+        env_vars: &mut HashMap<String, String>,
+        resolved: &ResolvedVersion,
+    ) -> Result<()> {
         if resolved.version != "system" {
             let base_path = &resolved.path;
             env_vars.insert("JAVA_HOME".to_string(), base_path.display().to_string());
-            env_vars.insert("JRE_HOME".to_string(),
-                format!("{}/jre", base_path.display()));
-            env_vars.insert("CLASSPATH".to_string(),
-                format!("{}/lib", base_path.display()));
+            env_vars.insert(
+                "JRE_HOME".to_string(),
+                format!("{}/jre", base_path.display()),
+            );
+            env_vars.insert(
+                "CLASSPATH".to_string(),
+                format!("{}/lib", base_path.display()),
+            );
         }
         Ok(())
     }
 
     /// Set up .NET environment variables
-    fn setup_dotnet_env(&self, env_vars: &mut HashMap<String, String>, resolved: &ResolvedVersion) -> Result<()> {
+    fn setup_dotnet_env(
+        &self,
+        env_vars: &mut HashMap<String, String>,
+        resolved: &ResolvedVersion,
+    ) -> Result<()> {
         if resolved.version != "system" {
             let base_path = &resolved.path;
             env_vars.insert("DOTNET_ROOT".to_string(), base_path.display().to_string());
-            env_vars.insert("DOTNET_CLI_HOME".to_string(), base_path.display().to_string());
-            env_vars.insert("DOTNET_TOOLS_PATH".to_string(),
-                format!("{}/tools", base_path.display()));
+            env_vars.insert(
+                "DOTNET_CLI_HOME".to_string(),
+                base_path.display().to_string(),
+            );
+            env_vars.insert(
+                "DOTNET_TOOLS_PATH".to_string(),
+                format!("{}/tools", base_path.display()),
+            );
         }
         Ok(())
     }
@@ -233,10 +300,17 @@ impl LanguageExecutor {
         // For pkmgr-managed versions, construct the binary path
         let binary_name = self.map_command_to_binary();
         let executable_path = resolved.path.join("bin").join(binary_name);
-
-        if !executable_path.exists() {
-            bail!("Executable not found: {}", executable_path.display());
-        }
+        let root_executable = resolved.path.join(binary_name);
+        let executable_path = if executable_path.is_file() {
+            executable_path
+        } else if self.language == "dotnet" && root_executable.is_file() {
+            root_executable
+        } else {
+            bail!(
+                "Executable not found in managed runtime {}",
+                resolved.path.display()
+            );
+        };
 
         Ok(executable_path)
     }
@@ -291,7 +365,8 @@ impl LanguageExecutor {
         let mut filtered = Vec::new();
         let mut skip_next = false;
 
-        for arg in args.into_iter().skip(1) { // Skip argv[0] (program name)
+        for arg in args.into_iter().skip(1) {
+            // Skip argv[0] (program name)
             if skip_next {
                 skip_next = false;
                 continue;
@@ -308,5 +383,234 @@ impl LanguageExecutor {
         }
 
         filtered
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::languages::resolver::VersionSource;
+
+    fn executor(language: &str, command: &str) -> LanguageExecutor {
+        LanguageExecutor::new(
+            language.to_string(),
+            command.to_string(),
+            Output::new("never".to_string(), false),
+        )
+    }
+
+    fn resolved(version: &str, path: PathBuf) -> ResolvedVersion {
+        ResolvedVersion {
+            version: version.to_string(),
+            source: VersionSource::SystemInstalled,
+            path,
+            description: "test version".to_string(),
+        }
+    }
+
+    #[test]
+    fn version_override_requires_a_following_value() {
+        let executor = executor("python", "python");
+        assert_eq!(
+            executor.extract_version_override(&[
+                "python".to_string(),
+                "--version".to_string(),
+                "3.12.1".to_string(),
+            ]),
+            Some("3.12.1".to_string())
+        );
+        assert_eq!(
+            executor.extract_version_override(&["python".to_string(), "--version".to_string()]),
+            None
+        );
+        assert_eq!(executor.extract_version_override(&[]), None);
+    }
+
+    #[test]
+    fn managed_language_environments_set_runtime_specific_variables() {
+        let root = PathBuf::from("/opt/pkmgr/versions/3.12.1");
+        let cases: &[(&str, &[(&str, &str)])] = &[
+            (
+                "python",
+                &[
+                    (
+                        "PYTHONPATH",
+                        "/opt/pkmgr/versions/3.12.1/lib/python3.12/site-packages",
+                    ),
+                    ("PYTHONUSERBASE", "/opt/pkmgr/versions/3.12.1"),
+                    ("PYTHONNOUSERSITE", "1"),
+                ],
+            ),
+            (
+                "node",
+                &[
+                    ("NODE_PATH", "/opt/pkmgr/versions/3.12.1/lib/node_modules"),
+                    ("NPM_CONFIG_PREFIX", "/opt/pkmgr/versions/3.12.1"),
+                    ("NPM_CONFIG_USERCONFIG", "/opt/pkmgr/versions/3.12.1/.npmrc"),
+                ],
+            ),
+            (
+                "ruby",
+                &[
+                    (
+                        "GEM_HOME",
+                        "/opt/pkmgr/versions/3.12.1/lib/ruby/gems/3.12.1",
+                    ),
+                    (
+                        "GEM_PATH",
+                        "/opt/pkmgr/versions/3.12.1/lib/ruby/gems/3.12.1",
+                    ),
+                    ("RUBYLIB", "/opt/pkmgr/versions/3.12.1/lib/ruby/3.12.1"),
+                ],
+            ),
+            (
+                "rust",
+                &[
+                    ("RUSTUP_HOME", "/opt/pkmgr/versions/3.12.1"),
+                    ("CARGO_HOME", "/opt/pkmgr/versions/3.12.1"),
+                    ("RUSTC", "/opt/pkmgr/versions/3.12.1/bin/rustc"),
+                ],
+            ),
+            (
+                "php",
+                &[
+                    ("PHP_INI_DIR", "/opt/pkmgr/versions/3.12.1/etc"),
+                    ("COMPOSER_HOME", "/opt/pkmgr/versions/3.12.1/.composer"),
+                ],
+            ),
+            (
+                "java",
+                &[
+                    ("JAVA_HOME", "/opt/pkmgr/versions/3.12.1"),
+                    ("JRE_HOME", "/opt/pkmgr/versions/3.12.1/jre"),
+                    ("CLASSPATH", "/opt/pkmgr/versions/3.12.1/lib"),
+                ],
+            ),
+            (
+                "dotnet",
+                &[
+                    ("DOTNET_ROOT", "/opt/pkmgr/versions/3.12.1"),
+                    ("DOTNET_CLI_HOME", "/opt/pkmgr/versions/3.12.1"),
+                    ("DOTNET_TOOLS_PATH", "/opt/pkmgr/versions/3.12.1/tools"),
+                ],
+            ),
+        ];
+        for (language, expected) in cases {
+            let environment = executor(language, "runtime")
+                .setup_environment(&resolved("3.12.1", root.clone()))
+                .expect("build managed environment");
+            for (key, value) in *expected {
+                assert_eq!(
+                    environment.get(*key).map(String::as_str),
+                    Some(*value),
+                    "{language} {key}"
+                );
+            }
+        }
+
+        let go = executor("go", "go")
+            .setup_environment(&resolved("1.22.0", root))
+            .expect("build Go environment");
+        assert_eq!(
+            go.get("GOROOT").map(String::as_str),
+            Some("/opt/pkmgr/versions/3.12.1")
+        );
+        assert_eq!(
+            go.get("GOBIN").map(String::as_str),
+            Some("/opt/pkmgr/versions/3.12.1/bin")
+        );
+        assert_eq!(go.get("GO111MODULE").map(String::as_str), Some("on"));
+        assert!(go.contains_key("GOPATH"));
+    }
+
+    #[test]
+    fn system_and_unknown_language_environments_do_not_override_user_settings() {
+        for language in [
+            "python", "node", "ruby", "rust", "go", "php", "java", "dotnet", "unknown",
+        ] {
+            let environment = executor(language, "runtime")
+                .setup_environment(&resolved("system", PathBuf::from("/usr/bin/runtime")))
+                .expect("build system environment");
+            assert!(environment.is_empty(), "{language}");
+        }
+    }
+
+    #[test]
+    fn managed_executable_paths_require_the_expected_binary() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let managed = resolved("3.12.1", temp.path().to_path_buf());
+        let path = temp.path().join("bin/python3");
+        std::fs::create_dir_all(path.parent().expect("bin directory")).expect("create bin");
+        std::fs::write(&path, "binary fixture").expect("create binary fixture");
+        assert_eq!(
+            executor("python", "python")
+                .get_executable_path(&managed)
+                .unwrap(),
+            path
+        );
+        assert!(
+            executor("python", "missing")
+                .get_executable_path(&managed)
+                .is_err()
+        );
+
+        let system = resolved("system", PathBuf::from("/usr/bin/python3"));
+        assert_eq!(
+            executor("python", "python")
+                .get_executable_path(&system)
+                .unwrap(),
+            system.path
+        );
+    }
+
+    #[test]
+    fn command_names_map_to_runtime_binaries_and_unknown_names_pass_through() {
+        for (command, expected) in [
+            ("python", "python3"),
+            ("python3", "python3"),
+            ("pip", "pip3"),
+            ("pip3", "pip3"),
+            ("node", "node"),
+            ("npm", "npm"),
+            ("npx", "npx"),
+            ("yarn", "yarn"),
+            ("ruby", "ruby"),
+            ("gem", "gem"),
+            ("bundle", "bundle"),
+            ("irb", "irb"),
+            ("cargo", "cargo"),
+            ("rustc", "rustc"),
+            ("rustup", "rustup"),
+            ("go", "go"),
+            ("gofmt", "gofmt"),
+            ("java", "java"),
+            ("javac", "javac"),
+            ("jar", "jar"),
+            ("dotnet", "dotnet"),
+            ("php", "php"),
+            ("composer", "composer"),
+            ("custom-runtime", "custom-runtime"),
+        ] {
+            assert_eq!(
+                executor("unknown", command).map_command_to_binary(),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn pkmgr_version_arguments_are_removed_without_dropping_other_arguments() {
+        let filtered = executor("python", "python").filter_arguments(vec![
+            "python".to_string(),
+            "--version".to_string(),
+            "3.12".to_string(),
+            "-c".to_string(),
+            "print('ok')".to_string(),
+        ]);
+        assert_eq!(filtered, ["-c", "print('ok')"]);
+        assert_eq!(
+            executor("python", "python").filter_arguments(vec!["python".to_string()]),
+            Vec::<String>::new()
+        );
     }
 }

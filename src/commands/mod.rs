@@ -2,8 +2,10 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 use crate::core::config::Config;
-use crate::ui::output::Output;
+use crate::core::ui_mode::UiMode;
+use crate::ui::output::{Output, OutputFormat};
 
+pub mod about;
 pub mod binary;
 pub mod cache;
 pub mod config;
@@ -14,16 +16,17 @@ pub mod iso;
 pub mod language;
 pub mod list;
 pub mod profile;
+pub mod recovery;
 pub mod remove;
 pub mod repos;
+pub mod scope;
 pub mod search;
 pub mod shell;
-pub mod sync;
-pub mod whatis;
-pub mod where_pkg;
+pub mod tools;
 pub mod update;
 pub mod usb;
-pub mod recovery;
+pub mod whatis;
+pub mod where_pkg;
 
 #[derive(clap::ValueEnum, Clone)]
 pub enum SelfUpdateCommand {
@@ -38,7 +41,8 @@ pub enum SelfUpdateCommand {
 #[derive(Parser)]
 #[command(
     name = "pkmgr",
-    version = "1.0.0",
+    disable_version_flag = true,
+    version = env!("APP_VERSION"),
     about = "CasjaysDev Package Manager - Universal package manager with one consistent interface",
     author = "Jason Hempstead <jason@casjaysdev.pro>",
     long_about = "A universal package manager that provides one consistent interface across all package sources.
@@ -49,6 +53,13 @@ pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Commands>,
 
+    #[arg(
+        short = 'v',
+        long = "version",
+        action = clap::ArgAction::Version
+    )]
+    pub show_version: Option<bool>,
+
     /// Force override safety checks and confirmations
     #[arg(long, global = true)]
     pub force: bool,
@@ -58,8 +69,44 @@ pub struct Cli {
     pub quiet: bool,
 
     /// Detailed operation output
-    #[arg(short, long, global = true)]
+    #[arg(long, global = true)]
     pub verbose: bool,
+
+    /// Enable debug output
+    #[arg(long, global = true)]
+    pub debug: bool,
+
+    /// Print license and third-party attribution information
+    #[arg(long = "licenses", alias = "credits", global = true)]
+    pub licenses: bool,
+
+    /// ANSI output: auto, on, or off
+    #[arg(
+        long,
+        global = true,
+        num_args = 0..=1,
+        default_missing_value = "auto",
+        value_parser = ["auto", "on", "true", "yes", "1", "off", "false", "no", "0"]
+    )]
+    pub color: Option<String>,
+
+    /// Select table, JSON, or plain output
+    #[arg(long, global = true, value_enum)]
+    pub format: Option<OutputFormat>,
+
+    /// Select the interface mode
+    #[arg(long, global = true, value_enum)]
+    pub ui: Option<UiMode>,
+
+    /// Print shell completion code or an rc-file initialization command
+    #[arg(
+        long,
+        global = true,
+        num_args = 1..=2,
+        value_names = ["ACTION", "SHELL"],
+        add = crate::shell::completion::shell_argument_completer()
+    )]
+    pub shell: Option<Vec<String>>,
 
     /// Auto-confirm all prompts
     #[arg(short, long, global = true)]
@@ -82,20 +129,23 @@ pub struct Cli {
     pub arch: Option<String>,
 
     /// Specify target version
-    #[arg(long = "target-version", global = true)]
+    #[arg(id = "target_version", long = "target-version", global = true)]
     pub version: Option<String>,
 
     /// Force system-wide installation
-    #[arg(long, global = true)]
+    #[arg(long, global = true, conflicts_with = "user")]
     pub global: bool,
 
     /// Force user-space installation
-    #[arg(long, global = true)]
+    #[arg(long, global = true, conflicts_with = "global")]
     pub user: bool,
 }
 
 #[derive(Subcommand, Clone)]
 pub enum Commands {
+    /// Show application information and the interactive licenses screen
+    About,
+
     /// Install packages via system package manager
     #[command(alias = "i")]
     Install {
@@ -180,6 +230,10 @@ pub enum Commands {
     Java(language::JavaCommands),
     #[command(subcommand)]
     Dotnet(language::DotnetCommands),
+    #[command(subcommand)]
+    Perl(language::PerlCommands),
+    #[command(subcommand)]
+    Lua(language::LuaCommands),
 
     /// Binary management
     #[command(subcommand)]
@@ -209,6 +263,10 @@ pub enum Commands {
     #[command(subcommand)]
     Cache(cache::CacheCommands),
 
+    /// Curated developer tool management
+    #[command(subcommand)]
+    Tools(tools::ToolsCommands),
+
     /// System health check
     Doctor {
         /// Full comprehensive check
@@ -226,19 +284,6 @@ pub enum Commands {
         /// Auto-fix issues where possible
         #[arg(long)]
         fix: bool,
-    },
-
-    /// Bootstrap and sync
-    #[command(subcommand)]
-    Bootstrap(sync::BootstrapCommands),
-    #[command(subcommand)]
-    Sync(sync::SyncCommands),
-
-    /// Check for updates
-    Check {
-        /// Output only the number of updates for scripting
-        #[arg(long)]
-        script: bool,
     },
 
     /// Shell integration
@@ -261,35 +306,22 @@ pub async fn execute(cli: Cli, config: Config, output: Output) -> Result<()> {
         Some(cmd) => cmd.clone(),
         None => return Ok(()), // Should not happen due to check in main
     };
-    
+
     match command {
-        Commands::Install { packages } => {
-            install::execute(packages, &cli, &config, &output).await
-        }
-        Commands::Remove { packages } => {
-            remove::execute(packages, &cli, &config, &output).await
-        }
-        Commands::Update { packages } => {
-            update::execute(packages, &cli, &config, &output).await
-        }
-        Commands::Search { query } => {
-            search::execute(query, &cli, &config, &output).await
-        }
-        Commands::List { list_type } => {
-            list::execute(list_type, &cli, &config, &output).await
-        }
-        Commands::Info { package } => {
-            info::execute(package, &cli, &config, &output).await
-        }
-        Commands::Where { package } => {
-            where_pkg::execute(package, &cli, &config, &output).await
-        }
-        Commands::Whatis { package } => {
-            whatis::execute(package, &cli, &config, &output).await
-        }
-        Commands::Fix { auto, dry_run, last_error } => {
-            recovery::execute(auto, dry_run, last_error, &cli, &config, &output).await
-        }
+        Commands::About => about::execute_about(&output),
+        Commands::Install { packages } => install::execute(packages, &cli, &config, &output).await,
+        Commands::Remove { packages } => remove::execute(packages, &cli, &config, &output).await,
+        Commands::Update { packages } => update::execute(packages, &cli, &config, &output).await,
+        Commands::Search { query } => search::execute(query, &cli, &config, &output).await,
+        Commands::List { list_type } => list::execute(list_type, &cli, &config, &output).await,
+        Commands::Info { package } => info::execute(package, &cli, &config, &output).await,
+        Commands::Where { package } => where_pkg::execute(package, &cli, &config, &output).await,
+        Commands::Whatis { package } => whatis::execute(package, &cli, &config, &output).await,
+        Commands::Fix {
+            auto,
+            dry_run,
+            last_error,
+        } => recovery::execute(auto, dry_run, last_error, &cli, &config, &output).await,
         Commands::Node(cmd) => language::execute_node(cmd, &cli, &config, &output).await,
         Commands::Python(cmd) => language::execute_python(cmd, &cli, &config, &output).await,
         Commands::Go(cmd) => language::execute_go(cmd, &cli, &config, &output).await,
@@ -298,6 +330,8 @@ pub async fn execute(cli: Cli, config: Config, output: Output) -> Result<()> {
         Commands::Php(cmd) => language::execute_php(cmd, &cli, &config, &output).await,
         Commands::Java(cmd) => language::execute_java(cmd, &cli, &config, &output).await,
         Commands::Dotnet(cmd) => language::execute_dotnet(cmd, &cli, &config, &output).await,
+        Commands::Perl(cmd) => language::execute_perl(cmd, &cli, &config, &output).await,
+        Commands::Lua(cmd) => language::execute_lua(cmd, &cli, &config, &output).await,
         Commands::Binary(cmd) => binary::execute(cmd, &cli, &config, &output).await,
         Commands::Iso(cmd) => iso::execute(cmd, &cli, &config, &output).await,
         Commands::Usb(cmd) => usb::execute(cmd, &cli, &config, &output).await,
@@ -305,40 +339,34 @@ pub async fn execute(cli: Cli, config: Config, output: Output) -> Result<()> {
         Commands::Profile(cmd) => profile::execute(cmd, &cli, &config, &output).await,
         Commands::Config(cmd) => config::execute(cmd, &cli, &config, &output).await,
         Commands::Cache(cmd) => cache::execute(cmd, &cli, &config, &output).await,
-        Commands::Doctor { full, packages, usb, security, fix } => {
-            doctor::execute(full, packages, usb, security, fix, &cli, &config, &output).await
-        }
-        Commands::Bootstrap(cmd) => sync::execute_bootstrap(cmd, &cli, &config, &output).await,
-        Commands::Sync(cmd) => sync::execute_sync(cmd, &cli, &config, &output).await,
-        Commands::Check { script } => {
-            // TODO: Implement check command
-            if script {
-                println!("0");
-            } else {
-                output.success("✅ All packages up to date");
-            }
-            Ok(())
-        }
+        Commands::Tools(cmd) => tools::execute(cmd, &cli, &config, &output).await,
+        Commands::Doctor {
+            full,
+            packages,
+            usb,
+            security,
+            fix,
+        } => doctor::execute(full, packages, usb, security, fix, &cli, &config, &output).await,
         Commands::Shell(cmd) => shell::execute(cmd, &cli, &config, &output).await,
         Commands::UpdateSelf { command, branch } => {
-            use crate::update::{UpdateManager, UpdateBranch};
-            
-            let version = env!("CARGO_PKG_VERSION").to_string();
-            let manager = UpdateManager::new(version)?;
-            
+            use crate::update::{UpdateBranch, UpdateManager};
+
+            let version = crate::core::build_info::VERSION.to_owned();
+            let manager = UpdateManager::new(version, output.clone())?;
+
             match command {
                 Some(SelfUpdateCommand::Check) | None if branch.is_none() => {
                     // Default: check for updates
-                    manager.check_for_updates()?;
+                    manager.check_for_updates().await?;
                 }
                 Some(SelfUpdateCommand::Yes) => {
                     // Perform update
-                    manager.perform_update()?;
+                    manager.perform_update().await?;
                 }
                 Some(SelfUpdateCommand::Branch) => {
                     // Set branch
                     if let Some(branch_name) = branch {
-                        let branch = UpdateBranch::from_str(&branch_name)?;
+                        let branch = UpdateBranch::parse(&branch_name)?;
                         manager.set_branch(branch)?;
                     } else {
                         output.error("❌ Branch name required. Valid: stable, beta, daily");
@@ -347,10 +375,72 @@ pub async fn execute(cli: Cli, config: Config, output: Output) -> Result<()> {
                 }
                 _ => {
                     // Default to check
-                    manager.check_for_updates()?;
+                    manager.check_for_updates().await?;
                 }
             }
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn target_version_and_clap_version_flag_have_distinct_ids() {
+        let cli = Cli::try_parse_from(["pkmgr", "--target-version", "3.12"])
+            .expect("parse target version");
+        assert_eq!(cli.version.as_deref(), Some("3.12"));
+
+        for flag in ["--version", "-v"] {
+            let error = match Cli::try_parse_from(["pkmgr", flag]) {
+                Err(error) => error,
+                Ok(_) => panic!("{flag} must exit with the application version"),
+            };
+            assert_eq!(error.kind(), clap::error::ErrorKind::DisplayVersion);
+        }
+    }
+
+    #[test]
+    fn shell_flag_accepts_action_with_an_optional_shell_name() {
+        for (args, expected) in [
+            (vec!["pkmgr", "--shell", "init"], vec!["init"]),
+            (
+                vec!["pkmgr", "--shell", "completions", "fish"],
+                vec!["completions", "fish"],
+            ),
+        ] {
+            let cli = Cli::try_parse_from(args).expect("parse shell flag");
+            let expected = expected.into_iter().map(str::to_string).collect::<Vec<_>>();
+            assert_eq!(cli.shell.as_deref(), Some(expected.as_slice()));
+        }
+    }
+
+    #[test]
+    fn ui_flag_accepts_only_declared_modes() {
+        for (mode, expected) in [
+            ("gui", UiMode::Gui),
+            ("tui", UiMode::Tui),
+            ("cli", UiMode::Cli),
+        ] {
+            let cli = Cli::try_parse_from(["pkmgr", "--ui", mode]).expect("parse UI mode");
+            assert_eq!(cli.ui, Some(expected));
+        }
+        assert!(Cli::try_parse_from(["pkmgr", "--ui", "unknown"]).is_err());
+    }
+
+    #[test]
+    fn format_flag_accepts_declared_output_formats() {
+        for (value, expected) in [
+            ("table", OutputFormat::Table),
+            ("json", OutputFormat::Json),
+            ("plain", OutputFormat::Plain),
+        ] {
+            let cli =
+                Cli::try_parse_from(["pkmgr", "--format", value]).expect("parse output format");
+            assert_eq!(cli.format, Some(expected));
+        }
+        assert!(Cli::try_parse_from(["pkmgr", "--format", "xml"]).is_err());
     }
 }

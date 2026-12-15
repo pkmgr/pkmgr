@@ -185,6 +185,8 @@ security assumptions, and any exceptions.)
 | **Check before acting** | Compare the fingerprints, and run `git status --porcelain -- AI.md IDEA.md SPEC.md`, at each of these moments: before starting each new user request, before starting to implement a PART or a TODO item, after any `git pull`, checkout, merge or `git stash pop`, after the context is compacted or cleared, and before writing a commit message. This is a status check, not a re-read: it costs one short command |
 | **Re-read only what changed** | A changed, new or missing file counts as changed (a newly created `SPEC.md` or `IDEA.md` can override what was assumed). Read the difference (`git diff` against the version that was read, or the headings that moved) and then only the affected PARTs or sections, never the whole file. A fingerprint that was never recorded counts as changed |
 | **Say what changed** | State in one line which file changed and which part of the work in progress it affects, update the task list or plan to match, then continue. A change that contradicts work already done is fixed before more work is built on it |
+| **The user never has to say a file changed** | The check above runs on its own at the listed moments. An edit to `AI.md`, `IDEA.md` or `SPEC.md` is picked up from the files on disk at the next check; the assistant never waits to be told, and never answers from what a file said earlier in the session |
+| **Agents the assistant launches** | A subagent or fork works from the current files, not from a summary. Its prompt names the files and the PARTs or sections that apply (never rules paraphrased from memory) and says to read them from disk; the agent runs this same fingerprint check when it starts, and its start counts as "before starting each new user request". When the report comes back, the launching instance runs the check again before it uses the report, and an edit made while the agent worked is applied before the work continues |
 | **If it cannot be checked** | When the files cannot be read or the fingerprint command fails, say so and do not guess from memory |
 | **What this never allows** | Re-reading the whole specification after every edit, or editing `AI.md` in a project (it stays a read-only copy of the template): the check above is the only recurring cost |
 
@@ -252,7 +254,8 @@ The deliverable for each supported target is **one statically linked binary** th
 | `x86_64-unknown-linux-musl` | fully static (musl libc) | Default Linux release target |
 | `aarch64-unknown-linux-musl` | fully static (musl libc) | Default ARM64 Linux release target |
 | `x86_64-unknown-freebsd` / `x86_64-unknown-netbsd` / `x86_64-unknown-openbsd` (and aarch64 equivalents) | native BSD libc, statically linked where the platform supports it | BSD targets use the platform's own libc — they are NOT musl; opt-in per IDEA.md |
-| `x86_64-pc-windows-gnu` | static CRT via `-C target-feature=+crt-static` | Single `.exe`; `casjaysdev/rust:latest` does not ship an MSVC toolchain — `*-pc-windows-msvc` is NOT buildable, use `-gnu` |
+| `x86_64-pc-windows-gnu` | static CRT via `-C target-feature=+crt-static` | Single `.exe`; `casjaysdev/rust:latest` does not ship an MSVC toolchain — `*-pc-windows-msvc` is NOT buildable, use `-gnu`/`-gnullvm` |
+| `aarch64-pc-windows-gnullvm` | static CRT via `-C target-feature=+crt-static` | Single `.exe`; no MSVC toolchain in the image — use `-gnullvm`, not `-msvc` |
 | `x86_64-apple-darwin` / `aarch64-apple-darwin` | system frameworks only (Apple does not allow static libSystem) | "Static" here means: no third-party dynamic libraries; only Apple-provided frameworks resolved at runtime |
 
 **Rules:**
@@ -498,7 +501,7 @@ Distribution artifact names follow the schema:
 - Strip the `-musl` libc suffix from the artifact name. `x86_64-unknown-linux-musl` → `linux-amd64`, NOT `linux-amd64-musl`. Static linkage is the project default (PART 0 → "Single Static Binary"), so calling it out in the filename is redundant.
 - Strip the vendor token (`unknown`, `pc`, `apple`) from the artifact name.
 - Strip the ABI token (`gnu`, `msvc`, `eabihf`, …) from the artifact name unless multiple ABIs of the same `{platform}-{arch}` ship in the same release; in that rare case append `-{abi}` after `{arch}`.
-- `apple-darwin` maps to `darwin`. `pc-windows-gnu` maps to `windows`. `unknown-linux-musl` maps to `linux`. `x86_64` maps to `amd64`; `aarch64` maps to `arm64` — artifact names use Go-style OS/arch terms so Go and Rust releases are named identically.
+- `apple-darwin` maps to `darwin`. `pc-windows-gnu` / `pc-windows-gnullvm` maps to `windows`. `unknown-linux-musl` maps to `linux`. `x86_64` maps to `amd64`; `aarch64` maps to `arm64` — artifact names use Go-style OS/arch terms so Go and Rust releases are named identically.
 
 **Worked examples:**
 
@@ -508,6 +511,7 @@ Distribution artifact names follow the schema:
 | `aarch64-unknown-linux-musl` | `{project_name}-linux-arm64` |
 | `armv7-unknown-linux-musleabihf` | `{project_name}-linux-armv7` |
 | `x86_64-pc-windows-gnu` | `{project_name}-windows-amd64.exe` |
+| `aarch64-pc-windows-gnullvm` | `{project_name}-windows-arm64.exe` |
 | `x86_64-apple-darwin` | `{project_name}-darwin-amd64` |
 | `aarch64-apple-darwin` | `{project_name}-darwin-arm64` |
 | `x86_64-unknown-freebsd` | `{project_name}-freebsd-amd64` |
@@ -676,6 +680,39 @@ pub fn detect_ui_mode(env: &Env, caps: &Capabilities) -> UiMode {
 | TUI | structured terminal app | interactive terminal workflows | `TERM=dumb`, plain-output contexts |
 | CLI | plain commands/text/json | automation, scripts, CI, pipes | none |
 
+## Shell Completions (Built-in)
+
+**Every binary with a CLI surface MUST support shell completions, built into the binary with no separate files.** A project whose IDEA.md declares no CLI surface (GUI only) is exempt. The flag is handled before runtime mode selection: it never opens a window or a terminal UI, prints to stdout and exits `0`.
+
+| Flag | Description |
+|------|-------------|
+| `--shell completions [SHELL]` | Print the completion script to stdout |
+| `--shell init [SHELL]` | Print the eval-ready command for the shell's rc file |
+
+`[SHELL]` is optional: both commands auto-detect it from the `$SHELL` path (`/bin/bash` gives `bash`).
+
+| Shell | Completion | Init |
+|-------|------------|------|
+| `bash`, `zsh` | Full | `source <(...)` |
+| `fish` | Full | `... \| source` |
+| `powershell`, `pwsh` | Full | `Invoke-Expression` |
+| `sh`, `dash`, `ksh` | None (usage error, exit 2) | Safe no-op: prints one comment line, so `eval` does nothing |
+
+**Completion behavior (every generated script MUST):**
+- **Any position, any order.** Completion works at any cursor position and for command and flags in any order: `{project_name} {command} {flag} <tab>` and `{project_name} {flag} <tab> {command}` complete alike. The script reads the whole line typed so far, never only the previous word.
+- **Flag values.** After a flag that takes a value, `<tab>` offers that flag's values: `--shell` offers `completions` and `init`, `--ui` offers `gui`, `tui` and `cli`, `--format` offers `table`, `json` and `plain`, `--color` offers `auto` and the on/off forms. A flag whose value is a path offers files or directories.
+- **Scoped to the command.** Once a command or subcommand is on the line, `<tab>` offers its own flags and values; the global flags stay available at every position.
+- **No repeats.** A flag already on the line is not offered again, unless the flag is repeatable.
+- **Dynamic values come from the binary.** Values that depend on state are asked of the binary at completion time and are never hardcoded in the script.
+- **One definition.** The commands, flags and values the scripts offer are generated from the same definitions as `--help`, so help and completion cannot drift.
+- **Same behavior in every supported shell** (`bash`, `zsh`, `fish`, `powershell`, `pwsh`). A test per supported shell drives both orders above and fails when a command, flag or value is missing from the offer.
+
+```bash
+# Install for the current shell (auto-detect), or name the shell
+eval "$({project_name} --shell init)"
+{project_name} --shell completions bash > ~/.local/share/bash-completion/completions/{project_name}
+```
+
 ---
 
 # PART 4: PRIVILEGE ESCALATION & SYSTEM INTEGRATION
@@ -732,7 +769,7 @@ Prefer platform-standard user directories:
 |------|-------------|
 | Rust edition | Use the current stable Rust edition declared in `Cargo.toml` |
 | Toolchain channel | Stable by default; toolchain version pinned in `rust-toolchain.toml` |
-| Targets | Static targets pre-installed in the Docker image: `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, the Windows GNU target `x86_64-pc-windows-gnu` with `+crt-static` (`aarch64-pc-windows-gnullvm` is in the image but paused: it does not link yet, `dockersrc/rust/TODO.AI.md`) — the image ships no MSVC toolchain, so `*-pc-windows-msvc` is NOT buildable — Apple Silicon + x86_64 macOS. `x86_64-unknown-freebsd` is pre-installed; other BSD targets (`netbsd`, `openbsd`, aarch64 equivalents) are opt-in via `rustup target add` when IDEA.md declares them in scope (PART 0 → "Single Static Binary") |
+| Targets | Static targets pre-installed in the Docker image: `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, Windows GNU targets (`x86_64-pc-windows-gnu`, `aarch64-pc-windows-gnullvm`) with `+crt-static` — the image ships no MSVC toolchain, so `*-pc-windows-msvc` is NOT buildable — Apple Silicon + x86_64 macOS. `x86_64-unknown-freebsd` is pre-installed; other BSD targets (`netbsd`, `openbsd`, aarch64 equivalents) are opt-in via `rustup target add` when IDEA.md declares them in scope (PART 0 → "Single Static Binary") |
 | Formatting | `rustfmt` is required; default `max_width = 100` — do not override without a `rustfmt.toml` |
 | Linting | `clippy` is required |
 | Testing | `cargo test` is required |
@@ -876,6 +913,8 @@ rustflags = ["-C", "target-feature=+crt-static"]
 [target.x86_64-pc-windows-gnu]
 rustflags = ["-C", "target-feature=+crt-static"]
 
+[target.aarch64-pc-windows-gnullvm]
+rustflags = ["-C", "target-feature=+crt-static"]
 ```
 
 **Release command pattern:** load `.cargo/release-paths.toml` with Cargo `--config` before `build` or `zigbuild`. Pass the static-link flag on that same release command as a second `--config "target.{triple}.rustflags=['-C','target-feature=+crt-static']"`, NEVER in `.cargo/config.toml`: on the musl toolchain host a `[target.x86_64-unknown-linux-musl]` entry there would also reach `cargo test`, `cargo clippy` and `cargo llvm-cov`, which run without `--target`; Cargo merges the release remapping with that target flag.
@@ -965,7 +1004,7 @@ The `assets/` directory in the repo holds source files (fonts, icons, default th
 ## Release Artifacts
 
 - Primary binary follows the naming schema `{project_name}-{platform}-{arch}{.ext}` defined in PART 2 → "Binary Model" — single statically linked file, `-musl`/vendor/ABI tokens stripped
-- Each release MUST publish artifacts for at minimum: `{project_name}-linux-amd64`, `{project_name}-linux-arm64`, `{project_name}-windows-amd64.exe`, `{project_name}-darwin-amd64`, `{project_name}-darwin-arm64` (subset acceptable only when IDEA.md narrows platform scope)
+- Each release MUST publish artifacts for at minimum: `{project_name}-linux-amd64`, `{project_name}-linux-arm64`, `{project_name}-windows-amd64.exe`, `{project_name}-windows-arm64.exe`, `{project_name}-darwin-amd64`, `{project_name}-darwin-arm64` (subset acceptable only when IDEA.md narrows platform scope)
 - A static-linkage verification step is part of release: `ldd` / `otool -L` / `dumpbin /dependents` output is captured and checked against an allowlist (kernel vDSO, Apple system frameworks, Windows kernel32/user32 etc.) — anything outside the allowlist fails the release
 - No companion files (no `.so`, `.dylib`, `.dll`, no asset bundles, no font directories) ship next to the binary
 - Include two aggregate checksum files covering every other published asset — `sha256.txt` (SHA-256) and `sha512.txt` (SHA-512), standard `{hash}  {filename}` format — uploaded as release assets; neither manifest is included in either list, and both use the same pre-captured asset list; never per-artifact sidecar files
@@ -1299,7 +1338,7 @@ CARGO_DOCKER := timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthcheck
 	-e BUILD_EPOCH=$(BUILD_EPOCH) \
 	casjaysdev/rust:latest
 
-TARGETS          ?= x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu x86_64-apple-darwin aarch64-apple-darwin
+TARGETS          ?= x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin
 DOCKER_PLATFORMS ?= linux/amd64,linux/arm64
 # {project_org}/{internal_name}, lowercased: an OCI repository component must be lowercase
 REGISTRY         ?= ghcr.io/$(shell printf '%s' '$(PROJECTORG)/$(INTERNAL_NAME)' | tr '[:upper:]' '[:lower:]')
@@ -1332,6 +1371,7 @@ release:
 			x86_64-unknown-linux-musl)  OUT=$(PROJECTNAME)-linux-amd64 ;; \
 			aarch64-unknown-linux-musl) OUT=$(PROJECTNAME)-linux-arm64 ;; \
 			x86_64-pc-windows-gnu)      OUT=$(PROJECTNAME)-windows-amd64.exe ;; \
+			aarch64-pc-windows-gnullvm) OUT=$(PROJECTNAME)-windows-arm64.exe ;; \
 			x86_64-apple-darwin)        OUT=$(PROJECTNAME)-darwin-amd64 ;; \
 			aarch64-apple-darwin)       OUT=$(PROJECTNAME)-darwin-arm64 ;; \
 		esac; \
@@ -1512,6 +1552,7 @@ log:
 | `--version` | `-v` | — | Show version and exit 0 |
 | `--debug` | — | — | Enable debug output |
 | `--color` | — | `auto` (default) / `on` / `off` (any truthy/falsey value) | ANSI output — `auto`: TTY detection; `on`: force ANSI (including under `TERM=dumb`, never under a non-empty `NO_COLOR`); `off`: disable ANSI and emojis |
+| `--shell` | — | `completions` / `init` [SHELL] | Print the completion script or the init command and exit 0 (every binary with a CLI surface; "Shell Completions (Built-in)") |
 
 - `--color auto` and `--color=auto` (space and `=` forms) must both work — `clap` handles this natively; no extra parsing needed.
 - **No escalation** — `--help` and `--version` must never be gated behind privilege checks; never call `nix::unistd::getuid()` or any capability check before help/version output.
@@ -2231,7 +2272,7 @@ diff LICENSE.committed-generated.md LICENSE.generated.md
 # is renamed to {project_name}-{platform}-{arch}{.ext} with -musl / vendor / ABI
 # tokens stripped (see PART 2 → "Binary Model").
 for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl \
-              x86_64-pc-windows-gnu \
+              x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm \
               x86_64-apple-darwin aarch64-apple-darwin; do
   docker run --rm \
     --name "${PROJECT_NAME}-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8)" \
@@ -2245,6 +2286,7 @@ for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl \
     x86_64-unknown-linux-musl)     ARTIFACT="{project_name}-linux-amd64" ;;
     aarch64-unknown-linux-musl)    ARTIFACT="{project_name}-linux-arm64" ;;
     x86_64-pc-windows-gnu)         ARTIFACT="{project_name}-windows-amd64.exe" ;;
+    aarch64-pc-windows-gnullvm)    ARTIFACT="{project_name}-windows-arm64.exe" ;;
     x86_64-apple-darwin)           ARTIFACT="{project_name}-darwin-amd64" ;;
     aarch64-apple-darwin)          ARTIFACT="{project_name}-darwin-arm64" ;;
   esac
@@ -2647,6 +2689,7 @@ Drift between `Cargo.lock` and the generated section of `LICENSE.md` is a CI fai
 - [ ] Display I/O has no **link-time** C dependency: X11 via `x11rb` (pure Rust) or `x11-dl` (dlopen); Wayland via `wayland-client` / `wayland-rs` with the `dlopen` feature
 - [ ] TUI is avoided for `TERM=dumb`, non-TTY, and plain-output contexts
 - [ ] CLI works for non-interactive/scripted use
+- [ ] `--shell completions` and `--shell init` work in every supported shell (CLI surface), and completion works in any position and order
 - [ ] Privilege escalation is optional and explicit-request only
 - [ ] Config/data/cache/log paths use per-user defaults unless system scope was explicitly requested
 - [ ] One stable temp root is `${TMPDIR:-$HOME/.local/tmp}/{project_org}/{internal_name}/`; build, test, and CI reuse the canonical Rust caches, and run-specific children are removed after use
@@ -2708,7 +2751,7 @@ rerun the lint gate until it passes.
 - [ ] `LICENSE.md` regenerated and committed if `Cargo.lock` changed; CI license-drift check is green
 - [ ] Release materials accurately identify the project license and separately licensed components; required copyleft, source, relinking, replacement, and notice obligations are met
 - [ ] Artifact filenames follow `{project_name}-{platform}-{arch}{.ext}` with `-musl`/vendor/ABI tokens stripped
-- [ ] Artifacts cover the supported target matrix declared in IDEA.md (defaults: `{project_name}-linux-{amd64,arm64}`, `{project_name}-windows-amd64.exe`, `{project_name}-darwin-{amd64,arm64}`)
+- [ ] Artifacts cover the supported target matrix declared in IDEA.md (defaults: `{project_name}-linux-{amd64,arm64}`, `{project_name}-windows-{amd64,arm64}.exe`, `{project_name}-darwin-{amd64,arm64}`)
 - [ ] SBOM generated via `cargo-cyclonedx` and published with the release; provenance/attestation included when the platform supports it
 - [ ] Packaging metadata matches supported GUI/TUI/CLI surfaces
 

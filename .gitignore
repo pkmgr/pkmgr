@@ -1,4 +1,4 @@
-# gitignore created on 12/23/25 at 15:27
+# gitignore created on 12/13/26 at 09:28
 # Disable reminder in prompt
 ignoredirmessage
 
@@ -102,6 +102,12 @@ $RECYCLE.BIN/
 **/*.rewrite.sh
 **/*.refactor.sh
 
+# ignore local environment files
+.env
+app.env
+default.env
+docker-compose.override.yml
+
 # ============================================
 # PROJECT-SPECIFIC (pkmgr)
 # ============================================
@@ -117,6 +123,10 @@ releases/
 pkmgr
 pkmgr-*
 *.exe
+
+# Runtime data
+volumes/
+docker/volumes/
 
 # Test/dev files (should be in tests/)
 *.test
@@ -147,10 +157,31 @@ SPEC_COMPLIANCE.md
 .vscode/
 *.swp
 *.swo
-.claude/
+.codex/config.toml
+AGENTS.override.md
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/backups/
+.claude/cache/
+.claude/file-history/
+.claude/history.jsonl
+.claude/.credentials.json
+.claude/projects/
+.claude/statsFile
+.claude/*.lock
+.codex/backups/
+.codex/cache/
+.codex/file-history/
+.codex/history.jsonl
+.codex/.credentials.json
+.codex/projects/
+.codex/statsFile
+.codex/*.lock
 
 # Logs
 *.log
+*.tmp
+*.temp
 logs/
 
 # Docker artifacts

@@ -1,43 +1,27 @@
+use super::{Repository, RepositoryType, detector::RepositoryDetector, gpg::GpgManager};
+use crate::core::platform::{PackageManager, PlatformInfo};
+use crate::core::process::Command;
+use crate::ui::output::Output;
 use anyhow::{Context, Result, bail};
-use std::path::{Path, PathBuf};
 use std::fs;
 use std::io::Write;
-use crate::ui::output::Output;
-use crate::core::platform::{PlatformInfo, PackageManager};
-use super::{Repository, RepositoryType, TrustLevel, detector::RepositoryDetector, gpg::GpgManager};
+use std::path::{Path, PathBuf};
+use tempfile::NamedTempFile;
 
 pub struct RepositoryManager {
     output: Output,
     platform: PlatformInfo,
     detector: RepositoryDetector,
     gpg: GpgManager,
-    repos_dir: PathBuf,
 }
 
 impl RepositoryManager {
     pub fn new(output: Output, platform: PlatformInfo) -> Self {
-        let repos_dir = Self::get_repos_dir(&platform);
-
         Self {
-            detector: RepositoryDetector::new(output.clone()),
+            detector: RepositoryDetector::new(),
             gpg: GpgManager::new(output.clone()),
             output,
             platform,
-            repos_dir,
-        }
-    }
-
-    /// Get the appropriate repository directory for the platform
-    fn get_repos_dir(platform: &PlatformInfo) -> PathBuf {
-        let pm_name = platform.primary_package_manager()
-            .map(|pm| pm.to_string())
-            .unwrap_or_default();
-        match pm_name.as_str() {
-            "apt" => PathBuf::from("/etc/apt/sources.list.d"),
-            "dnf" | "yum" => PathBuf::from("/etc/yum.repos.d"),
-            "zypper" => PathBuf::from("/etc/zypp/repos.d"),
-            "pacman" => PathBuf::from("/etc/pacman.d"),
-            _ => PathBuf::from("/etc/pkmgr/repos.d"),
         }
     }
 
@@ -45,14 +29,19 @@ impl RepositoryManager {
     pub fn list(&self) -> Result<Vec<Repository>> {
         let mut repos = Vec::new();
 
-        let pm_name = self.platform.primary_package_manager()
+        let pm_name = self
+            .platform
+            .primary_package_manager()
             .map(|pm| pm.to_string())
             .unwrap_or_default();
         match pm_name.as_str() {
             "apt" => repos.extend(self.list_apt_repos()?),
             "dnf" | "yum" => repos.extend(self.list_yum_repos()?),
             "pacman" => repos.extend(self.list_pacman_repos()?),
-            _ => {}
+            "brew" | "winget" | "choco" | "scoop" => {
+                repos.extend(self.list_native_sources(&pm_name)?)
+            }
+            _ => bail!("Repository listing is not supported for package manager '{pm_name}'"),
         }
 
         Ok(repos)
@@ -63,19 +52,22 @@ impl RepositoryManager {
         let mut repos = Vec::new();
 
         // Read main sources.list
-        if let Ok(content) = fs::read_to_string("/etc/apt/sources.list") {
+        let sources_file = Path::new("/etc/apt/sources.list");
+        if sources_file.exists() {
+            let content =
+                fs::read_to_string(sources_file).context("reading /etc/apt/sources.list")?;
             repos.extend(self.parse_apt_sources(&content)?);
         }
 
-        // Read sources.list.d
-        if let Ok(entries) = fs::read_dir("/etc/apt/sources.list.d") {
-            for entry in entries {
-                let entry = entry?;
-                let path = entry.path();
-                if path.extension().and_then(|s| s.to_str()) == Some("list") {
-                    if let Ok(content) = fs::read_to_string(&path) {
-                        repos.extend(self.parse_apt_sources(&content)?);
-                    }
+        let sources_dir = Path::new("/etc/apt/sources.list.d");
+        if sources_dir.exists() {
+            for entry in fs::read_dir(sources_dir).context("reading APT sources directory")? {
+                let path = entry?.path();
+                if path.extension().and_then(|extension| extension.to_str()) == Some("list") {
+                    let content = fs::read_to_string(&path).with_context(|| {
+                        format!("reading APT repository file {}", path.display())
+                    })?;
+                    repos.extend(self.parse_apt_sources(&content)?);
                 }
             }
         }
@@ -98,19 +90,27 @@ impl RepositoryManager {
             // Parse deb or deb-src lines
             if line.starts_with("deb ") || line.starts_with("deb-src ") {
                 let parts: Vec<&str> = line.split_whitespace().collect();
-                if parts.len() >= 3 {
-                    let url = parts[1].to_string();
-                    let suite = parts[2].to_string();
-                    let components: Vec<String> = parts[3..].iter()
-                        .map(|s| s.to_string())
+                let mut index = 1;
+                if parts.get(index).is_some_and(|part| part.starts_with('[')) {
+                    while index < parts.len() {
+                        let options_end = parts[index].ends_with(']');
+                        index += 1;
+                        if options_end {
+                            break;
+                        }
+                    }
+                }
+                if parts.len() >= index + 2 {
+                    let url = parts[index].to_string();
+                    let suite = parts[index + 1].to_string();
+                    let components: Vec<String> = parts[index + 2..]
+                        .iter()
+                        .map(|component| (*component).to_string())
                         .collect();
-
                     let name = self.guess_repo_name(&url, &suite);
-
                     let mut repo = Repository::new(name, url, RepositoryType::Apt);
                     repo.suites = vec![suite];
                     repo.components = components;
-
                     repos.push(repo);
                 }
             }
@@ -123,14 +123,14 @@ impl RepositoryManager {
     fn list_yum_repos(&self) -> Result<Vec<Repository>> {
         let mut repos = Vec::new();
 
-        if let Ok(entries) = fs::read_dir("/etc/yum.repos.d") {
-            for entry in entries {
-                let entry = entry?;
-                let path = entry.path();
-                if path.extension().and_then(|s| s.to_str()) == Some("repo") {
-                    if let Ok(content) = fs::read_to_string(&path) {
-                        repos.extend(self.parse_yum_repo(&content)?);
-                    }
+        let repo_dir = Path::new("/etc/yum.repos.d");
+        if repo_dir.exists() {
+            for entry in fs::read_dir(repo_dir).context("reading YUM repository directory")? {
+                let path = entry?.path();
+                if path.extension().and_then(|extension| extension.to_str()) == Some("repo") {
+                    let content = fs::read_to_string(&path)
+                        .with_context(|| format!("reading repository file {}", path.display()))?;
+                    repos.extend(self.parse_yum_repo(&content)?);
                 }
             }
         }
@@ -154,12 +154,8 @@ impl RepositoryManager {
                 }
 
                 // Start new repo
-                let name = line[1..line.len()-1].to_string();
-                current_repo = Some(Repository::new(
-                    name,
-                    String::new(),
-                    RepositoryType::Yum,
-                ));
+                let name = line[1..line.len() - 1].to_string();
+                current_repo = Some(Repository::new(name, String::new(), RepositoryType::Yum));
                 in_section = true;
             } else if in_section && line.contains('=') {
                 let parts: Vec<&str> = line.splitn(2, '=').collect();
@@ -201,24 +197,10 @@ impl RepositoryManager {
     fn list_pacman_repos(&self) -> Result<Vec<Repository>> {
         let mut repos = Vec::new();
 
-        if let Ok(content) = fs::read_to_string("/etc/pacman.conf") {
-            let mut current_repo: Option<String> = None;
-
-            for line in content.lines() {
-                let line = line.trim();
-
-                if line.starts_with('[') && line.ends_with(']') && !line.contains("options") {
-                    let name = line[1..line.len()-1].to_string();
-                    current_repo = Some(name.clone());
-
-                    let repo = Repository::new(
-                        name,
-                        String::new(), // URL will be in Server= lines
-                        RepositoryType::Pacman,
-                    );
-                    repos.push(repo);
-                }
-            }
+        let pacman_config = Path::new("/etc/pacman.conf");
+        if pacman_config.exists() {
+            let content = fs::read_to_string(pacman_config).context("reading /etc/pacman.conf")?;
+            repos.extend(parse_pacman_repos(&content));
         }
 
         Ok(repos)
@@ -226,10 +208,11 @@ impl RepositoryManager {
 
     /// Add a repository
     pub async fn add(&self, repo_spec: &str) -> Result<()> {
-        self.output.progress(&format!("Adding repository: {}", repo_spec));
+        self.output
+            .progress(&format!("Adding repository: {}", repo_spec));
 
         // Check if it's a known repository pattern
-        if let Some(mut repo) = self.detector.detect_required_repository(repo_spec) {
+        if let Some(repo) = self.detector.detect_required_repository(repo_spec) {
             // Repository auto-detected
             self.output.info(&format!(
                 "Auto-detected {} repository",
@@ -237,21 +220,22 @@ impl RepositoryManager {
             ));
 
             // Add GPG key if specified
-            if let Some(ref key_info) = repo.gpg_key {
-                if let Some(ref key_url) = key_info.key_url {
-                    self.output.progress("Importing GPG key");
-                    self.gpg.import_key_from_url(key_url).await?;
-                    self.output.success("GPG key imported successfully");
-                }
+            if let Some(ref key_info) = repo.gpg_key
+                && let Some(ref key_url) = key_info.key_url
+            {
+                self.output.progress("Importing GPG key");
+                self.gpg.import_key_from_url(key_url).await?;
+                self.output.success("GPG key imported successfully");
             }
 
             // Write repository configuration
-            self.write_repo_config(&repo)?;
+            self.write_repo_config(&repo).await?;
 
             // Update package cache
-            self.update_cache().await?;
+            self.refresh_after_add().await?;
 
-            self.output.success(&format!("Repository {} added successfully", repo.name));
+            self.output
+                .success(&format!("Repository {} added successfully", repo.name));
         } else if repo_spec.starts_with("http://") || repo_spec.starts_with("https://") {
             // URL provided
             self.add_repo_from_url(repo_spec).await?;
@@ -272,18 +256,23 @@ impl RepositoryManager {
 
     /// Add repository from URL
     async fn add_repo_from_url(&self, url: &str) -> Result<()> {
-        let name = self.guess_repo_name(url, "");
+        let name = if matches!(self.get_repo_type(), RepositoryType::Homebrew) {
+            homebrew_tap_name(url)?
+        } else {
+            self.guess_repo_name(url, "")
+        };
         let repo_type = self.get_repo_type();
 
         let repo = Repository::new(name.clone(), url.to_string(), repo_type);
 
         // Check if it's a mirror
         if let Some(mirror_info) = self.detector.detect_mirror(url) {
-            self.output.warn(&format!("Detected mirror: {}", mirror_info));
+            self.output
+                .warn(&format!("Detected mirror: {}", mirror_info));
         }
 
-        self.write_repo_config(&repo)?;
-        self.update_cache().await?;
+        self.write_repo_config(&repo).await?;
+        self.refresh_after_add().await?;
 
         self.output.success(&format!("Repository {} added", name));
         Ok(())
@@ -291,7 +280,11 @@ impl RepositoryManager {
 
     /// Add PPA repository (Ubuntu/Debian)
     async fn add_ppa(&self, ppa: &str) -> Result<()> {
-        if !self.platform.package_managers.iter().any(|pm| *pm == PackageManager::Apt) {
+        if !self
+            .platform
+            .package_managers
+            .contains(&PackageManager::Apt)
+        {
             bail!("PPA repositories are only supported on APT-based systems");
         }
 
@@ -299,10 +292,11 @@ impl RepositoryManager {
 
         // Use add-apt-repository if available
         if Path::new("/usr/bin/add-apt-repository").exists() {
-            let output = std::process::Command::new("add-apt-repository")
+            let output = Command::new("add-apt-repository")
                 .arg("-y")
                 .arg(ppa)
                 .output()
+                .await
                 .context("Failed to add PPA")?;
 
             if !output.status.success() {
@@ -321,117 +315,107 @@ impl RepositoryManager {
 
     /// Remove a repository
     pub async fn remove(&self, repo_name: &str) -> Result<()> {
-        self.output.progress(&format!("Removing repository: {}", repo_name));
+        self.output
+            .progress(&format!("Removing repository: {}", repo_name));
 
-        let pm_name = self.platform.primary_package_manager()
+        let pm_name = self
+            .platform
+            .primary_package_manager()
             .map(|pm| pm.to_string())
             .unwrap_or_default();
         match pm_name.as_str() {
             "apt" => self.remove_apt_repo(repo_name)?,
             "dnf" | "yum" => self.remove_yum_repo(repo_name)?,
-            "pacman" => bail!("Pacman repository removal not implemented"),
-            _ => bail!("Repository removal not supported for this package manager"),
+            "pacman" => self.remove_pacman_repo(repo_name)?,
+            "brew" | "winget" | "choco" | "scoop" => {
+                self.remove_native_source(&pm_name, repo_name).await?
+            }
+            _ => bail!("Repository removal is not supported for package manager '{pm_name}'"),
         }
 
-        self.output.success(&format!("Repository {} removed", repo_name));
+        self.output
+            .success(&format!("Repository {} removed", repo_name));
         Ok(())
     }
 
     /// Remove APT repository
     fn remove_apt_repo(&self, repo_name: &str) -> Result<()> {
-        let sources_dir = PathBuf::from("/etc/apt/sources.list.d");
-
-        // Look for matching .list file
-        if let Ok(entries) = fs::read_dir(&sources_dir) {
-            for entry in entries {
-                let entry = entry?;
-                let path = entry.path();
-
-                if path.extension().and_then(|s| s.to_str()) == Some("list") {
-                    let filename = path.file_stem()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("");
-
-                    if filename.contains(repo_name) {
-                        fs::remove_file(&path)?;
-                        self.output.info(&format!("Removed {}", path.display()));
-                        return Ok(());
-                    }
-                }
-            }
-        }
-
-        bail!("Repository {} not found", repo_name);
+        validate_repo_id(repo_name)?;
+        let path = Path::new("/etc/apt/sources.list.d").join(format!("{repo_name}.list"));
+        remove_managed_repo_file(&path, repo_name)?;
+        self.output.info(&format!("Removed {}", path.display()));
+        Ok(())
     }
 
     /// Remove YUM/DNF repository
     fn remove_yum_repo(&self, repo_name: &str) -> Result<()> {
-        let repo_file = PathBuf::from(format!("/etc/yum.repos.d/{}.repo", repo_name));
-
-        if repo_file.exists() {
-            fs::remove_file(&repo_file)?;
-            self.output.info(&format!("Removed {}", repo_file.display()));
-            Ok(())
-        } else {
-            bail!("Repository {} not found", repo_name);
+        validate_repo_id(repo_name)?;
+        let repo_dir = Path::new("/etc/yum.repos.d");
+        for entry in fs::read_dir(repo_dir).context("reading YUM repository directory")? {
+            let path = entry?.path();
+            if path.extension().and_then(|extension| extension.to_str()) != Some("repo") {
+                continue;
+            }
+            let content = fs::read_to_string(&path)
+                .with_context(|| format!("reading repository file {}", path.display()))?;
+            if let Some(updated) = remove_managed_repo_section(&content, repo_name)? {
+                if updated.trim().is_empty() {
+                    fs::remove_file(&path)
+                        .with_context(|| format!("removing repository file {}", path.display()))?;
+                } else {
+                    replace_file_atomically(&path, updated.as_bytes())?;
+                }
+                self.output.info(&format!("Removed repository {repo_name}"));
+                return Ok(());
+            }
         }
+        bail!("Managed repository '{repo_name}' was not found")
+    }
+
+    fn remove_pacman_repo(&self, repo_name: &str) -> Result<()> {
+        validate_repo_id(repo_name)?;
+        let path = Path::new("/etc/pacman.conf");
+        let content = fs::read_to_string(path).context("reading /etc/pacman.conf")?;
+        let updated = remove_managed_repo_section(&content, repo_name)?
+            .ok_or_else(|| anyhow::anyhow!("Managed repository '{repo_name}' was not found"))?;
+        replace_file_atomically(path, updated.as_bytes())?;
+        self.output.info(&format!("Removed repository {repo_name}"));
+        Ok(())
     }
 
     /// Update repository cache
     pub async fn update_cache(&self) -> Result<()> {
         self.output.progress("Updating repository cache");
 
-        let pm_name = self.platform.primary_package_manager()
+        let pm_name = self
+            .platform
+            .primary_package_manager()
             .map(|pm| pm.to_string())
             .unwrap_or_default();
-        match pm_name.as_str() {
-            "apt" => {
-                let output = std::process::Command::new("apt-get")
-                    .arg("update")
+        let status = match pm_name.as_str() {
+            "apt" => Command::new("apt-get").arg("update").output().await,
+            "dnf" => Command::new("dnf").arg("makecache").output().await,
+            "yum" => Command::new("yum").arg("makecache").output().await,
+            "pacman" => Command::new("pacman").arg("-Sy").output().await,
+            "brew" => Command::new("brew").arg("update").output().await,
+            "winget" => {
+                Command::new("winget")
+                    .args(["source", "update"])
                     .output()
-                    .context("Failed to update APT cache")?;
-
-                if !output.status.success() {
-                    let stderr = String::from_utf8_lossy(&output.stderr);
-                    bail!("Failed to update cache: {}", stderr);
-                }
+                    .await
             }
-            "dnf" => {
-                let output = std::process::Command::new("dnf")
-                    .arg("makecache")
-                    .output()
-                    .context("Failed to update DNF cache")?;
-
-                if !output.status.success() {
-                    let stderr = String::from_utf8_lossy(&output.stderr);
-                    bail!("Failed to update cache: {}", stderr);
-                }
-            }
-            "yum" => {
-                let output = std::process::Command::new("yum")
-                    .arg("makecache")
-                    .output()
-                    .context("Failed to update YUM cache")?;
-
-                if !output.status.success() {
-                    let stderr = String::from_utf8_lossy(&output.stderr);
-                    bail!("Failed to update cache: {}", stderr);
-                }
-            }
-            "pacman" => {
-                let output = std::process::Command::new("pacman")
-                    .arg("-Sy")
-                    .output()
-                    .context("Failed to update Pacman database")?;
-
-                if !output.status.success() {
-                    let stderr = String::from_utf8_lossy(&output.stderr);
-                    bail!("Failed to update cache: {}", stderr);
-                }
-            }
+            "scoop" => Command::new("scoop").arg("update").output().await,
+            "choco" => bail!("Chocolatey refreshes package metadata on demand"),
             _ => {
-                self.output.warn("Cache update not implemented for this package manager");
+                bail!("Repository cache updates are not supported for package manager '{pm_name}'")
             }
+        }
+        .with_context(|| format!("running {pm_name} repository refresh"))?;
+        if !status.status.success() {
+            bail!(
+                "{pm_name} repository refresh failed: {}",
+                String::from_utf8_lossy(&status.stderr).trim()
+            );
         }
 
         self.output.success("Repository cache updated");
@@ -439,21 +423,32 @@ impl RepositoryManager {
     }
 
     /// Write repository configuration
-    fn write_repo_config(&self, repo: &Repository) -> Result<()> {
-        let pm_name = self.platform.primary_package_manager()
+    async fn write_repo_config(&self, repo: &Repository) -> Result<()> {
+        let pm_name = self
+            .platform
+            .primary_package_manager()
             .map(|pm| pm.to_string())
             .unwrap_or_default();
         match pm_name.as_str() {
             "apt" => self.write_apt_repo(repo),
             "dnf" | "yum" => self.write_yum_repo(repo),
-            _ => bail!("Repository configuration not implemented for this package manager"),
+            "pacman" => self.write_pacman_repo(repo),
+            "brew" | "winget" | "choco" | "scoop" => self.add_native_source(&pm_name, repo).await,
+            _ => bail!("Repository configuration is not supported for package manager '{pm_name}'"),
         }
     }
 
     /// Write APT repository configuration
     fn write_apt_repo(&self, repo: &Repository) -> Result<()> {
-        let filename = format!("{}.list", repo.name.replace('/', "_"));
-        let path = PathBuf::from("/etc/apt/sources.list.d").join(&filename);
+        validate_repo_id(&repo.name)?;
+        validate_config_value("APT repository URL", &repo.url)?;
+        if repo.suites.is_empty() {
+            bail!(
+                "APT repository '{}' has no distribution suite configured",
+                repo.name
+            );
+        }
+        let path = Path::new("/etc/apt/sources.list.d").join(format!("{}.list", repo.name));
 
         let mut content = String::new();
         content.push_str(&format!("# {} - Added by pkmgr\n", repo.name));
@@ -473,8 +468,7 @@ impl RepositoryManager {
             ));
         }
 
-        let mut file = fs::File::create(&path)?;
-        file.write_all(content.as_bytes())?;
+        write_new_file(&path, content.as_bytes())?;
 
         self.output.info(&format!("Created {}", path.display()));
         Ok(())
@@ -482,28 +476,142 @@ impl RepositoryManager {
 
     /// Write YUM/DNF repository configuration
     fn write_yum_repo(&self, repo: &Repository) -> Result<()> {
+        validate_repo_id(&repo.name)?;
+        validate_config_value("YUM repository URL", &repo.url)?;
+        validate_config_value(
+            "YUM repository description",
+            repo.metadata.description.as_deref().unwrap_or(&repo.name),
+        )?;
         let filename = format!("{}.repo", repo.name);
         let path = PathBuf::from("/etc/yum.repos.d").join(&filename);
 
         let mut content = String::new();
+        content.push_str("# Added by pkmgr\n");
         content.push_str(&format!("[{}]\n", repo.name));
-        content.push_str(&format!("name={}\n",
-            repo.metadata.description.as_ref().unwrap_or(&repo.name)));
+        content.push_str(&format!(
+            "name={}\n",
+            repo.metadata.description.as_ref().unwrap_or(&repo.name)
+        ));
         content.push_str(&format!("baseurl={}\n", repo.url));
-        content.push_str(&format!("enabled={}\n", if repo.enabled { "1" } else { "0" }));
+        content.push_str(&format!(
+            "enabled={}\n",
+            if repo.enabled { "1" } else { "0" }
+        ));
         content.push_str("gpgcheck=1\n");
 
-        if let Some(ref key) = repo.gpg_key {
-            if let Some(ref key_url) = key.key_url {
-                content.push_str(&format!("gpgkey={}\n", key_url));
-            }
+        if let Some(ref key) = repo.gpg_key
+            && let Some(ref key_url) = key.key_url
+        {
+            content.push_str(&format!("gpgkey={}\n", key_url));
         }
 
-        let mut file = fs::File::create(&path)?;
-        file.write_all(content.as_bytes())?;
+        write_new_file(&path, content.as_bytes())?;
 
         self.output.info(&format!("Created {}", path.display()));
         Ok(())
+    }
+
+    fn write_pacman_repo(&self, repo: &Repository) -> Result<()> {
+        validate_repo_id(&repo.name)?;
+        validate_config_value("Pacman repository URL", &repo.url)?;
+        let path = Path::new("/etc/pacman.conf");
+        let mut content = fs::read_to_string(path).context("reading /etc/pacman.conf")?;
+        if content
+            .lines()
+            .any(|line| line.trim() == format!("[{}]", repo.name))
+        {
+            bail!("Pacman repository '{}' already exists", repo.name);
+        }
+        if !content.ends_with('\n') {
+            content.push('\n');
+        }
+        content.push_str(&format!(
+            "\n# Added by pkmgr\n[{}]\nServer = {}\nSigLevel = Optional TrustAll\n",
+            repo.name, repo.url
+        ));
+        replace_file_atomically(path, content.as_bytes())?;
+        Ok(())
+    }
+
+    fn list_native_sources(&self, pm: &str) -> Result<Vec<Repository>> {
+        let (program, args): (&str, &[&str]) = match pm {
+            "brew" => ("brew", &["tap"]),
+            "winget" => ("winget", &["source", "list"]),
+            "choco" => ("choco", &["source", "list", "--limit-output"]),
+            "scoop" => ("scoop", &["bucket", "list"]),
+            _ => bail!("Native source listing is not supported for '{pm}'"),
+        };
+        let output = std::process::Command::new(program)
+            .args(args)
+            .output()
+            .with_context(|| format!("running {program} source listing"))?;
+        if !output.status.success() {
+            bail!(
+                "{pm} source listing failed: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            );
+        }
+        Ok(parse_native_sources(
+            pm,
+            &String::from_utf8_lossy(&output.stdout),
+        ))
+    }
+
+    async fn add_native_source(&self, pm: &str, repo: &Repository) -> Result<()> {
+        validate_config_value("repository source", &repo.url)?;
+        let (program, args): (&str, Vec<&str>) = match pm {
+            "brew" => {
+                validate_native_source_name(&repo.name, true)?;
+                ("brew", vec!["tap", &repo.name, &repo.url])
+            }
+            "winget" => {
+                validate_native_source_name(&repo.name, false)?;
+                (
+                    "winget",
+                    vec!["source", "add", "--name", &repo.name, "--arg", &repo.url],
+                )
+            }
+            "choco" => {
+                validate_native_source_name(&repo.name, false)?;
+                (
+                    "choco",
+                    vec!["source", "add", "--name", &repo.name, "--source", &repo.url],
+                )
+            }
+            "scoop" => {
+                validate_native_source_name(&repo.name, false)?;
+                ("scoop", vec!["bucket", "add", &repo.name, &repo.url])
+            }
+            _ => bail!("Native source addition is not supported for '{pm}'"),
+        };
+        run_source_command(program, &args).await
+    }
+
+    async fn remove_native_source(&self, pm: &str, name: &str) -> Result<()> {
+        validate_native_source_name(name, pm == "brew")?;
+        if !self
+            .list_native_sources(pm)?
+            .iter()
+            .any(|repo| repo.name == name)
+        {
+            bail!("Repository source '{name}' was not found in {pm}");
+        }
+        let (program, args): (&str, Vec<&str>) = match pm {
+            "brew" => ("brew", vec!["untap", name]),
+            "winget" => ("winget", vec!["source", "remove", "--name", name]),
+            "choco" => ("choco", vec!["source", "remove", "--name", name, "--yes"]),
+            "scoop" => ("scoop", vec!["bucket", "rm", name]),
+            _ => bail!("Native source removal is not supported for '{pm}'"),
+        };
+        run_source_command(program, &args).await
+    }
+
+    async fn refresh_after_add(&self) -> Result<()> {
+        if matches!(self.get_repo_type(), RepositoryType::Chocolatey) {
+            Ok(())
+        } else {
+            self.update_cache().await
+        }
     }
 
     /// Guess repository name from URL
@@ -518,17 +626,27 @@ impl RepositoryManager {
         }
 
         // Extract from URL
-        if let Some(domain) = url.split("://").nth(1) {
-            if let Some(host) = domain.split('/').next() {
-                let name = host.replace(".", "-")
+        if let Some(domain) = url.split_once("://").map(|(_, rest)| rest) {
+            let host = domain.split('/').next().unwrap_or_default();
+            let name = if host.is_empty() {
+                domain
+                    .trim_matches('/')
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or_default()
+                    .to_string()
+            } else {
+                host.replace('.', "-")
                     .replace("www-", "")
                     .replace("-com", "")
-                    .replace("-org", "");
-
-                if !suite.is_empty() {
-                    return format!("{}-{}", name, suite);
-                }
-                return name;
+                    .replace("-org", "")
+            };
+            if !name.is_empty() {
+                return if suite.is_empty() {
+                    name
+                } else {
+                    format!("{name}-{suite}")
+                };
             }
         }
 
@@ -537,7 +655,9 @@ impl RepositoryManager {
 
     /// Get repository type for current platform
     fn get_repo_type(&self) -> RepositoryType {
-        let pm_name = self.platform.primary_package_manager()
+        let pm_name = self
+            .platform
+            .primary_package_manager()
             .map(|pm| pm.to_string())
             .unwrap_or_default();
         match pm_name.as_str() {
@@ -545,8 +665,499 @@ impl RepositoryManager {
             "dnf" => RepositoryType::Dnf,
             "yum" => RepositoryType::Yum,
             "pacman" => RepositoryType::Pacman,
+            "brew" => RepositoryType::Homebrew,
+            "winget" => RepositoryType::Winget,
+            "choco" => RepositoryType::Chocolatey,
+            "scoop" => RepositoryType::Scoop,
             "zypper" => RepositoryType::Zypper,
             _ => RepositoryType::Custom(pm_name),
         }
+    }
+}
+
+fn validate_repo_id(name: &str) -> Result<()> {
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.starts_with('.')
+        || name.ends_with('.')
+        || !name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"_- .".contains(&c) && c != b' ')
+    {
+        bail!("Invalid repository name '{name}'");
+    }
+    Ok(())
+}
+
+fn validate_native_source_name(name: &str, allow_slash: bool) -> Result<()> {
+    if name.is_empty()
+        || name.starts_with('/')
+        || name.ends_with('/')
+        || name
+            .split('/')
+            .any(|p| p.is_empty() || p == "." || p == "..")
+        || !name.bytes().all(|c| {
+            c.is_ascii_alphanumeric() || b"_-./".contains(&c) && (allow_slash || c != b'/')
+        })
+    {
+        bail!("Invalid repository source name '{name}'");
+    }
+    Ok(())
+}
+
+fn validate_config_value(field: &str, value: &str) -> Result<()> {
+    if value.trim().is_empty() || value.chars().any(|c| c.is_control()) {
+        bail!("Invalid {field}: value must be non-empty and contain no control characters");
+    }
+    Ok(())
+}
+
+fn write_new_file(path: &Path, content: &[u8]) -> Result<()> {
+    let parent = path
+        .parent()
+        .context("repository configuration path has no parent")?;
+    let mut temporary =
+        NamedTempFile::new_in(parent).context("creating temporary repository configuration")?;
+    temporary
+        .write_all(content)
+        .context("writing repository configuration")?;
+    temporary
+        .as_file()
+        .sync_all()
+        .context("syncing repository configuration")?;
+    temporary
+        .persist_noclobber(path)
+        .map_err(|e| e.error)
+        .with_context(|| {
+            format!(
+                "creating {} without overwriting an existing file",
+                path.display()
+            )
+        })?;
+    Ok(())
+}
+
+fn replace_file_atomically(path: &Path, content: &[u8]) -> Result<()> {
+    let metadata = fs::metadata(path)
+        .with_context(|| format!("reading permissions for {}", path.display()))?;
+    let parent = path
+        .parent()
+        .context("repository configuration path has no parent")?;
+    let mut temporary =
+        NamedTempFile::new_in(parent).context("creating temporary repository configuration")?;
+    temporary
+        .write_all(content)
+        .context("writing repository configuration")?;
+    temporary
+        .as_file()
+        .set_permissions(metadata.permissions())
+        .context("preserving repository configuration permissions")?;
+    temporary
+        .as_file()
+        .sync_all()
+        .context("syncing repository configuration")?;
+    temporary
+        .persist(path)
+        .map_err(|e| e.error)
+        .with_context(|| format!("replacing {}", path.display()))?;
+    Ok(())
+}
+
+fn remove_managed_repo_file(path: &Path, name: &str) -> Result<()> {
+    let content =
+        fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    let marker = format!("# {name} - Added by pkmgr");
+    if !content.lines().any(|line| line.trim() == marker) {
+        bail!(
+            "Refusing to remove unmanaged repository file {}",
+            path.display()
+        );
+    }
+    fs::remove_file(path).with_context(|| format!("removing {}", path.display()))
+}
+
+fn remove_managed_repo_section(content: &str, name: &str) -> Result<Option<String>> {
+    let lines: Vec<&str> = content.lines().collect();
+    let wanted = format!("[{name}]");
+    let Some(start) = lines.iter().position(|line| line.trim() == wanted) else {
+        return Ok(None);
+    };
+    if start == 0 || lines[start - 1].trim() != "# Added by pkmgr" {
+        bail!("Refusing to remove unmanaged repository section '{name}'");
+    }
+    let marker = start - 1;
+    let end = lines
+        .iter()
+        .enumerate()
+        .skip(start + 1)
+        .find(|(_, line)| {
+            let line = line.trim();
+            line.starts_with('[') && line.ends_with(']')
+        })
+        .map(|(i, _)| i)
+        .unwrap_or(lines.len());
+    let mut result = lines[..marker].join("\n");
+    if marker > 0 {
+        result.push('\n');
+    }
+    if end < lines.len() {
+        if !result.is_empty() {
+            result.push('\n');
+        }
+        result.push_str(&lines[end..].join("\n"));
+    }
+    if content.ends_with('\n') && !result.is_empty() {
+        result.push('\n');
+    }
+    Ok(Some(result))
+}
+
+fn parse_pacman_repos(content: &str) -> Vec<Repository> {
+    let mut repos = Vec::new();
+    let mut current: Option<Repository> = None;
+    for line in content.lines().map(str::trim) {
+        if line.starts_with('[') && line.ends_with(']') {
+            if let Some(repo) = current.take() {
+                repos.push(repo);
+            }
+            let name = &line[1..line.len() - 1];
+            current = if name == "options" {
+                None
+            } else {
+                Some(Repository::new(
+                    name.to_string(),
+                    String::new(),
+                    RepositoryType::Pacman,
+                ))
+            };
+        } else if let (Some(repo), Some((key, value))) = (current.as_mut(), line.split_once('='))
+            && key.trim() == "Server"
+        {
+            repo.url = value.trim().to_string();
+        }
+    }
+    if let Some(repo) = current {
+        repos.push(repo);
+    }
+    repos
+}
+
+fn parse_native_sources(pm: &str, content: &str) -> Vec<Repository> {
+    content
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            if line.is_empty() {
+                return None;
+            }
+            let (name, url) = match pm {
+                "brew" => (line.to_string(), String::new()),
+                "choco" => {
+                    let mut fields = line.split('|');
+                    (
+                        fields.next()?.to_string(),
+                        fields.next().unwrap_or_default().to_string(),
+                    )
+                }
+                "winget" => {
+                    if line.starts_with("Name") || line.starts_with("----") {
+                        return None;
+                    }
+                    let mut fields = line.split_whitespace();
+                    (
+                        fields.next()?.to_string(),
+                        fields.next().unwrap_or_default().to_string(),
+                    )
+                }
+                "scoop" => {
+                    if line.starts_with("Name") || line.starts_with("----") {
+                        return None;
+                    }
+                    let mut fields = line.split_whitespace();
+                    (
+                        fields.next()?.to_string(),
+                        fields.next().unwrap_or_default().to_string(),
+                    )
+                }
+                _ => return None,
+            };
+            let kind = match pm {
+                "brew" => RepositoryType::Homebrew,
+                "winget" => RepositoryType::Winget,
+                "choco" => RepositoryType::Chocolatey,
+                "scoop" => RepositoryType::Scoop,
+                _ => return None,
+            };
+            Some(Repository::new(name, url, kind))
+        })
+        .collect()
+}
+
+fn homebrew_tap_name(url: &str) -> Result<String> {
+    let path = if let Some((_, rest)) = url.split_once("://") {
+        rest.split_once('/').map(|(_, path)| path).unwrap_or("")
+    } else {
+        url
+    };
+    let parts: Vec<&str> = path
+        .trim_end_matches('/')
+        .trim_end_matches(".git")
+        .split('/')
+        .collect();
+    if parts.len() < 2 {
+        bail!("Homebrew tap URL must include an owner and repository");
+    }
+    let name = format!("{}/{}", parts[parts.len() - 2], parts[parts.len() - 1]);
+    validate_native_source_name(&name, true)?;
+    Ok(name)
+}
+
+async fn run_source_command(program: &str, args: &[&str]) -> Result<()> {
+    let output = Command::new(program)
+        .args(args)
+        .output()
+        .await
+        .with_context(|| format!("running {program}"))?;
+    if !output.status.success() {
+        bail!(
+            "{program} failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repository_names_reject_path_components_and_controls() {
+        assert!(validate_repo_id("vendor-repo_2").is_ok());
+        for invalid in ["", ".", "..", "../outside", "a/b", "a\n[evil]"] {
+            assert!(validate_repo_id(invalid).is_err(), "accepted {invalid:?}");
+        }
+    }
+
+    #[test]
+    fn managed_section_removal_preserves_neighbors() {
+        let original = "[base]\nbaseurl=https://one\n\n# Added by pkmgr\n[target]\nbaseurl=https://two\n\n[other]\nbaseurl=https://three\n";
+        let changed = remove_managed_repo_section(original, "target")
+            .unwrap()
+            .unwrap();
+        assert!(changed.contains("[base]"));
+        assert!(changed.contains("[other]"));
+        assert!(!changed.contains("[target]"));
+    }
+
+    #[test]
+    fn unmarked_sections_cannot_be_removed() {
+        assert!(
+            remove_managed_repo_section("[foreign]\nbaseurl=https://example\n", "foreign").is_err()
+        );
+        assert!(
+            remove_managed_repo_section("[foreign]\n", "missing")
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn pacman_parser_skips_options_and_reads_server() {
+        let repos = parse_pacman_repos(
+            "[options]\nArchitecture = auto\n[core]\nServer = https://mirror/$repo/os/$arch\n",
+        );
+        assert_eq!(repos.len(), 1);
+        assert_eq!(repos[0].name, "core");
+        assert_eq!(repos[0].url, "https://mirror/$repo/os/$arch");
+    }
+
+    #[test]
+    fn native_source_parsers_extract_exact_names() {
+        assert_eq!(
+            parse_native_sources("brew", "user/tap\n")[0].name,
+            "user/tap"
+        );
+        assert_eq!(
+            parse_native_sources("choco", "internal|https://packages.example\n")[0].url,
+            "https://packages.example"
+        );
+        assert_eq!(
+            parse_native_sources(
+                "winget",
+                "Name Argument\n---- --------\ncustom https://packages.example\n"
+            )[0]
+            .name,
+            "custom"
+        );
+        assert!(parse_native_sources("unknown", "repo|url").is_empty());
+        assert_eq!(
+            parse_native_sources("scoop", "bucket https://bucket.example\n")[0].url,
+            "https://bucket.example"
+        );
+        assert!(parse_native_sources("winget", "Name\n----\n\n").is_empty());
+    }
+
+    #[test]
+    fn repository_source_and_config_values_reject_path_traversal_and_controls() {
+        for valid in ["vendor", "user/tap", "repo.v2", "repo_name"] {
+            assert!(validate_native_source_name(valid, true).is_ok());
+        }
+        assert!(validate_native_source_name("user/tap", false).is_err());
+        for invalid in [
+            "",
+            "/owner/repo",
+            "owner/",
+            "owner//repo",
+            "owner/../repo",
+            "bad name",
+        ] {
+            assert!(validate_native_source_name(invalid, true).is_err());
+        }
+        assert!(validate_config_value("url", "https://repo.example").is_ok());
+        assert!(validate_config_value("url", " \n").is_err());
+        assert!(validate_config_value("name", "repo\nname").is_err());
+        assert!(validate_repo_id("repo.v2").is_ok());
+    }
+
+    #[test]
+    fn homebrew_tap_parser_validates_owner_and_repository_components() {
+        assert_eq!(
+            homebrew_tap_name("https://github.com/owner/homebrew-tools.git").unwrap(),
+            "owner/homebrew-tools"
+        );
+        assert_eq!(
+            homebrew_tap_name("owner/homebrew-tools/").unwrap(),
+            "owner/homebrew-tools"
+        );
+        assert!(homebrew_tap_name("https://github.com/owner").is_err());
+        assert!(homebrew_tap_name("https://github.com/owner/../repo").is_err());
+    }
+
+    #[test]
+    fn managed_repository_file_removal_requires_its_marker() {
+        let dir = crate::test_support::tempdir();
+        let managed = dir.path().join("managed.list");
+        fs::write(
+            &managed,
+            "# vendor - Added by pkmgr\ndeb https://vendor.example stable main\n",
+        )
+        .expect("write managed repository");
+        remove_managed_repo_file(&managed, "vendor").expect("remove managed repository");
+        assert!(!managed.exists());
+
+        let foreign = dir.path().join("foreign.list");
+        fs::write(&foreign, "deb https://foreign.example stable main\n")
+            .expect("write unmanaged repository");
+        assert!(remove_managed_repo_file(&foreign, "foreign").is_err());
+        assert!(foreign.exists());
+    }
+
+    fn manager(package_manager: Option<PackageManager>) -> RepositoryManager {
+        RepositoryManager::new(
+            Output::new("never".to_string(), false),
+            PlatformInfo {
+                platform: crate::core::platform::Platform::Linux,
+                architecture: crate::core::platform::Architecture::X86_64,
+                package_managers: package_manager.into_iter().collect(),
+                distribution: Some("test".to_string()),
+                version: None,
+            },
+        )
+    }
+
+    #[test]
+    fn apt_parser_handles_comments_options_sources_and_components() {
+        let manager = manager(Some(PackageManager::Apt));
+        let repos = manager
+            .parse_apt_sources(
+                "# managed elsewhere\n\ninvalid source\ndeb [signed-by=/etc/apt/keyrings/vendor.gpg arch=amd64] https://packages.example/ubuntu noble main universe\ndeb-src https://download.docker.com/linux/ubuntu jammy stable\n",
+            )
+            .expect("parse APT sources");
+        assert_eq!(repos.len(), 2);
+        assert_eq!(repos[0].url, "https://packages.example/ubuntu");
+        assert_eq!(repos[0].suites, ["noble"]);
+        assert_eq!(repos[0].components, ["main", "universe"]);
+        assert_eq!(repos[1].name, "docker");
+        assert_eq!(repos[1].components, ["stable"]);
+    }
+
+    #[test]
+    fn yum_parser_reads_sections_and_skips_unrecognized_fields() {
+        let manager = manager(Some(PackageManager::Dnf));
+        let repos = manager
+            .parse_yum_repo(
+                "[base]
+name=Base OS
+baseurl=https://mirror.example/base
+enabled=1
+gpgkey=https://keys.example/base.asc
+gpgcheck=1
+[disabled]
+name=Disabled Repo
+mirrorlist=https://mirror.example/list
+enabled=0
+",
+            )
+            .expect("parse YUM config");
+        assert_eq!(repos.len(), 2);
+        assert_eq!(repos[0].name, "base");
+        assert_eq!(repos[0].url, "https://mirror.example/base");
+        assert!(repos[0].enabled);
+        assert_eq!(
+            repos[0]
+                .gpg_key
+                .as_ref()
+                .and_then(|key| key.key_url.as_deref()),
+            Some("https://keys.example/base.asc")
+        );
+        assert!(!repos[1].enabled);
+        assert_eq!(repos[1].url, "https://mirror.example/list");
+    }
+
+    #[test]
+    fn repository_manager_maps_supported_types_and_rejects_unsupported_listing() {
+        for (package_manager, expected) in [
+            (PackageManager::Apt, "APT"),
+            (PackageManager::Dnf, "DNF"),
+            (PackageManager::Yum, "YUM"),
+            (PackageManager::Pacman, "Pacman"),
+            (PackageManager::Homebrew, "Homebrew"),
+            (PackageManager::Winget, "Winget"),
+            (PackageManager::Chocolatey, "Chocolatey"),
+            (PackageManager::Scoop, "Scoop"),
+            (PackageManager::Zypper, "Zypper"),
+        ] {
+            let manager = manager(Some(package_manager));
+            assert_eq!(manager.get_repo_type().to_string(), expected);
+        }
+        assert!(manager(None).list().is_err());
+        assert!(manager(Some(PackageManager::Zypper)).list().is_err());
+    }
+
+    #[test]
+    fn repository_name_guessing_supports_known_and_custom_urls() {
+        let manager = manager(Some(PackageManager::Apt));
+        assert_eq!(
+            manager.guess_repo_name("https://download.docker.com/linux/ubuntu", "noble"),
+            "docker"
+        );
+        assert_eq!(
+            manager.guess_repo_name("https://repo.example/path", "stable"),
+            "repo-example-stable"
+        );
+        assert_eq!(manager.guess_repo_name("file:///local/repo", ""), "repo");
+        assert_eq!(manager.guess_repo_name("not-a-url", ""), "custom-repo");
+    }
+
+    #[test]
+    fn file_helpers_do_not_overwrite_and_replace_atomically() {
+        let dir = crate::test_support::tempdir();
+        let path = dir.path().join("repo.conf");
+        write_new_file(&path, b"first\n").unwrap();
+        assert!(write_new_file(&path, b"overwrite\n").is_err());
+        replace_file_atomically(&path, b"second\n").unwrap();
+        assert_eq!(fs::read_to_string(path).unwrap(), "second\n");
     }
 }

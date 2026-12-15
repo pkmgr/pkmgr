@@ -1,46 +1,40 @@
-use anyhow::{Result, Context, bail};
+use crate::core::process::Command;
+use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
+use anyhow::{Context, Result, bail};
 use async_trait::async_trait;
-use std::collections::HashMap;
-use std::process::{Command, Stdio};
 use regex::Regex;
-use crate::core::{PackageManager, PackageInfo, SearchResult, InstallResult};
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
-pub struct PacmanManager {
-    sudo_available: bool,
-}
+static SEARCH_RESULTS_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(\S+)/(\S+)\s+(\S+)").expect("valid search regex"));
+
+pub struct PacmanManager;
 
 impl PacmanManager {
     pub fn new() -> Self {
-        Self {
-            sudo_available: Self::check_sudo_available(),
+        Self
+    }
+
+    async fn run_command(&self, args: &[&str], needs_admin: bool) -> Result<String> {
+        #[cfg(unix)]
+        if needs_admin && unsafe { libc::geteuid() != 0 } {
+            bail!(
+                "This operation requires administrator privileges. Rerun it explicitly, for example: sudo pkmgr --global install <package>"
+            );
         }
-    }
+        #[cfg(not(unix))]
+        let _ = needs_admin;
 
-    fn check_sudo_available() -> bool {
-        Command::new("sudo")
-            .args(["-n", "true"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map(|status| status.success())
-            .unwrap_or(false)
-    }
-
-    fn run_command(&self, args: &[&str], needs_sudo: bool) -> Result<String> {
-        let mut cmd = if needs_sudo && self.sudo_available {
-            let mut c = Command::new("sudo");
-            c.arg("pacman");
-            c
-        } else {
-            Command::new("pacman")
-        };
+        let mut cmd = Command::new("pacman");
 
         cmd.args(args);
         cmd.arg("--noconfirm"); // Auto-confirm
         cmd.env("LANG", "C"); // English output
 
-        let output = cmd.output()
+        let output = cmd
+            .output()
+            .await
             .context("Failed to execute pacman command")?;
 
         if !output.status.success() {
@@ -57,13 +51,10 @@ impl PacmanManager {
         for line in search_output.lines() {
             // Pacman search format: "repo/package-name version"
             //   description
-            if let Some(captures) = Regex::new(r"^(\S+)/(\S+)\s+(\S+)")
-                .unwrap()
-                .captures(line) {
-                
+            if let Some(captures) = SEARCH_RESULTS_RE.captures(line) {
                 let name = captures[2].to_string();
                 let version = captures[3].to_string();
-                
+
                 packages.push(PackageInfo {
                     name,
                     version,
@@ -93,10 +84,10 @@ impl PacmanManager {
                 version = line.split(':').nth(1)?.trim().to_string();
             } else if line.starts_with("Description") {
                 description = Some(line.split(':').nth(1)?.trim().to_string());
-            } else if line.starts_with("Installed Size") || line.starts_with("Download Size") {
-                if let Some(size_str) = line.split(':').nth(1) {
-                    size = Self::parse_size(size_str.trim());
-                }
+            } else if (line.starts_with("Installed Size") || line.starts_with("Download Size"))
+                && let Some(size_str) = line.split(':').nth(1)
+            {
+                size = Self::parse_size(size_str.trim());
             }
         }
 
@@ -138,6 +129,31 @@ impl PacmanManager {
 
         Some((number * multiplier as f64) as u64)
     }
+
+    fn parse_installed_packages(output: &str) -> Vec<PackageInfo> {
+        output
+            .lines()
+            .filter_map(|line| {
+                let mut parts = line.split_whitespace();
+                let name = parts.next()?;
+                let version = parts.next()?;
+                Some(PackageInfo {
+                    name: name.to_string(),
+                    version: version.to_string(),
+                    description: None,
+                    size: None,
+                    installed: true,
+                    source: "pacman".to_string(),
+                })
+            })
+            .collect()
+    }
+}
+
+impl Default for PacmanManager {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[async_trait]
@@ -151,11 +167,14 @@ impl PackageManager for PacmanManager {
     }
 
     async fn search(&self, query: &str) -> Result<SearchResult> {
-        let output = self.run_command(&["-Ss", query], false)?;
+        let output = self.run_command(&["-Ss", query], false).await?;
         let packages = self.parse_search_results(&output);
         let total_count = packages.len();
 
-        Ok(SearchResult { packages, total_count })
+        Ok(SearchResult {
+            packages,
+            total_count,
+        })
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
@@ -164,11 +183,11 @@ impl PackageManager for PacmanManager {
             args.push(package);
         }
 
-        let output = self.run_command(&args, true)?;
+        let _output = self.run_command(&args, true).await?;
 
         Ok(InstallResult {
             success: true,
-            message: format!("Successfully installed {} packages", packages.len()),
+            message: "Successfully installed packages".to_string(),
             packages_installed: packages.to_vec(),
         })
     }
@@ -179,17 +198,17 @@ impl PackageManager for PacmanManager {
             args.push(package);
         }
 
-        let output = self.run_command(&args, true)?;
+        let _output = self.run_command(&args, true).await?;
 
         Ok(InstallResult {
             success: true,
-            message: format!("Successfully removed {} packages", packages.len()),
+            message: "Successfully removed packages".to_string(),
             packages_installed: packages.to_vec(),
         })
     }
 
     async fn update(&self) -> Result<()> {
-        self.run_command(&["-Sy"], true)?;
+        self.run_command(&["-Sy"], true).await?;
         Ok(())
     }
 
@@ -204,7 +223,7 @@ impl PackageManager for PacmanManager {
             vec!["-Syu"]
         };
 
-        let output = self.run_command(&args, true)?;
+        let _output = self.run_command(&args, true).await?;
 
         Ok(InstallResult {
             success: true,
@@ -214,35 +233,18 @@ impl PackageManager for PacmanManager {
     }
 
     async fn list_installed(&self) -> Result<Vec<PackageInfo>> {
-        let output = self.run_command(&["-Q"], false)?;
-        
-        let mut packages = Vec::new();
-        for line in output.lines() {
-            let parts: Vec<&str> = line.split_whitespace().collect();
-            if parts.len() >= 2 {
-                packages.push(PackageInfo {
-                    name: parts[0].to_string(),
-                    version: parts[1].to_string(),
-                    description: None,
-                    size: None,
-                    installed: true,
-                    source: "pacman".to_string(),
-                });
-            }
-        }
-        
-        Ok(packages)
+        let output = self.run_command(&["-Q"], false).await?;
+        Ok(Self::parse_installed_packages(&output))
     }
 
     async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
         // Try local package first
-        match self.run_command(&["-Qi", package], false) {
-            Ok(output) => return Ok(self.parse_package_info(&output)),
-            Err(_) => {},
+        if let Ok(output) = self.run_command(&["-Qi", package], false).await {
+            return Ok(self.parse_package_info(&output));
         }
 
         // Try remote package
-        match self.run_command(&["-Si", package], false) {
+        match self.run_command(&["-Si", package], false).await {
             Ok(output) => Ok(self.parse_package_info(&output)),
             Err(_) => Ok(None),
         }
@@ -252,10 +254,53 @@ impl PackageManager for PacmanManager {
         let mut result = HashMap::new();
 
         for package in packages {
-            let is_installed = self.run_command(&["-Q", package], false).is_ok();
+            let is_installed = self.run_command(&["-Q", package], false).await.is_ok();
             result.insert(package.clone(), is_installed);
         }
 
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_search_results_and_ignores_non_package_lines() {
+        let packages = PacmanManager::new()
+            .parse_search_results("core/curl 8.5.0-1\n    command line tool\nextra/vim 9.1.0-2\n");
+        assert_eq!(packages.len(), 2);
+        assert_eq!(packages[0].name, "curl");
+        assert_eq!(packages[0].version, "8.5.0-1");
+        assert_eq!(packages[1].name, "vim");
+    }
+
+    #[test]
+    fn parses_package_info_sizes_and_local_install_state() {
+        let manager = PacmanManager::new();
+        let local = manager
+            .parse_package_info(
+                "local/curl 8.5.0-1\nName : curl\nVersion : 8.5.0-1\nDescription : URL transfer tool\nInstalled Size : 2.5 MiB\n",
+            )
+            .expect("package info");
+        assert_eq!(local.name, "curl");
+        assert!(local.installed);
+        assert_eq!(local.size, Some(2_621_440));
+        assert_eq!(local.description.as_deref(), Some("URL transfer tool"));
+        assert_eq!(PacmanManager::parse_size("2 MB"), Some(2_000_000));
+        assert_eq!(PacmanManager::parse_size("invalid"), None);
+        assert!(
+            manager
+                .parse_package_info("Name : missing version\n")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn parses_installed_package_listing() {
+        let parsed = PacmanManager::parse_installed_packages("curl 8.5.0-1\nvim 9.1.0-2\n");
+        assert_eq!(parsed.len(), 2);
+        assert!(parsed.iter().all(|package| package.installed));
     }
 }

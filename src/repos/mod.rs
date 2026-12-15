@@ -1,12 +1,9 @@
-use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 
-pub mod manager;
-pub mod gpg;
-pub mod detector;
 pub mod config;
+pub mod detector;
+pub mod gpg;
+pub mod manager;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Repository {
@@ -47,8 +44,8 @@ pub struct GpgKeyInfo {
     pub key_server: Option<String>,
     pub key_url: Option<String>,
     pub trusted: bool,
-    pub expires: Option<chrono::DateTime<chrono::Utc>>,
-    pub last_refreshed: Option<chrono::DateTime<chrono::Utc>>,
+    pub expires: Option<jiff::Timestamp>,
+    pub last_refreshed: Option<jiff::Timestamp>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -56,7 +53,7 @@ pub struct RepositoryMetadata {
     pub vendor: Option<String>,
     pub description: Option<String>,
     pub homepage: Option<String>,
-    pub last_updated: Option<chrono::DateTime<chrono::Utc>>,
+    pub last_updated: Option<jiff::Timestamp>,
     pub package_count: Option<usize>,
     pub size_bytes: Option<u64>,
     pub mirror_of: Option<String>,
@@ -67,11 +64,11 @@ pub struct RepositoryMetadata {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum TrustLevel {
-    Official,   // OS vendor repos
-    Verified,   // Known vendors (Docker, Microsoft, etc.)
-    Community,  // PPAs, AUR, COPR
-    Corporate,  // Internal mirrors
-    Unknown,    // User-added
+    Official,  // OS vendor repos
+    Verified,  // Known vendors (Docker, Microsoft, etc.)
+    Community, // PPAs, AUR, COPR
+    Corporate, // Internal mirrors
+    Unknown,   // User-added
 }
 
 impl Repository {
@@ -101,10 +98,10 @@ impl Repository {
     }
 
     pub fn is_expired(&self) -> bool {
-        if let Some(ref key) = self.gpg_key {
-            if let Some(expires) = key.expires {
-                return expires < chrono::Utc::now();
-            }
+        if let Some(ref key) = self.gpg_key
+            && let Some(expires) = key.expires
+        {
+            return expires < jiff::Timestamp::now();
         }
         false
     }
@@ -113,8 +110,8 @@ impl Repository {
         if let Some(ref key) = self.gpg_key {
             if let Some(last_refreshed) = key.last_refreshed {
                 // Refresh if older than 30 days
-                let days_30 = chrono::Duration::days(30);
-                return chrono::Utc::now() - last_refreshed > days_30;
+                let days_30 = jiff::SignedDuration::from_hours(24 * 30);
+                return jiff::Timestamp::now() - last_refreshed > days_30;
             }
             // Never refreshed
             return true;
@@ -198,7 +195,6 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "Docker Inc.",
             description: "Docker CE repository",
         },
-
         // PostgreSQL
         KnownRepository {
             name: "postgresql",
@@ -209,7 +205,6 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "PostgreSQL Global Development Group",
             description: "PostgreSQL PGDG repository",
         },
-
         // MongoDB
         KnownRepository {
             name: "mongodb",
@@ -220,7 +215,6 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "MongoDB Inc.",
             description: "MongoDB official repository",
         },
-
         // Microsoft
         KnownRepository {
             name: "microsoft",
@@ -231,7 +225,6 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "Microsoft Corporation",
             description: "Microsoft package repository",
         },
-
         // HashiCorp
         KnownRepository {
             name: "hashicorp",
@@ -242,18 +235,20 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "HashiCorp",
             description: "HashiCorp official repository",
         },
-
         // Kubernetes
         KnownRepository {
             name: "kubernetes",
-            patterns: vec!["kubernetes.io", "packages.cloud.google.com/apt", "packages.cloud.google.com/yum"],
+            patterns: vec![
+                "kubernetes.io",
+                "packages.cloud.google.com/apt",
+                "packages.cloud.google.com/yum",
+            ],
             gpg_fingerprint: Some("54A647F9048D5688D7DA2ABE6A030B21BA07F4FB"),
             gpg_key_url: Some("https://packages.cloud.google.com/apt/doc/apt-key.gpg"),
             trust_level: TrustLevel::Verified,
             vendor: "Kubernetes",
             description: "Kubernetes official repository",
         },
-
         // Elastic
         KnownRepository {
             name: "elastic",
@@ -264,7 +259,6 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "Elastic",
             description: "Elastic Stack repository",
         },
-
         // Grafana
         KnownRepository {
             name: "grafana",
@@ -275,7 +269,6 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "Grafana Labs",
             description: "Grafana official repository",
         },
-
         // Node.js
         KnownRepository {
             name: "nodesource",
@@ -286,7 +279,6 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "NodeSource",
             description: "Node.js official repository",
         },
-
         // Yarn
         KnownRepository {
             name: "yarn",
@@ -297,7 +289,6 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "Yarn",
             description: "Yarn package manager repository",
         },
-
         // PHP Remi
         KnownRepository {
             name: "remi",
@@ -308,11 +299,13 @@ pub fn get_known_repositories() -> Vec<KnownRepository> {
             vendor: "Remi Collet",
             description: "Remi's RPM repository for PHP",
         },
-
         // EPEL
         KnownRepository {
             name: "epel",
-            patterns: vec!["fedoraproject.org/epel", "download.fedoraproject.org/pub/epel"],
+            patterns: vec![
+                "fedoraproject.org/epel",
+                "download.fedoraproject.org/pub/epel",
+            ],
             gpg_fingerprint: Some("8483C65D8F7EBD46B18E0F8C8F1F2AFA1A8F4B31"),
             gpg_key_url: Some("https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-9"),
             trust_level: TrustLevel::Official,

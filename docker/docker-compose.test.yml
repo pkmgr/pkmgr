@@ -1,0 +1,17 @@
+services:
+  pkmgr-test:
+    image: casjaysdev/rust:latest
+    working_dir: /app
+    volumes:
+      - ..:/app
+      - ${PROJECT_TMP_DIR:?Set PROJECT_TMP_DIR to the stable pkmgr temp root}/rust/cargo/registry:/usr/local/share/cargo/registry
+      - ${PROJECT_TMP_DIR:?Set PROJECT_TMP_DIR to the stable pkmgr temp root}/rust/cargo/git:/usr/local/share/cargo/git
+      - ${PROJECT_TMP_DIR:?Set PROJECT_TMP_DIR to the stable pkmgr temp root}/rust/target:/app/target
+    environment:
+      CARGO_TARGET_DIR: /app/target
+      RUSTC_WRAPPER: sccache
+    command:
+      - cargo
+      - test
+      - --workspace
+      - --all-features

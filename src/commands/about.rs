@@ -1,0 +1,122 @@
+use anyhow::{Context, Result};
+use crossterm::{
+    cursor::{Hide, MoveTo, Show},
+    event::{self, Event, KeyCode, KeyEventKind},
+    execute, queue,
+    terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen},
+};
+use dialoguer::Select;
+use std::io::{self, IsTerminal, Write};
+
+use crate::core::build_info;
+use crate::ui::output::Output;
+
+const LICENSES: &str = include_str!("../../LICENSE.md");
+
+pub fn execute_about(output: &Output) -> Result<()> {
+    let tui_available = io::stdin().is_terminal()
+        && output.supports_interactive_ui()
+        && output.color_enabled
+        && terminal::size().is_ok()
+        && !std::env::var("CI")
+            .is_ok_and(|value| !value.is_empty() && value != "0" && value != "false");
+    if tui_available && output.ui_mode == crate::core::ui_mode::DetectedUiMode::Tui {
+        let choices = ["About pkmgr", "Licenses / Credits", "Quit"];
+        let selected = Select::new()
+            .with_prompt("pkmgr")
+            .items(&choices)
+            .default(0)
+            .interact()
+            .context("Could not read the About menu selection")?;
+        match selected {
+            0 => print_about(output),
+            1 => show_licenses()?,
+            _ => {}
+        }
+    } else {
+        print_about(output);
+    }
+    Ok(())
+}
+
+fn print_about(output: &Output) {
+    output.print(env!("CARGO_PKG_DESCRIPTION"));
+    output.print(&format!("Version: {}", build_info::VERSION));
+    output.print(&format!("Commit: {}", build_info::COMMIT_ID));
+    output.print(&format!("Built: {}", build_info::display_build_date()));
+    if !build_info::OFFICIAL_SITE.is_empty() {
+        output.print(&format!("Website: {}", build_info::OFFICIAL_SITE));
+    }
+    output.print("Run `pkmgr --licenses` for license and third-party attribution information.");
+}
+
+fn show_licenses() -> Result<()> {
+    let mut screen = TerminalScreen::enter()?;
+    let lines: Vec<&str> = LICENSES.lines().collect();
+    let mut first_line = 0_usize;
+
+    loop {
+        let (columns, rows) = terminal::size()?;
+        let visible_rows = usize::from(rows.saturating_sub(2)).max(1);
+        let max_first_line = lines.len().saturating_sub(visible_rows);
+        first_line = first_line.min(max_first_line);
+
+        queue!(screen.stdout, MoveTo(0, 0), Clear(ClearType::All))?;
+        writeln!(
+            screen.stdout,
+            "pkmgr {} · {} · {}",
+            build_info::VERSION,
+            build_info::COMMIT_ID,
+            build_info::display_build_date()
+        )?;
+        for line in lines.iter().skip(first_line).take(visible_rows) {
+            let clipped: String = line.chars().take(usize::from(columns)).collect();
+            writeln!(screen.stdout, "{clipped}")?;
+        }
+        queue!(screen.stdout, MoveTo(0, rows.saturating_sub(1)))?;
+        write!(
+            screen.stdout,
+            "↑/↓ or PgUp/PgDn scroll · Home/End jump · q or Esc closes"
+        )?;
+        screen.stdout.flush()?;
+
+        match event::read()? {
+            Event::Key(key) if key.kind == KeyEventKind::Press => match key.code {
+                KeyCode::Char('q') | KeyCode::Esc => break,
+                KeyCode::Up => first_line = first_line.saturating_sub(1),
+                KeyCode::Down => first_line = (first_line + 1).min(max_first_line),
+                KeyCode::PageUp => first_line = first_line.saturating_sub(visible_rows),
+                KeyCode::PageDown => first_line = (first_line + visible_rows).min(max_first_line),
+                KeyCode::Home => first_line = 0,
+                KeyCode::End => first_line = max_first_line,
+                _ => {}
+            },
+            Event::Resize(_, _) => {}
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+struct TerminalScreen {
+    stdout: io::Stdout,
+}
+
+impl TerminalScreen {
+    fn enter() -> Result<Self> {
+        terminal::enable_raw_mode()?;
+        let mut stdout = io::stdout();
+        if let Err(error) = execute!(stdout, EnterAlternateScreen, Hide) {
+            let _ = terminal::disable_raw_mode();
+            return Err(error.into());
+        }
+        Ok(Self { stdout })
+    }
+}
+
+impl Drop for TerminalScreen {
+    fn drop(&mut self) {
+        let _ = execute!(self.stdout, LeaveAlternateScreen, Show);
+        let _ = terminal::disable_raw_mode();
+    }
+}

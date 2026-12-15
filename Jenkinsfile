@@ -1,0 +1,142 @@
+pipeline {
+    agent any
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 90, unit: 'MINUTES')
+    }
+    environment {
+        TOOLCHAIN_IMAGE = 'casjaysdev/rust:latest'
+    }
+    stages {
+        stage('Lint') {
+            when { not { triggeredBy 'TimerTrigger' } }
+            steps {
+                sh 'docker run --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo fmt --all -- --check'
+                sh 'docker run --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo clippy --workspace --all-targets --all-features -- -D warnings'
+            }
+        }
+        stage('Test') {
+            when { not { triggeredBy 'TimerTrigger' } }
+            steps {
+                sh 'docker run --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo test --workspace --all-features'
+                sh 'docker run --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo llvm-cov --workspace --all-features --fail-under-lines 60'
+            }
+        }
+        stage('Build') {
+            when { not { triggeredBy 'TimerTrigger' } }
+            steps {
+                sh '''BUILD_EPOCH="$(date -u +%s)"
+                VERSION="$(git rev-parse --short=7 HEAD)"
+                if [ -n "$TAG_NAME" ]; then VERSION="${TAG_NAME#v}"; fi
+                docker run --rm -e VERSION="$VERSION" -e BUILD_EPOCH="$BUILD_EPOCH" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml build --release'''
+            }
+        }
+        stage('Security') {
+            parallel {
+                stage('Secret Scan') {
+                    steps {
+                        sh '''if [ -n "$CHANGE_TARGET" ]; then
+                          BASE="$(git merge-base "origin/$CHANGE_TARGET" HEAD)"
+                          docker run --rm -v "$PWD:/repo" trufflesecurity/trufflehog:latest@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452 git file:///repo --since-commit "$BASE" --results=verified,unknown --exclude-paths=.github/trufflehog-exclude.txt --fail
+                        else
+                          docker run --rm -v "$PWD:/repo" trufflesecurity/trufflehog:latest@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452 git file:///repo --results=verified --exclude-paths=.github/trufflehog-exclude.txt --fail
+                        fi'''
+                    }
+                }
+                stage('Workflow Policy') {
+                    steps {
+                        sh '''set -eu
+                        test -f .github/trufflehog-exclude.txt
+                        if grep -RhnE -- '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*[^./][^[:space:]]*@' .github/workflows .gitea/workflows .forgejo/workflows 2>/dev/null; then echo 'ERROR: GitHub-family actions must use full SHAs'; exit 1; fi
+                        if grep -RhnE -- '^[[:space:]]*pull_request_target:' .github/workflows .gitea/workflows .forgejo/workflows 2>/dev/null; then echo 'ERROR: pull_request_target is forbidden'; exit 1; fi
+                        if grep -E 'trufflesecurity/trufflehog:latest|aquasec/trivy:0\\.70\\.0' Jenkinsfile | grep -v '@sha256:'; then echo 'ERROR: third-party Jenkins images must be pinned by digest'; exit 1; fi'''
+                    }
+                }
+                stage('Rust Dependency Audit') {
+                    steps {
+                        sh 'docker run --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo audit'
+                    }
+                }
+                stage('License and Attribution Checks') {
+                    steps {
+                        sh '''#!/bin/bash
+                        set -euo pipefail
+                        PROJECT_ORG="$(sed -n 's/^project_org:[[:space:]]*//p' IDEA.md | head -n 1)"
+                        INTERNAL_NAME="$(sed -n 's/^internal_name:[[:space:]]*//p' IDEA.md | head -n 1)"
+                        project_tmp_root="${TMPDIR:-$HOME/.local/tmp}/$PROJECT_ORG/$INTERNAL_NAME"
+                        mkdir -p "$project_tmp_root/runs"
+                        run_dir="$(mktemp -d "$project_tmp_root/runs/license-XXXXXX")"
+                        trap 'rm -r -- "$run_dir"' EXIT
+                        docker run --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo deny check licenses advisories bans sources
+                        docker run --rm -v "$PWD:/work" -v "$run_dir:/ci-tmp" -w /work "$TOOLCHAIN_IMAGE" cargo about generate --locked about.hbs --output-file /ci-tmp/licenses.generated.md
+                        cr="$(printf '\\r')"
+                        sed "s/$cr$//" "$run_dir/licenses.generated.md" > "$run_dir/licenses.normalized.md"
+                        mv "$run_dir/licenses.normalized.md" "$run_dir/licenses.generated.md"
+                        sed -n '/^## Apache License 2.0$/,/END GENERATED/p' LICENSE.md | head -n -1 > "$run_dir/licenses.committed.md"
+                        echo >> "$run_dir/licenses.committed.md"
+                        diff -u "$run_dir/licenses.generated.md" "$run_dir/licenses.committed.md"'''
+                    }
+                }
+                stage('Container Image Scan') {
+                    steps {
+                        sh '''PROJECT_NAME="$(git remote get-url origin | sed -E 's|.*[:/]([^/]+)(\\.git)?$|\\1|')"
+                        IMAGE_NAME="${PROJECT_NAME}:ci"
+                        docker build -f docker/Dockerfile -t "$IMAGE_NAME" .
+                        docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.70.0@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image --exit-code 1 --severity CRITICAL,HIGH "$IMAGE_NAME"'''
+                    }
+                }
+            }
+        }
+        stage('Release') {
+            when { tag 'v*' }
+            steps {
+                sh '''mkdir -p binaries
+                PROJECT_NAME="$(git remote get-url origin | sed -E 's|.*[:/]([^/]+)(\\.git)?$|\\1|')"
+                BUILD_EPOCH="$(date -u +%s)"
+                VERSION="${TAG_NAME#v}"
+                export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
+                export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+                for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
+                  case "$TARGET" in
+                    *-unknown-linux-musl|*-pc-windows-*) docker run --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e CFLAGS_aarch64_pc_windows_gnullvm=-target\ aarch64-windows-gnu -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
+                    *) docker run --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e CFLAGS_aarch64_pc_windows_gnullvm=-target\ aarch64-windows-gnu -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+                  esac
+                  case "$TARGET" in
+                    x86_64-unknown-linux-musl) ARTIFACT="$PROJECT_NAME-linux-amd64"; BIN=pkmgr ;;
+                    aarch64-unknown-linux-musl) ARTIFACT="$PROJECT_NAME-linux-arm64"; BIN=pkmgr ;;
+                    x86_64-pc-windows-gnu) ARTIFACT="$PROJECT_NAME-windows-amd64.exe"; BIN=pkmgr.exe ;;
+                    aarch64-pc-windows-gnullvm) ARTIFACT="$PROJECT_NAME-windows-arm64.exe"; BIN=pkmgr.exe ;;
+                    x86_64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-amd64"; BIN=pkmgr ;;
+                    aarch64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-arm64"; BIN=pkmgr ;;
+                  esac
+                  cp "target/$TARGET/release/$BIN" "binaries/$ARTIFACT"
+                  case "$TARGET" in
+                    *-unknown-linux-musl) LINKAGE="$(docker run --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" ldd "target/$TARGET/release/$BIN" 2>&1)"; printf '%s\n' "$LINKAGE"; printf '%s\n' "$LINKAGE" | grep -qE 'not a dynamic executable|statically linked' ;;
+                    *-apple-darwin) LINKAGE="$(docker run --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" --macho --dylibs-used "$1"' sh "target/$TARGET/release/$BIN")"; printf '%s\n' "$LINKAGE"; if printf '%s\n' "$LINKAGE" | sed -n '2,$p' | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\.B\.dylib|libSystem\.B\.dylib([[:space:]]|$))'; then echo 'ERROR: Unexpected non-Apple dynamic library dependency'; exit 1; fi ;;
+                    *-pc-windows-*) docker run --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" --private-headers "$1"' sh "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"; test -n "$dependencies"; if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\.dll$' <<< "$dependencies"; then echo 'ERROR: Unexpected non-Windows system DLL dependency'; exit 1; fi; rm -- binaries/linkage.txt ;;
+                  esac
+                done
+                cp Cargo.toml Cargo.lock binaries/
+                docker run --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e BUILD_EPOCH="$BUILD_EPOCH" -v "$PWD:/work" -w /work/binaries "$TOOLCHAIN_IMAGE" cargo cyclonedx --manifest-path Cargo.toml --format json
+                mv -- binaries/pkmgr.cdx.json "binaries/$PROJECT_NAME-bom.json"
+                rm -- binaries/Cargo.toml binaries/Cargo.lock
+                git log -n 50 --format='%h %s' > binaries/release-notes.txt
+                release_files="$(mktemp "${TMPDIR:-/tmp}/${PROJECT_NAME}-release-files.XXXXXX")"
+                trap 'rm -- "$release_files"' EXIT
+                cd binaries
+                find . -maxdepth 1 -type f ! -name sha256.txt ! -name sha512.txt -printf '%f\n' | sort > "$release_files"
+                while IFS= read -r file; do sha256sum "$file"; done < "$release_files" > sha256.txt
+                while IFS= read -r file; do sha512sum "$file"; done < "$release_files" > sha512.txt
+                if grep -nE -- '\\$\\{|\\$\\{\\{|\\{(project_name|project_org|version)\\}' release-notes.txt; then echo 'ERROR: unexpanded release placeholder'; exit 1; fi
+                '''
+                archiveArtifacts artifacts: 'binaries/*', fingerprint: true
+                currentBuild.description = "Release ${env.TAG_NAME} artifacts and notes"
+            }
+        }
+    }
+    post {
+        always {
+            cleanWs(deleteDirs: true, notFailBuild: true)
+        }
+    }
+}

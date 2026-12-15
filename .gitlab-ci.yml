@@ -1,0 +1,199 @@
+stages:
+  - lint
+  - test
+  - build
+  - security
+  - release
+
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+variables:
+  GIT_DEPTH: "0"
+
+lint:
+  stage: lint
+  image: casjaysdev/rust:latest
+  interruptible: true
+  script:
+    - cargo fmt --all -- --check
+    - cargo clippy --workspace --all-targets --all-features -- -D warnings
+    - cargo deny check licenses advisories bans sources
+    - |
+      set -euo pipefail
+      project_org="$(sed -n 's/^project_org:[[:space:]]*//p' IDEA.md | head -n 1)"
+      internal_name="$(sed -n 's/^internal_name:[[:space:]]*//p' IDEA.md | head -n 1)"
+      project_tmp_root="${TMPDIR:-$HOME/.local/tmp}/$project_org/$internal_name"
+      mkdir -p "$project_tmp_root/runs"
+      run_dir="$(mktemp -d "$project_tmp_root/runs/license-XXXXXX")"
+      trap 'rm -r -- "$run_dir"' EXIT
+      cargo about generate --locked about.hbs --output-file "$run_dir/licenses.generated.md"
+      cr=$(printf '\r')
+      sed "s/${cr}$//" "$run_dir/licenses.generated.md" > "$run_dir/licenses.normalized.md"
+      mv "$run_dir/licenses.normalized.md" "$run_dir/licenses.generated.md"
+      sed -n '/^## Apache License 2.0$/,/END GENERATED/p' LICENSE.md | head -n -1 > "$run_dir/licenses.committed.md"
+      echo >> "$run_dir/licenses.committed.md"
+      diff -u "$run_dir/licenses.generated.md" "$run_dir/licenses.committed.md"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE != "schedule"'
+
+test:
+  stage: test
+  image: casjaysdev/rust:latest
+  interruptible: true
+  script:
+    - cargo test --workspace --all-features
+    - cargo llvm-cov --workspace --all-features --fail-under-lines 60
+  rules:
+    - if: '$CI_PIPELINE_SOURCE != "schedule"'
+
+build:
+  stage: build
+  image: casjaysdev/rust:latest
+  interruptible: true
+  script:
+    - export BUILD_EPOCH="$(date -u +%s)"
+    - export VERSION="${CI_COMMIT_TAG#v}"
+    - if [ -z "$CI_COMMIT_TAG" ]; then export VERSION="$(git rev-parse --short=7 HEAD)"; fi
+    - cargo --config .cargo/release-paths.toml build --release
+  rules:
+    - if: '$CI_PIPELINE_SOURCE != "schedule"'
+
+secret-scan:
+  stage: security
+  image: trufflesecurity/trufflehog:latest@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - |
+      if [ -n "$CI_COMMIT_BEFORE_SHA" ] && [ "$CI_COMMIT_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+        trufflehog git file://. --since-commit "$CI_COMMIT_BEFORE_SHA" --results=verified,unknown --exclude-paths=.github/trufflehog-exclude.txt --fail
+      else
+        trufflehog git file://. --results=verified --exclude-paths=.github/trufflehog-exclude.txt --fail
+      fi
+
+workflow-policy:
+  stage: security
+  image: casjaysdev/rust:latest
+  script:
+    - |
+      if grep -RhnE -- '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*[^./][^[:space:]]*@' .github/workflows .gitea/workflows .forgejo/workflows 2>/dev/null; then
+        echo 'ERROR: GitHub-family actions must use full 40-character SHAs'
+        exit 1
+      fi
+      if grep -RhnE -- '^[[:space:]]*pull_request_target:' .github/workflows .gitea/workflows .forgejo/workflows 2>/dev/null; then
+        echo 'ERROR: pull_request_target is forbidden'
+        exit 1
+      fi
+      if grep -E '^[[:space:]]*(image:|-[[:space:]]*name:)' .gitlab-ci.yml | grep -vE '@sha256:[0-9a-f]{64}|casjaysdev/rust:latest'; then
+        echo 'ERROR: third-party GitLab images and services must be pinned by digest'
+        exit 1
+      fi
+      if ! test -f .github/trufflehog-exclude.txt; then echo 'ERROR: required truffleHog exclusion file is missing'; exit 1; fi
+
+vuln-scan:
+  stage: security
+  image: casjaysdev/rust:latest
+  script:
+    - cargo audit
+
+image-scan:
+  stage: security
+  image: aquasec/trivy:0.70.0@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e
+  services:
+    - name: docker:27.5.1-dind@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce
+      command: ["--tls=false"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker build -f docker/Dockerfile -t "$CI_REGISTRY_IMAGE:ci" .
+    - trivy image --exit-code 1 --severity CRITICAL,HIGH "$CI_REGISTRY_IMAGE:ci"
+
+release:
+  stage: release
+  image: casjaysdev/rust:latest
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+  script:
+    - mkdir -p binaries
+    - export BUILD_EPOCH="$(date -u +%s)"
+    - export VERSION="${CI_COMMIT_TAG#v}"
+    - |
+      set -euo pipefail
+      export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
+      export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+      for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
+        case "$TARGET" in
+          *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
+          *) VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+        esac
+        case "$TARGET" in
+        x86_64-unknown-linux-musl) ARTIFACT="$CI_PROJECT_NAME-linux-amd64"; BIN=pkmgr ;;
+        aarch64-unknown-linux-musl) ARTIFACT="$CI_PROJECT_NAME-linux-arm64"; BIN=pkmgr ;;
+        x86_64-pc-windows-gnu) ARTIFACT="$CI_PROJECT_NAME-windows-amd64.exe"; BIN=pkmgr.exe ;;
+        aarch64-pc-windows-gnullvm) ARTIFACT="$CI_PROJECT_NAME-windows-arm64.exe"; BIN=pkmgr.exe ;;
+        x86_64-apple-darwin) ARTIFACT="$CI_PROJECT_NAME-darwin-amd64"; BIN=pkmgr ;;
+        aarch64-apple-darwin) ARTIFACT="$CI_PROJECT_NAME-darwin-arm64"; BIN=pkmgr ;;
+        esac
+        cp "target/$TARGET/release/$BIN" "binaries/$ARTIFACT"
+        case "$TARGET" in
+          *-unknown-linux-musl) LINKAGE="$(ldd "target/$TARGET/release/$BIN" 2>&1)"; printf '%s\n' "$LINKAGE"; grep -qE 'not a dynamic executable|statically linked' <<< "$LINKAGE" ;;
+          *-apple-darwin) LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"; test -x "$LLVM_OBJDUMP"; LINKAGE="$("$LLVM_OBJDUMP" --macho --dylibs-used "target/$TARGET/release/$BIN")"; printf '%s\n' "$LINKAGE"; if sed -n '2,$p' <<< "$LINKAGE" | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\.B\.dylib|libSystem\.B\.dylib([[:space:]]|$))'; then echo '::error::Unexpected non-Apple dynamic library dependency'; exit 1; fi ;;
+          *-pc-windows-*) LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"; test -x "$LLVM_OBJDUMP"; "$LLVM_OBJDUMP" --private-headers "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"; test -n "$dependencies"; if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\.dll$' <<< "$dependencies"; then echo '::error::Unexpected non-Windows system DLL dependency'; exit 1; fi; rm -- binaries/linkage.txt ;;
+        esac
+      done
+    - cp Cargo.toml Cargo.lock binaries/
+    - (cd binaries && BUILD_EPOCH="$BUILD_EPOCH" cargo cyclonedx --manifest-path Cargo.toml --format json)
+    - mv -- binaries/pkmgr.cdx.json "binaries/$CI_PROJECT_NAME-bom.json"
+    - rm -- binaries/Cargo.toml binaries/Cargo.lock
+    - git log -n 50 --format='%h %s' > binaries/release-notes.txt
+    - if grep -nE -- '\$\{|\$\{\{|\{(project_name|project_org|version)\}' binaries/release-notes.txt; then echo 'ERROR: release notes contain an unexpanded placeholder'; exit 1; fi
+    - |
+      file_list="$(mktemp "${TMPDIR:-/tmp}/${CI_PROJECT_PATH_SLUG}-${CI_COMMIT_SHA}-release-files.XXXXXX")"
+      trap 'rm -- "$file_list"' EXIT
+      (cd binaries && find . -maxdepth 1 -type f ! -name sha256.txt ! -name sha512.txt -printf '%f\n' | sort > "$file_list" && sha256sum $(cat "$file_list") > sha256.txt && sha512sum $(cat "$file_list") > sha512.txt)
+    - |
+      for FILE in binaries/*; do
+        NAME="${FILE##*/}"
+        curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$FILE" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$NAME"
+      done
+  artifacts:
+    paths:
+      - binaries/
+    expire_in: 7 days
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: Release $CI_COMMIT_TAG
+    description: Release $CI_COMMIT_TAG
+    assets:
+      links:
+        - name: SHA-512 checksums
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/sha512.txt
+        - name: SHA-256 checksums
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/sha256.txt
+        - name: Release notes
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/release-notes.txt
+        - name: Linux amd64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-linux-amd64
+        - name: Linux arm64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-linux-arm64
+        - name: Windows amd64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-windows-amd64.exe
+        - name: Windows arm64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-windows-arm64.exe
+        - name: Darwin amd64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-darwin-amd64
+        - name: Darwin arm64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-darwin-arm64
+        - name: SBOM
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-bom.json
+        - name: Release notes
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/release-notes.txt

@@ -1,12 +1,12 @@
-use anyhow::Result;
-use clap::{Subcommand, ValueEnum};
-use std::path::PathBuf;
 use crate::commands::Cli;
 use crate::core::config::Config;
-use crate::ui::output::Output;
-use crate::profile::manager::ProfileManager;
-use crate::profile::exporter::{ProfileExporter, ExportFormat};
+use crate::profile::exporter::{ExportFormat, ProfileExporter};
 use crate::profile::importer::ProfileImporter;
+use crate::profile::manager::ProfileManager;
+use crate::ui::output::Output;
+use anyhow::Result;
+use clap::Subcommand;
+use std::path::PathBuf;
 
 #[derive(Debug, Subcommand, Clone)]
 pub enum ProfileCommands {
@@ -67,14 +67,14 @@ pub enum ProfileCommands {
         #[arg(short, long)]
         output: PathBuf,
 
-        /// Export format (toml, json, yaml, shell, dockerfile)
+        /// Export format (toml, json, shell, dockerfile)
         #[arg(short, long, default_value = "toml")]
         format: String,
     },
 
     /// Import profile from file
     Import {
-        /// File path or URL
+        /// Local TOML or JSON file path
         source: String,
 
         /// Override profile name
@@ -96,7 +96,12 @@ pub enum ProfileCommands {
     Templates,
 }
 
-pub async fn execute(cmd: ProfileCommands, cli: &Cli, config: &Config, output: &Output) -> Result<()> {
+pub async fn execute(
+    cmd: ProfileCommands,
+    _cli: &Cli,
+    _config: &Config,
+    output: &Output,
+) -> Result<()> {
     let mut manager = ProfileManager::new(output.clone());
 
     match cmd {
@@ -108,7 +113,11 @@ pub async fn execute(cmd: ProfileCommands, cli: &Cli, config: &Config, output: &
             }
         }
 
-        ProfileCommands::Create { name, from_template, copy_current } => {
+        ProfileCommands::Create {
+            name,
+            from_template,
+            copy_current,
+        } => {
             manager.create(&name, from_template, copy_current).await?;
         }
 
@@ -128,7 +137,11 @@ pub async fn execute(cmd: ProfileCommands, cli: &Cli, config: &Config, output: &
             manager.diff(&profile1, &profile2)?;
         }
 
-        ProfileCommands::Export { name, output: output_path, format } => {
+        ProfileCommands::Export {
+            name,
+            output: output_path,
+            format,
+        } => {
             let exporter = ProfileExporter::new(output.clone());
             let format = format.parse::<ExportFormat>()?;
             exporter.export(&name, &output_path, format)?;
@@ -141,10 +154,9 @@ pub async fn execute(cmd: ProfileCommands, cli: &Cli, config: &Config, output: &
 
         ProfileCommands::Apply { name, yes } => {
             if !yes {
-                output.warn(&format!("This will apply all settings and packages from profile '{}'", name));
+                output.warn(&profile_apply_warning(&name));
 
-                use crate::ui::prompt::Prompt;
-                let prompt = Prompt::new(output.emoji_enabled);
+                let prompt = output.prompt();
                 if !prompt.confirm("Continue?")? {
                     output.info("Profile application cancelled");
                     return Ok(());
@@ -173,12 +185,20 @@ fn show_templates(output: &Output) -> Result<()> {
         output.info(&format!("{} - {}", name, profile.description));
 
         // Show some packages as examples
-        let pkg_count = profile.packages.system.len() +
-                       profile.packages.languages.values().map(|v| v.len()).sum::<usize>() +
-                       profile.packages.binaries.len();
+        let pkg_count = profile.packages.system.len()
+            + profile
+                .packages
+                .languages
+                .values()
+                .map(|v| v.len())
+                .sum::<usize>()
+            + profile.packages.binaries.len();
 
         if pkg_count > 0 {
-            output.info(&format!("  Contains {} packages", pkg_count));
+            output.info(&format!(
+                "  Contains {} packages",
+                output.format_count(pkg_count as u64)
+            ));
         }
     }
 
@@ -186,4 +206,23 @@ fn show_templates(output: &Output) -> Result<()> {
     output.info("  pkmgr profile create <name> --from-template <template>");
 
     Ok(())
+}
+
+fn profile_apply_warning(name: &str) -> String {
+    format!(
+        "This will apply all settings and packages from profile '{name}', including any pre-install or post-install shell scripts."
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::profile_apply_warning;
+
+    #[test]
+    fn profile_apply_confirmation_discloses_script_execution() {
+        assert_eq!(
+            profile_apply_warning("developer"),
+            "This will apply all settings and packages from profile 'developer', including any pre-install or post-install shell scripts."
+        );
+    }
 }

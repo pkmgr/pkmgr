@@ -1,12 +1,19 @@
-use anyhow::{Result, Context};
 use crate::commands::Cli;
+use crate::commands::scope::require_system_scope;
 use crate::core::config::Config;
-use crate::core::platform::PlatformInfo;
 use crate::core::normalizer::PackageNormalizer;
+use crate::core::platform::PlatformInfo;
 use crate::managers::PackageManagerFactory;
 use crate::ui::output::Output;
+use anyhow::{Context, Result};
 
-pub async fn execute(packages: Vec<String>, cli: &Cli, config: &Config, output: &Output) -> Result<()> {
+pub async fn execute(
+    packages: Vec<String>,
+    cli: &Cli,
+    _config: &Config,
+    output: &Output,
+) -> Result<()> {
+    require_system_scope(cli, "Package installation")?;
     if packages.is_empty() {
         output.error("No packages specified");
         return Ok(());
@@ -16,15 +23,23 @@ pub async fn execute(packages: Vec<String>, cli: &Cli, config: &Config, output: 
 
     // Detect platform and get package manager
     let platform_info = PlatformInfo::detect_async().await?;
-    output.debug(&format!("Detected platform: {} - {:?}", platform_info.os(), platform_info.distribution));
+    output.debug(&format!(
+        "Detected platform: {} - {:?}",
+        platform_info.os(),
+        platform_info.distribution
+    ));
 
     let package_manager = PackageManagerFactory::create(&platform_info)
         .context("Failed to create package manager")?;
 
-    output.debug(&format!("Using package manager: {}", package_manager.name()));
+    output.debug(&format!(
+        "Using package manager: {}",
+        package_manager.name()
+    ));
 
     // Get the package manager type for normalization
-    let pm_type = platform_info.primary_package_manager()
+    let pm_type = platform_info
+        .primary_package_manager()
         .context("No package manager available")?;
 
     // Initialize normalizer for package name mapping
@@ -35,13 +50,16 @@ pub async fn execute(packages: Vec<String>, cli: &Cli, config: &Config, output: 
     let mut failed = Vec::new();
 
     for package in &packages {
-        output.install_start(package);
-
         // Normalize package name for this platform
         let normalized_names = normalizer.normalize(package, pm_type)?;
-        
-        if normalized_names.len() > 1 || (normalized_names.len() == 1 && &normalized_names[0] != package) {
-            output.debug(&format!("Normalized '{}' to {:?}", package, normalized_names));
+
+        if normalized_names.len() > 1
+            || (normalized_names.len() == 1 && &normalized_names[0] != package)
+        {
+            output.debug(&format!(
+                "Normalized '{}' to {:?}",
+                package, normalized_names
+            ));
         }
 
         // Use the normalized packages (could be multiple)
@@ -53,8 +71,10 @@ pub async fn execute(packages: Vec<String>, cli: &Cli, config: &Config, output: 
 
         // Check if already installed
         let is_installed_map = package_manager.is_installed(&packages_to_use).await?;
-        let all_installed = packages_to_use.iter().all(|p| is_installed_map.get(p) == Some(&true));
-        
+        let all_installed = packages_to_use
+            .iter()
+            .all(|p| is_installed_map.get(p) == Some(&true));
+
         if all_installed {
             output.info(&format!("📦 {} is already installed", package));
             installed.push(package.clone());
@@ -62,13 +82,22 @@ pub async fn execute(packages: Vec<String>, cli: &Cli, config: &Config, output: 
         }
 
         // Attempt installation
-        match package_manager.install(&packages_to_use).await {
+        match output
+            .with_spinner(
+                &format!("Installing {package}"),
+                package_manager.install(&packages_to_use),
+            )
+            .await
+        {
             Ok(result) => {
                 if result.success {
                     output.success(&format!("✅ Installed {}", package));
                     installed.push(package.clone());
                 } else {
-                    output.error(&format!("❌ Failed to install {}: {}", package, result.message));
+                    output.error(&format!(
+                        "❌ Failed to install {}: {}",
+                        package, result.message
+                    ));
                     failed.push(package.clone());
                 }
             }
@@ -81,13 +110,21 @@ pub async fn execute(packages: Vec<String>, cli: &Cli, config: &Config, output: 
 
     // Summary
     output.print_header("📊 Installation Summary");
-    
+
     if !installed.is_empty() {
-        output.success(&format!("✅ Installed {} packages: {}", installed.len(), installed.join(", ")));
+        output.success(&format!(
+            "✅ Installed {} packages: {}",
+            output.format_count(installed.len() as u64),
+            installed.join(", ")
+        ));
     }
-    
+
     if !failed.is_empty() {
-        output.error(&format!("❌ Failed to install {} packages: {}", failed.len(), failed.join(", ")));
+        output.error(&format!(
+            "❌ Failed to install {} packages: {}",
+            output.format_count(failed.len() as u64),
+            failed.join(", ")
+        ));
         return Err(anyhow::anyhow!("Some packages failed to install"));
     }
 

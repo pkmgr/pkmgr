@@ -1,4 +1,3 @@
-use anyhow::Result;
 use crate::shell::ShellType;
 use crate::ui::output::Output;
 use std::path::PathBuf;
@@ -116,7 +115,7 @@ let-env PATH = ($env.PATH | where $it != {})
                     )
                 }
             }
-            ShellType::Unknown => "# Unknown shell\n".to_string(),
+            ShellType::Unknown => String::new(),
         }
     }
 
@@ -752,7 +751,8 @@ print "✅ pkmgr shell integration loaded for Nushell"
     pub fn display_env(&self) {
         self.output.section("Shell Environment");
 
-        self.output.info(&format!("🐚 Current shell: {}", self.shell.display_name()));
+        self.output
+            .info(&format!("🐚 Current shell: {}", self.shell.display_name()));
 
         let local_bin = dirs::home_dir()
             .map(|h| h.join(".local").join("bin"))
@@ -788,8 +788,13 @@ print "✅ pkmgr shell integration loaded for Nushell"
                 .collect();
 
             if !available.is_empty() {
-                self.output.info(&format!("   {} {}: {}",
-                    if available.len() == commands.len() { "✅" } else { "⚠️" },
+                self.output.info(&format!(
+                    "   {} {}: {}",
+                    if available.len() == commands.len() {
+                        "✅"
+                    } else {
+                        "⚠️"
+                    },
                     lang,
                     available.iter().map(|s| **s).collect::<Vec<_>>().join(", ")
                 ));
@@ -811,11 +816,83 @@ print "✅ pkmgr shell integration loaded for Nushell"
             self.output.section("Shell Completions");
             let comp_file = PathBuf::from(&comp_dir).join("pkmgr");
             if comp_file.exists() {
-                self.output.success(&format!("✅ Completions installed: {}", comp_file.display()));
+                self.output.success(&format!(
+                    "✅ Completions installed: {}",
+                    comp_file.display()
+                ));
             } else {
-                self.output.info(&format!("❌ No completions found in: {}", comp_dir));
-                self.output.info("   Run: pkmgr shell completions <shell>");
+                self.output
+                    .info(&format!("❌ No completions found in: {}", comp_dir));
+                self.output.info("   Run: eval \"$(pkmgr --shell init)\"");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn integration(shell: ShellType) -> ShellIntegration {
+        ShellIntegration::new(shell, Output::new("never".to_string(), false))
+    }
+
+    #[test]
+    fn generates_integration_scripts_for_each_supported_shell() {
+        for (shell, marker) in [
+            (ShellType::Bash, "pkmgr Bash Integration"),
+            (ShellType::Zsh, "pkmgr Zsh Integration"),
+            (ShellType::Fish, "pkmgr Fish Integration"),
+            (ShellType::PowerShell, "pkmgr PowerShell Integration"),
+            (ShellType::Nushell, "pkmgr Nushell Integration"),
+        ] {
+            let script = integration(shell.clone()).generate_script();
+            assert!(!script.trim().is_empty(), "{shell:?}");
+            assert!(script.contains(marker), "{shell:?}");
+        }
+        assert!(
+            integration(ShellType::Unknown)
+                .generate_script()
+                .contains("could not be detected")
+        );
+    }
+
+    #[test]
+    fn generated_integration_exports_package_manager_language_versions() {
+        for shell in [
+            ShellType::Bash,
+            ShellType::Zsh,
+            ShellType::Fish,
+            ShellType::PowerShell,
+            ShellType::Nushell,
+        ] {
+            let script = integration(shell.clone()).generate_script();
+            assert!(script.contains("PKMGR_NODE_VERSION"), "{shell:?}");
+            assert!(script.contains("PKMGR_PYTHON_VERSION"), "{shell:?}");
+            assert!(script.contains("pkmgr install"), "{shell:?}");
+        }
+    }
+
+    #[test]
+    fn path_scripts_have_add_and_remove_branches_for_each_shell() {
+        for shell in [
+            ShellType::Bash,
+            ShellType::Zsh,
+            ShellType::Fish,
+            ShellType::PowerShell,
+            ShellType::Nushell,
+        ] {
+            let add = integration(shell.clone()).generate_path_script(true);
+            let remove = integration(shell.clone()).generate_path_script(false);
+            assert!(!add.trim().is_empty(), "add {shell:?}");
+            assert!(!remove.trim().is_empty(), "remove {shell:?}");
+            assert!(add.contains(".local"), "add {shell:?}");
+            assert!(remove.contains(".local"), "remove {shell:?}");
+        }
+        assert!(
+            integration(ShellType::Unknown)
+                .generate_path_script(true)
+                .is_empty()
+        );
     }
 }

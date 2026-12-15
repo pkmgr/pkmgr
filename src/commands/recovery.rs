@@ -1,9 +1,9 @@
-use anyhow::{Context, Result};
 use crate::commands::Cli;
 use crate::core::config::Config;
 use crate::core::platform::{Platform, PlatformInfo};
-use crate::ui::output::Output;
 use crate::recovery::{ErrorAnalyzer, ErrorFixer, RecoveryStrategies};
+use crate::ui::output::Output;
+use anyhow::{Context, Result};
 use std::fs;
 use std::path::Path;
 
@@ -11,8 +11,8 @@ pub async fn execute(
     auto: bool,
     dry_run: bool,
     last_error: bool,
-    cli: &Cli,
-    config: &Config,
+    _cli: &Cli,
+    _config: &Config,
     output: &Output,
 ) -> Result<()> {
     let platform = Platform::detect()?;
@@ -46,20 +46,22 @@ async fn analyze_last_error(
         return Ok(());
     }
 
-    let error_content = fs::read_to_string(&log_path)
-        .context("Failed to read error log")?;
+    let error_content = fs::read_to_string(&log_path).context("Failed to read error log")?;
 
     // Parse error content
     let lines: Vec<&str> = error_content.lines().collect();
-    let stdout = lines.iter()
+    let stdout = lines
+        .iter()
         .find(|l| l.starts_with("STDOUT:"))
         .map(|l| l.trim_start_matches("STDOUT:"))
         .unwrap_or("");
-    let stderr = lines.iter()
+    let stderr = lines
+        .iter()
         .find(|l| l.starts_with("STDERR:"))
         .map(|l| l.trim_start_matches("STDERR:"))
         .unwrap_or("");
-    let exit_code: i32 = lines.iter()
+    let exit_code: i32 = lines
+        .iter()
         .find(|l| l.starts_with("EXIT_CODE:"))
         .and_then(|l| l.trim_start_matches("EXIT_CODE:").parse().ok())
         .unwrap_or(1);
@@ -82,7 +84,10 @@ async fn analyze_last_error(
         let fixer = ErrorFixer::new(output.clone(), dry_run, auto);
 
         for analysis in &analyses {
-            output.section(&format!("Applying fixes for: {}", analysis.matched_pattern.name));
+            output.section(&format!(
+                "Applying fixes for: {}",
+                analysis.matched_pattern.name
+            ));
 
             for fix in &analysis.suggested_fixes {
                 let applied = fixer.apply_fix(analysis, fix).await?;
@@ -112,21 +117,41 @@ async fn run_system_recovery(
 ) -> Result<()> {
     output.section("System Recovery");
 
-    let strategies = RecoveryStrategies::new(output.clone());
-
     // Display recovery capabilities
     let stats = RecoveryStrategies::get_statistics();
-    output.info(&format!("🔧 Recovery Pattern Database:"));
-    output.info(&format!("   • Total patterns: {}", stats.total_patterns));
-    output.info(&format!("   • Arch patterns: {}", stats.arch_patterns));
-    output.info(&format!("   • Debian patterns: {}", stats.debian_patterns));
-    output.info(&format!("   • Fedora patterns: {}", stats.fedora_patterns));
-    output.info(&format!("   • Common patterns: {}", stats.common_patterns));
-    output.info(&format!("   • Success rate: {:.0}%", stats.success_rate * 100.0));
+    output.info("🔧 Recovery Pattern Database:");
+    output.info(&format!(
+        "   • Total patterns: {}",
+        output.format_count(stats.total_patterns as u64)
+    ));
+    output.info(&format!(
+        "   • Arch patterns: {}",
+        output.format_count(stats.arch_patterns as u64)
+    ));
+    output.info(&format!(
+        "   • Debian patterns: {}",
+        output.format_count(stats.debian_patterns as u64)
+    ));
+    output.info(&format!(
+        "   • Fedora patterns: {}",
+        output.format_count(stats.fedora_patterns as u64)
+    ));
+    output.info(&format!(
+        "   • Common patterns: {}",
+        output.format_count(stats.common_patterns as u64)
+    ));
+    output.info(&format!(
+        "   • Success rate: {:.0}%",
+        stats.success_rate * 100.0
+    ));
 
     output.section("Recovery Categories");
     for (category, count) in &stats.categories {
-        output.info(&format!("   • {}: {} patterns", category, count));
+        output.info(&format!(
+            "   • {}: {} patterns",
+            category,
+            output.format_count(*count as u64)
+        ));
     }
 
     // Check for common issues
@@ -157,7 +182,7 @@ async fn check_package_locks(
 ) -> Result<()> {
     output.progress("Checking for package manager locks...");
 
-    let lock_files = match platform.distribution.as_ref().map(|s| s.as_str()).unwrap_or("") {
+    let lock_files = match platform.distribution.as_deref().unwrap_or("") {
         dist if dist.contains("ubuntu") || dist.contains("debian") => {
             vec![
                 "/var/lib/dpkg/lock-frontend",
@@ -171,7 +196,7 @@ async fn check_package_locks(
         dist if dist.contains("arch") || dist.contains("manjaro") => {
             vec!["/var/lib/pacman/db.lck"]
         }
-        _ => vec![]
+        _ => vec![],
     };
 
     let mut found_locks = false;
@@ -209,17 +234,15 @@ async fn check_broken_deps(
     output.progress("Checking for broken dependencies...");
 
     // Platform-specific dependency check commands
-    let check_cmd = match platform.distribution.as_ref().map(|s| s.as_str()).unwrap_or("") {
+    let check_cmd = match platform.distribution.as_deref().unwrap_or("") {
         dist if dist.contains("ubuntu") || dist.contains("debian") => {
             Some(("dpkg", vec!["--audit"]))
         }
         dist if dist.contains("fedora") || dist.contains("centos") || dist.contains("rhel") => {
             Some(("rpm", vec!["-Va", "--nofiles", "--noscripts"]))
         }
-        dist if dist.contains("arch") || dist.contains("manjaro") => {
-            Some(("pacman", vec!["-Dk"]))
-        }
-        _ => None
+        dist if dist.contains("arch") || dist.contains("manjaro") => Some(("pacman", vec!["-Dk"])),
+        _ => None,
     };
 
     if let Some((cmd, args)) = check_cmd {
@@ -246,7 +269,7 @@ async fn check_broken_deps(
 
 async fn check_repo_issues(
     output: &Output,
-    platform: &PlatformInfo,
+    _platform: &PlatformInfo,
     auto: bool,
     dry_run: bool,
 ) -> Result<()> {
@@ -254,7 +277,7 @@ async fn check_repo_issues(
 
     // Check for expired GPG keys
     let gpg_check = std::process::Command::new("gpg")
-        .args(&["--list-keys", "--with-colons"])
+        .args(["--list-keys", "--with-colons"])
         .output();
 
     if let Ok(result) = gpg_check {
@@ -265,7 +288,10 @@ async fn check_repo_issues(
             .collect();
 
         if !expired_keys.is_empty() {
-            output.warn(&format!("⚠️  Found {} expired GPG keys", expired_keys.len()));
+            output.warn(&format!(
+                "⚠️  Found {} expired GPG keys",
+                output.format_count(expired_keys.len() as u64)
+            ));
 
             if auto || dry_run {
                 output.info("Would refresh expired keys");
@@ -280,7 +306,7 @@ async fn check_repo_issues(
     Ok(())
 }
 
-async fn check_disk_space(output: &Output, platform: &PlatformInfo) -> Result<()> {
+async fn check_disk_space(output: &Output, _platform: &PlatformInfo) -> Result<()> {
     output.progress("Checking disk space...");
 
     // Get disk usage for key directories
@@ -294,7 +320,10 @@ async fn check_disk_space(output: &Output, platform: &PlatformInfo) -> Result<()
             let percent_used = ((total - available) as f64 / total as f64 * 100.0) as u8;
 
             if percent_used > 90 {
-                output.warn(&format!("⚠️  Low disk space on {}: {}% used", path, percent_used));
+                output.warn(&format!(
+                    "⚠️  Low disk space on {}: {}% used",
+                    path, percent_used
+                ));
                 low_space = true;
             }
         }
@@ -335,8 +364,10 @@ pub async fn recover_from_error(
 
     for analysis in &analyses {
         if analyzer.should_auto_fix(analysis) {
-            output.info(&format!("🔧 Attempting automatic recovery: {}",
-                analysis.matched_pattern.name));
+            output.info(&format!(
+                "🔧 Attempting automatic recovery: {}",
+                analysis.matched_pattern.name
+            ));
 
             for fix in &analysis.suggested_fixes {
                 if fixer.apply_fix(analysis, fix).await? {
@@ -370,7 +401,7 @@ fn save_last_error(stdout: &str, stderr: &str, exit_code: i32, command: &str) ->
         exit_code,
         stdout,
         stderr,
-        chrono::Utc::now().to_rfc3339()
+        jiff::Timestamp::now()
     );
 
     fs::write(data_dir.join("last_error.log"), content)?;

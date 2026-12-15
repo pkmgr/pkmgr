@@ -1,7 +1,7 @@
-use anyhow::{Context, Result};
-use std::process::Command;
-use std::env;
 use crate::shell::ShellType;
+use anyhow::{Context, Result};
+use std::env;
+use std::process::Command;
 
 pub struct ShellDetector;
 
@@ -21,12 +21,12 @@ impl ShellDetector {
         // 2. Check parent process (useful when run from shell)
         #[cfg(unix)]
         {
-            if let Ok(parent_pid) = Self::get_parent_pid() {
-                if let Ok(parent_cmd) = Self::get_process_command(parent_pid) {
-                    let shell = ShellType::from_path(&parent_cmd);
-                    if shell != ShellType::Unknown {
-                        return Ok(shell);
-                    }
+            if let Ok(parent_pid) = Self::get_parent_pid()
+                && let Ok(parent_cmd) = Self::get_process_command(parent_pid)
+            {
+                let shell = ShellType::from_path(&parent_cmd);
+                if shell != ShellType::Unknown {
+                    return Ok(shell);
                 }
             }
         }
@@ -85,12 +85,14 @@ impl ShellDetector {
     #[cfg(unix)]
     fn get_parent_pid() -> Result<u32> {
         let output = Command::new("ps")
-            .args(&["-p", &std::process::id().to_string(), "-o", "ppid="])
+            .args(["-p", &std::process::id().to_string(), "-o", "ppid="])
             .output()
             .context("Failed to get parent PID")?;
 
         let ppid_str = String::from_utf8_lossy(&output.stdout);
-        let ppid = ppid_str.trim().parse::<u32>()
+        let ppid = ppid_str
+            .trim()
+            .parse::<u32>()
             .context("Failed to parse parent PID")?;
 
         Ok(ppid)
@@ -109,7 +111,7 @@ impl ShellDetector {
 
         // Fall back to ps command (works on macOS and other Unix)
         let output = Command::new("ps")
-            .args(&["-p", &pid.to_string(), "-o", "comm="])
+            .args(["-p", &pid.to_string(), "-o", "comm="])
             .output()
             .context("Failed to get process command")?;
 
@@ -123,8 +125,8 @@ impl ShellDetector {
             .or_else(|_| env::var("USERNAME"))
             .context("Failed to get username")?;
 
-        let passwd = std::fs::read_to_string("/etc/passwd")
-            .context("Failed to read /etc/passwd")?;
+        let passwd =
+            std::fs::read_to_string("/etc/passwd").context("Failed to read /etc/passwd")?;
 
         for line in passwd.lines() {
             if line.starts_with(&format!("{}:", username)) {
@@ -142,15 +144,15 @@ impl ShellDetector {
     /// Check if shell integration is already installed
     pub fn is_integration_installed(shell: &ShellType) -> bool {
         for config_file in shell.config_files() {
-            if let Ok(content) = std::fs::read_to_string(&config_file) {
-                if content.contains("pkmgr shell integration") ||
-                   content.contains("pkmgr Bash Integration") ||
-                   content.contains("pkmgr Zsh Integration") ||
-                   content.contains("pkmgr Fish Integration") ||
-                   content.contains("pkmgr PowerShell Integration") ||
-                   content.contains("pkmgr Nushell Integration") {
-                    return true;
-                }
+            if let Ok(content) = std::fs::read_to_string(&config_file)
+                && (content.contains("pkmgr shell integration")
+                    || content.contains("pkmgr Bash Integration")
+                    || content.contains("pkmgr Zsh Integration")
+                    || content.contains("pkmgr Fish Integration")
+                    || content.contains("pkmgr PowerShell Integration")
+                    || content.contains("pkmgr Nushell Integration"))
+            {
+                return true;
             }
         }
         false
@@ -167,11 +169,11 @@ impl ShellDetector {
         match shell {
             ShellType::PowerShell | ShellType::Nushell => {
                 for config_file in shell.config_files() {
-                    if let Ok(content) = std::fs::read_to_string(&config_file) {
-                        if content.contains("pkmgr completions") ||
-                           content.contains("Register-ArgumentCompleter.*pkmgr") {
-                            return true;
-                        }
+                    if let Ok(content) = std::fs::read_to_string(&config_file)
+                        && (content.contains("pkmgr completions")
+                            || content.contains("Register-ArgumentCompleter.*pkmgr"))
+                    {
+                        return true;
                     }
                 }
             }
@@ -184,25 +186,36 @@ impl ShellDetector {
     /// Suggest installation method for shell integration
     pub fn suggest_installation(shell: &ShellType) -> String {
         match shell {
-            ShellType::Bash => {
-                "Add to ~/.bashrc:\n  eval \"$(pkmgr shell load)\""
-            }
-            ShellType::Zsh => {
-                "Add to ~/.zshrc:\n  eval \"$(pkmgr shell load)\""
-            }
-            ShellType::Fish => {
-                "Add to ~/.config/fish/config.fish:\n  pkmgr shell load | source"
-            }
-            ShellType::PowerShell => {
-                "Add to $PROFILE:\n  Invoke-Expression (& pkmgr shell load)"
-            }
+            ShellType::Bash => "Add to ~/.bashrc:\n  eval \"$(pkmgr shell load)\"",
+            ShellType::Zsh => "Add to ~/.zshrc:\n  eval \"$(pkmgr shell load)\"",
+            ShellType::Fish => "Add to ~/.config/fish/config.fish:\n  pkmgr shell load | source",
+            ShellType::PowerShell => "Add to $PROFILE:\n  Invoke-Expression (& pkmgr shell load)",
             ShellType::Nushell => {
                 "Add to ~/.config/nushell/config.nu:\n  source (pkmgr shell load)"
             }
-            ShellType::Unknown => {
-                "Unable to detect shell. Specify with: pkmgr shell load <shell>"
-            }
+            ShellType::Unknown => "Unable to detect shell. Specify with: pkmgr shell load <shell>",
         }
         .to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn installation_suggestions_name_the_matching_shell_config() {
+        for (shell, expected) in [
+            (ShellType::Bash, ".bashrc"),
+            (ShellType::Zsh, ".zshrc"),
+            (ShellType::Fish, "config.fish"),
+            (ShellType::PowerShell, "$PROFILE"),
+            (ShellType::Nushell, "config.nu"),
+            (ShellType::Unknown, "Specify with"),
+        ] {
+            let suggestion = ShellDetector::suggest_installation(&shell);
+            assert!(suggestion.contains(expected), "{shell:?}: {suggestion}");
+            assert!(suggestion.contains("pkmgr shell load"), "{shell:?}");
+        }
     }
 }

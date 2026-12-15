@@ -1,10 +1,11 @@
-use anyhow::Result;
-use clap::Subcommand;
 use crate::commands::Cli;
+use crate::commands::scope::require_system_scope;
 use crate::core::config::Config;
 use crate::core::platform::Platform;
-use crate::ui::output::Output;
 use crate::repos::manager::RepositoryManager;
+use crate::ui::output::Output;
+use anyhow::Result;
+use clap::Subcommand;
 
 #[derive(Debug, Subcommand, Clone)]
 pub enum ReposCommands {
@@ -33,7 +34,12 @@ pub enum ReposCommands {
     },
 }
 
-pub async fn execute(cmd: ReposCommands, cli: &Cli, config: &Config, output: &Output) -> Result<()> {
+pub async fn execute(
+    cmd: ReposCommands,
+    cli: &Cli,
+    _config: &Config,
+    output: &Output,
+) -> Result<()> {
     let platform = Platform::detect()?;
     let manager = RepositoryManager::new(output.clone(), platform);
 
@@ -46,14 +52,17 @@ pub async fn execute(cmd: ReposCommands, cli: &Cli, config: &Config, output: &Ou
             }
         }
         ReposCommands::Add { repo } => {
+            require_system_scope(cli, "Repository addition")?;
             output.section("Adding Repository");
             manager.add(&repo).await?;
         }
         ReposCommands::Remove { repo } => {
+            require_system_scope(cli, "Repository removal")?;
             output.section("Removing Repository");
             manager.remove(&repo).await?;
         }
         ReposCommands::Update => {
+            require_system_scope(cli, "Repository metadata update")?;
             output.section("Updating Repository Metadata");
             manager.update_cache().await?;
         }
@@ -103,7 +112,10 @@ fn list_repositories(manager: &RepositoryManager, output: &Output) -> Result<()>
         for repo in verified {
             let status = if repo.enabled { "enabled" } else { "disabled" };
             let vendor = repo.metadata.vendor.as_ref().unwrap_or(&repo.name);
-            output.info(&format!("  {} ({}) - {} [{}]", repo.name, vendor, repo.url, status));
+            output.info(&format!(
+                "  {} ({}) - {} [{}]",
+                repo.name, vendor, repo.url, status
+            ));
         }
     }
 
@@ -134,7 +146,10 @@ fn show_repository_details(manager: &RepositoryManager, name: &str, output: &Out
 
         output.info(&format!("URL: {}", repo.url));
         output.info(&format!("Type: {}", repo.repo_type));
-        output.info(&format!("Status: {}", if repo.enabled { "Enabled" } else { "Disabled" }));
+        output.info(&format!(
+            "Status: {}",
+            if repo.enabled { "Enabled" } else { "Disabled" }
+        ));
         output.info(&format!("Trust Level: {}", repo.metadata.trust_level));
 
         if let Some(ref vendor) = repo.metadata.vendor {
@@ -162,7 +177,7 @@ fn show_repository_details(manager: &RepositoryManager, name: &str, output: &Out
                 output.info(&format!("  Key URL: {}", url));
             }
             if let Some(expires) = key.expires {
-                output.info(&format!("  Expires: {}", expires.format("%Y-%m-%d")));
+                output.info(&format!("  Expires: {}", crate::format::datetime(&expires)));
             }
 
             if repo.is_expired() {
@@ -173,7 +188,10 @@ fn show_repository_details(manager: &RepositoryManager, name: &str, output: &Out
         }
 
         if let Some(count) = repo.metadata.package_count {
-            output.info(&format!("\nPackages: {} available", count));
+            output.info(&format!(
+                "\nPackages: {} available",
+                output.format_count(count as u64)
+            ));
         }
     } else {
         output.error(&format!("Repository '{}' not found", name));

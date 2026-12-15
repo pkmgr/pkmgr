@@ -1,11 +1,10 @@
-use anyhow::Result;
-use clap::Subcommand;
+use crate::cache::cleaner::CacheCleaner;
+use crate::cache::manager::CacheManager;
 use crate::commands::Cli;
 use crate::core::config::Config;
 use crate::ui::output::Output;
-use crate::cache::manager::CacheManager;
-use crate::cache::cleaner::CacheCleaner;
-use crate::cache::stats::CacheStatistics;
+use anyhow::Result;
+use clap::Subcommand;
 
 #[derive(Debug, Subcommand, Clone)]
 pub enum CacheCommands {
@@ -48,20 +47,34 @@ pub enum CleanType {
     Isos,
 }
 
-pub async fn execute(cmd: CacheCommands, cli: &Cli, _config: &Config, output: &Output) -> Result<()> {
+pub async fn execute(
+    cmd: CacheCommands,
+    cli: &Cli,
+    _config: &Config,
+    output: &Output,
+) -> Result<()> {
     match cmd {
-        CacheCommands::List => {
-            list_cache(output).await
+        CacheCommands::List => list_cache(output).await,
+        CacheCommands::Clean {
+            cache_type,
+            force,
+            expired,
+            stale,
+            orphaned,
+        } => {
+            clean_cache(
+                cache_type,
+                force || cli.yes,
+                expired,
+                stale,
+                orphaned,
+                cli.dry_run,
+                output,
+            )
+            .await
         }
-        CacheCommands::Clean { cache_type, force, expired, stale, orphaned } => {
-            clean_cache(cache_type, force || cli.yes, expired, stale, orphaned, cli.dry_run, output).await
-        }
-        CacheCommands::Info => {
-            show_cache_info(output).await
-        }
-        CacheCommands::Refresh => {
-            refresh_cache(output).await
-        }
+        CacheCommands::Info => show_cache_info(output).await,
+        CacheCommands::Refresh => refresh_cache(output).await,
     }
 }
 
@@ -94,60 +107,60 @@ async fn clean_cache(
                 cleaner.clean_all(force).await?;
             }
             CleanType::Packages => {
-                let entries = get_entries_by_type(
-                    &cleaner.manager,
-                    crate::cache::CacheType::PackageDownload
-                );
-                cleaner.clean_type(&crate::cache::CacheType::PackageDownload, entries).await?;
+                let entries =
+                    get_entries_by_type(&cleaner.manager, crate::cache::CacheType::PackageDownload);
+                cleaner
+                    .clean_type(&crate::cache::CacheType::PackageDownload, entries)
+                    .await?;
             }
             CleanType::Metadata => {
-                let entries = get_entries_by_type(
-                    &cleaner.manager,
-                    crate::cache::CacheType::PackageMetadata
-                );
-                cleaner.clean_type(&crate::cache::CacheType::PackageMetadata, entries).await?;
+                let entries =
+                    get_entries_by_type(&cleaner.manager, crate::cache::CacheType::PackageMetadata);
+                cleaner
+                    .clean_type(&crate::cache::CacheType::PackageMetadata, entries)
+                    .await?;
             }
             CleanType::Repos => {
-                let entries = get_entries_by_type(
-                    &cleaner.manager,
-                    crate::cache::CacheType::RepositoryIndex
-                );
-                cleaner.clean_type(&crate::cache::CacheType::RepositoryIndex, entries).await?;
+                let entries =
+                    get_entries_by_type(&cleaner.manager, crate::cache::CacheType::RepositoryIndex);
+                cleaner
+                    .clean_type(&crate::cache::CacheType::RepositoryIndex, entries)
+                    .await?;
             }
             CleanType::Binaries => {
-                let entries = get_entries_by_type(
-                    &cleaner.manager,
-                    crate::cache::CacheType::BinaryDownload
-                );
-                cleaner.clean_type(&crate::cache::CacheType::BinaryDownload, entries).await?;
+                let entries =
+                    get_entries_by_type(&cleaner.manager, crate::cache::CacheType::BinaryDownload);
+                cleaner
+                    .clean_type(&crate::cache::CacheType::BinaryDownload, entries)
+                    .await?;
             }
             CleanType::Languages => {
-                let entries = get_entries_by_type(
-                    &cleaner.manager,
-                    crate::cache::CacheType::LanguageVersion
-                );
-                cleaner.clean_type(&crate::cache::CacheType::LanguageVersion, entries).await?;
+                let entries =
+                    get_entries_by_type(&cleaner.manager, crate::cache::CacheType::LanguageVersion);
+                cleaner
+                    .clean_type(&crate::cache::CacheType::LanguageVersion, entries)
+                    .await?;
             }
             CleanType::Build => {
-                let entries = get_entries_by_type(
-                    &cleaner.manager,
-                    crate::cache::CacheType::BuildArtifact
-                );
-                cleaner.clean_type(&crate::cache::CacheType::BuildArtifact, entries).await?;
+                let entries =
+                    get_entries_by_type(&cleaner.manager, crate::cache::CacheType::BuildArtifact);
+                cleaner
+                    .clean_type(&crate::cache::CacheType::BuildArtifact, entries)
+                    .await?;
             }
             CleanType::Temp => {
-                let entries = get_entries_by_type(
-                    &cleaner.manager,
-                    crate::cache::CacheType::Temporary
-                );
-                cleaner.clean_type(&crate::cache::CacheType::Temporary, entries).await?;
+                let entries =
+                    get_entries_by_type(&cleaner.manager, crate::cache::CacheType::Temporary);
+                cleaner
+                    .clean_type(&crate::cache::CacheType::Temporary, entries)
+                    .await?;
             }
             CleanType::Isos => {
-                let entries = get_entries_by_type(
-                    &cleaner.manager,
-                    crate::cache::CacheType::IsoDownload
-                );
-                cleaner.clean_type(&crate::cache::CacheType::IsoDownload, entries).await?;
+                let entries =
+                    get_entries_by_type(&cleaner.manager, crate::cache::CacheType::IsoDownload);
+                cleaner
+                    .clean_type(&crate::cache::CacheType::IsoDownload, entries)
+                    .await?;
             }
         }
     } else {
@@ -174,7 +187,8 @@ fn get_entries_by_type(
     manager: &CacheManager,
     cache_type: crate::cache::CacheType,
 ) -> Vec<crate::cache::CacheEntry> {
-    manager.index
+    manager
+        .index
         .values()
         .filter(|e| e.cache_type == cache_type)
         .cloned()

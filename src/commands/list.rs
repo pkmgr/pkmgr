@@ -1,10 +1,10 @@
-use anyhow::{Result, Context};
-use clap::ValueEnum;
 use crate::commands::Cli;
 use crate::core::config::Config;
 use crate::core::platform::PlatformInfo;
 use crate::managers::PackageManagerFactory;
 use crate::ui::output::Output;
+use anyhow::{Context, Result};
+use clap::ValueEnum;
 
 #[derive(Debug, Clone, ValueEnum)]
 pub enum ListType {
@@ -12,7 +12,12 @@ pub enum ListType {
     Available,
 }
 
-pub async fn execute(list_type: Option<ListType>, cli: &Cli, config: &Config, output: &Output) -> Result<()> {
+pub async fn execute(
+    list_type: Option<ListType>,
+    cli: &Cli,
+    _config: &Config,
+    output: &Output,
+) -> Result<()> {
     let list_type = list_type.unwrap_or(ListType::Installed);
 
     // Detect platform and get package manager
@@ -23,20 +28,29 @@ pub async fn execute(list_type: Option<ListType>, cli: &Cli, config: &Config, ou
     match list_type {
         ListType::Installed => {
             output.print_header("📦 Installed Packages");
-            output.info(&format!("🔍 Listing packages from {}...", package_manager.name()));
+            output.info(&format!(
+                "🔍 Listing packages from {}...",
+                package_manager.name()
+            ));
 
             match package_manager.list_installed().await {
                 Ok(packages) => {
                     if packages.is_empty() {
                         output.warn("⚠️  No packages found");
                     } else {
-                        output.success(&format!("✅ Found {} installed packages:", packages.len()));
+                        output.success(&format!(
+                            "✅ Found {} installed packages:",
+                            output.format_count(packages.len() as u64)
+                        ));
 
                         // Display packages in a formatted list
                         for (i, pkg) in packages.iter().enumerate() {
                             // Limit to first 50 packages unless verbose
                             if !cli.verbose && i >= 50 {
-                                output.info(&format!("... and {} more packages", packages.len() - 50));
+                                output.info(&format!(
+                                    "... and {} more packages",
+                                    output.format_count((packages.len() - 50) as u64)
+                                ));
                                 output.info("💡 Use --verbose to see all packages");
                                 break;
                             }
@@ -51,12 +65,18 @@ pub async fn execute(list_type: Option<ListType>, cli: &Cli, config: &Config, ou
                                 } else {
                                     desc.to_string()
                                 };
-                                output.info(&format!("  📦 {} ({}) - {}", pkg.name, pkg.version, desc_short));
+                                output.info(&format!(
+                                    "  📦 {} ({}) - {}",
+                                    pkg.name, pkg.version, desc_short
+                                ));
                             }
                         }
 
                         output.info("");
-                        output.info(&format!("📊 Total: {} packages", packages.len()));
+                        output.info(&format!(
+                            "📊 Total: {} packages",
+                            output.format_count(packages.len() as u64)
+                        ));
                     }
                 }
                 Err(e) => {

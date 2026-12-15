@@ -8,9 +8,11 @@ language versions, standalone binaries, Linux installation media, and system
 diagnostics.
 
 The project aims to make these tasks easier to discover and safer to carry out
-without replacing native package managers or requiring a hosted service. The
-same application supports scripted command use and interactive terminal
-workflows; available operations depend on the platform and its installed tools.
+without replacing native package managers or requiring a hosted service. It
+also provides one clear, consistent terminal experience across native tools
+whose own output and progress displays differ. The same application supports
+scripted command use and interactive terminal workflows; available operations
+depend on the platform and its installed tools.
 
 ## Project variables
 
@@ -43,27 +45,49 @@ maintainer_email: jason@casjaysdev.pro
 - **System packages:** Search, inspect, install, remove, and update packages
   through available native managers, including APT, DNF, pacman, Homebrew,
   winget, Chocolatey, and Scoop.
-- **Language versions:** Select and manage versions of Python, Node.js, Ruby,
-  Go, Rust, PHP, Java, and .NET, including project-specific version selection
-  where supported.
-- **Standalone binaries:** Discover release information and install or remove
-  binaries distributed through GitHub or GitLab releases.
-- **Installation media:** Find supported Linux distributions, download and
-  verify ISO images, and write an image to removable USB media.
+- **Language runtimes and packages:** Select and manage versions of Python,
+  Node.js, Ruby, Go, Rust, PHP, Java, .NET, Perl, and Lua, including
+  project-specific version selection where supported. Provide a common interface
+  to the installed runtime package tools, including pip, npm/Yarn, RubyGems,
+  CPAN, Go modules, Cargo, and LuaRocks where available.
+- **Curated developer tools:** Install, configure, update, and remove a
+  maintained catalog of developer, infrastructure, cloud, security, and AI
+  tools. Record which tools pkmgr installed and support user-level and
+  explicitly requested system-level destinations.
+- **Standalone releases:** Search and inspect public releases; select a
+  compatible asset by operating system and architecture; install, update, list,
+  and remove managed tools from GitHub, GitLab, and Gitea-compatible sources.
+  Handle single binaries and supported archives, including tools with companion
+  files.
+- **Installation media:** Discover current or pinned images for supported Linux
+  distributions and other supported operating systems, download with retry and
+  resume support, verify against available published checksums or signatures,
+  and write an image to removable USB media. Support release pages, mirrors,
+  and torrent fallback when available and configured.
 - **Repositories:** Manage supported third-party package repositories and
   their signing keys when needed for package installation.
 - **Diagnostics and recovery:** Inspect common package-manager problems and
   offer known corrective actions.
 - **Profiles and shell integration:** Save or restore package selections and
   integrate language commands and completions with supported shells.
-- **Local configuration and cache:** Keep user preferences, managed-binary
-  records, profiles, and reusable downloads available between runs.
+- **Package maintenance:** Manage package signing-key recovery, package cache
+  maintenance, and package-list import/export through explicit commands and
+  the platform's native tools.
+- **Local configuration and cache:** Keep user preferences, managed-tool
+  records, profiles, catalog selections, and reusable downloads available
+  between runs.
+- **Consistent terminal output:** Present pkmgr-owned status, prompts, errors,
+  spinners, and progress bars in a shared application style. Summarize native
+  tool activity in that style instead of passing through each tool's unrelated
+  presentation; retain useful command details for diagnosis.
 
 **Data models:**
 - **Package:** A package name and its source manager; the native package manager
-  remains authoritative for installed state and package metadata.
-- **Managed binary:** Release source, selected version, and local installation
-  location for a binary installed through pkmgr.
+  or language registry remains authoritative for installed state and package
+  metadata.
+- **Managed tool:** Catalog or release source, selected version and asset,
+  installation scope, installed paths, and any supported configuration state
+  for a tool installed through pkmgr.
 - **Language selection:** A requested runtime and version, resolved from
   project or user preferences and available installations.
 - **Profile:** A user-managed record of package selections for later export or
@@ -76,11 +100,18 @@ maintainer_email: jason@casjaysdev.pro
 **User flows:**
 - **Manage a system package:** Search or inspect a package, choose an operation,
   and let the platform's native manager perform it; report its outcome.
+- **Manage a language package:** Select the runtime and package ecosystem,
+  search or inspect a package, and delegate install or removal to the ecosystem
+  tool while preserving its registry and installed-state ownership.
 - **Use a language version:** Request a version or invoke a supported language
   command, resolve the applicable project or user selection, then use or offer
   to install that version.
 - **Install a release binary:** Identify a public repository and version, select
-  a compatible release asset, download it, and record its local installation.
+  a compatible release asset, download and verify it, install it, and record
+  its source, version, and local paths for later update or removal.
+- **Manage a curated tool:** Find a supported tool, install it from its declared
+  source, run its supported configuration flow, and later update or remove only
+  the files recorded as managed by pkmgr.
 - **Prepare installation media:** Choose a distribution and version, download
   and verify its ISO, identify removable USB media, then write and verify the
   selected image.
@@ -89,10 +120,16 @@ maintainer_email: jason@casjaysdev.pro
   system tool.
 - **Move package selections:** Export a profile from one environment and use it
   to restore the requested selections in another compatible environment.
+- **Review an operation:** Follow a consistent pkmgr status and progress view
+  while native tools work, then receive a concise result and diagnostic details
+  when an operation fails.
 
 **Business rules:**
 - Native package managers own system package installation state; pkmgr provides
   a common interface and does not replace their package databases.
+- Language package tools own their registries and installed package state;
+  pkmgr provides a common interface and delegates to those tools rather than
+  reimplementing their package databases.
 - The available operations and package sources depend on the operating system,
   architecture, configured repositories, and installed native tools.
 - System-wide package and repository changes may require operating-system
@@ -100,6 +137,18 @@ maintainer_email: jason@casjaysdev.pro
   where the selected source supports it.
 - A downloaded ISO must be verified against available published verification
   data before it is treated as verified.
+- Release and catalog downloads must identify their source and selected
+  platform asset. Updates and removal operate only on paths recorded as managed
+  by pkmgr; never infer ownership from a matching executable name.
+- Native tool output is captured or adapted into consistent pkmgr status and
+  progress displays. It must not make normal output style depend on the native
+  tool being invoked; diagnostic details remain available when needed.
+- Automatic ANSI color and emoji output is limited to appropriate terminal
+  output. A non-empty `NO_COLOR` disables all ANSI color and emoji output, and
+  no flag or setting overrides it. Respect AI.md's `TERM=dumb`, TTY, and
+  explicit color rules; use readable text equivalents when color or emoji is
+  unavailable. Progress output must remain understandable without animation,
+  ANSI sequences, or emoji.
 - USB writing is destructive: only removable media is in scope, and the target
   device must be clearly identified before its contents are overwritten.
 - Error recovery uses deterministic known cases and corrective actions; it does
@@ -140,7 +189,8 @@ maintainer_email: jason@casjaysdev.pro
 - Native package managers contact their configured repositories to search,
   download, and update packages under their own trust and authentication model.
 - Public release services such as GitHub and GitLab provide binary release
-  metadata and assets.
+  metadata and assets; Gitea-compatible instances may be configured as release
+  sources.
 - Distribution sources provide ISO images and their checksum or signature
   metadata. No pkmgr-hosted service is required.
 

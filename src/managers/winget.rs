@@ -1,10 +1,16 @@
-use anyhow::{Result, Context};
+use crate::core::process::Command;
+use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
+use crate::ui::output::Output;
+use anyhow::{Context, Result};
 use async_trait::async_trait;
+use regex::Regex;
 use std::collections::HashMap;
 use std::process::Stdio;
-use tokio::process::Command;
-use crate::core::{PackageManager, PackageInfo, SearchResult, InstallResult};
-use crate::ui::output::Output;
+use std::sync::LazyLock;
+
+static TABLE_ROW_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^\s*(.*?)\s{2,}(\S+)\s{2,}(\S+)(?:\s{2,}.*)?$").expect("valid winget table regex")
+});
 
 pub struct WingetManager {
     output: Output,
@@ -17,64 +23,13 @@ impl WingetManager {
         }
     }
 
-    /// Check if winget is available and install if needed
+    /// Check whether winget is installed without making system changes.
     async fn ensure_available(&self) -> Result<bool> {
         if self.is_available().await {
             return Ok(true);
         }
 
-        self.output.info("📦 Winget not found. Installing App Installer...");
-        self.install_winget().await
-    }
-
-    /// Install winget according to CLAUDE.md specification
-    async fn install_winget(&self) -> Result<bool> {
-        self.output.info("⏳ Downloading App Installer from Microsoft Store or GitHub...");
-
-        // Try to install via Microsoft Store first
-        let store_output = Command::new("powershell")
-            .args(&[
-                "-Command",
-                "Get-AppxPackage -Name Microsoft.DesktopAppInstaller | Select-Object PackageFullName"
-            ])
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .output()
-            .await
-            .context("Failed to check App Installer status")?;
-
-        if store_output.status.success() {
-            self.output.info("⏳ Installing via Microsoft Store...");
-
-            let install_output = Command::new("powershell")
-                .args(&[
-                    "-Command",
-                    "Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe"
-                ])
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .output()
-                .await
-                .context("Failed to install App Installer")?;
-
-            if install_output.status.success() {
-                self.output.success("✅ Winget installed successfully via Microsoft Store!");
-                return Ok(true);
-            }
-        }
-
-        // Fallback to GitHub release
-        self.output.info("⏳ Downloading from GitHub...");
-        let github_url = "https://api.github.com/repos/microsoft/winget-cli/releases/latest";
-
-        // In a real implementation, we would:
-        // 1. Fetch the latest release info from GitHub API
-        // 2. Download the .msixbundle file
-        // 3. Install it using Add-AppxPackage
-
-        self.output.warn("⚠️ Automatic winget installation requires manual intervention");
-        self.output.info("Please install the Microsoft App Installer from the Microsoft Store");
-
+        self.output.info("Windows Package Manager is not installed; install App Installer from Microsoft, then retry");
         Ok(false)
     }
 
@@ -99,18 +54,11 @@ impl WingetManager {
                 continue;
             }
 
-            // Winget search output is tab-separated or space-separated
-            let parts: Vec<&str> = line.split_whitespace().collect();
-            if parts.len() >= 3 {
-                let name = parts[0].to_string();
-                let id = parts[1].to_string();
-                let version = parts[2].to_string();
-                let description = parts.get(3..).map(|p| p.join(" ")).unwrap_or_default();
-
+            if let Some(captures) = TABLE_ROW_RE.captures(line) {
                 packages.push(PackageInfo {
-                    name: id, // Use package ID as name for winget
-                    version,
-                    description: Some(description),
+                    name: captures[2].to_string(),
+                    version: captures[3].to_string(),
+                    description: None,
                     size: None,
                     installed: false,
                     source: "winget".to_string(),
@@ -131,15 +79,10 @@ impl WingetManager {
                 continue;
             }
 
-            let parts: Vec<&str> = line.split_whitespace().collect();
-            if parts.len() >= 3 {
-                let name = parts[0].to_string();
-                let id = parts[1].to_string();
-                let version = parts[2].to_string();
-
+            if let Some(captures) = TABLE_ROW_RE.captures(line) {
                 packages.push(PackageInfo {
-                    name: id,
-                    version,
+                    name: captures[2].to_string(),
+                    version: captures[3].to_string(),
                     description: None,
                     size: None,
                     installed: true,
@@ -149,6 +92,35 @@ impl WingetManager {
         }
 
         packages
+    }
+
+    fn parse_info_output(&self, package: &str, output: &str) -> Option<PackageInfo> {
+        let mut version = None;
+        let mut description = None;
+
+        for line in output.lines() {
+            if let Some(value) = line.strip_prefix("Version:") {
+                version = Some(value.trim().to_string());
+            } else if let Some(value) = line.strip_prefix("Description:") {
+                description = Some(value.trim().to_string());
+            }
+        }
+
+        let version = version.filter(|value| !value.is_empty())?;
+        Some(PackageInfo {
+            name: package.to_string(),
+            version,
+            description,
+            size: None,
+            installed: false,
+            source: "winget".to_string(),
+        })
+    }
+}
+
+impl Default for WingetManager {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -185,7 +157,10 @@ impl PackageManager for WingetManager {
         let packages = self.parse_search_output(&stdout);
         let total_count = packages.len();
 
-        Ok(SearchResult { packages, total_count })
+        Ok(SearchResult {
+            packages,
+            total_count,
+        })
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
@@ -193,15 +168,14 @@ impl PackageManager for WingetManager {
             return Err(anyhow::anyhow!("Winget is not available"));
         }
 
-        let mut success_count = 0;
         let mut errors = Vec::new();
 
         for package in packages {
-            let output = self.execute_winget(&["install", package, "--silent"]).await?;
+            let output = self
+                .execute_winget(&["install", package, "--silent"])
+                .await?;
 
-            if output.status.success() {
-                success_count += 1;
-            } else {
+            if !output.status.success() {
                 let error = String::from_utf8_lossy(&output.stderr);
                 errors.push(format!("{}: {}", package, error));
             }
@@ -209,10 +183,12 @@ impl PackageManager for WingetManager {
 
         let success = errors.is_empty();
         let message = if success {
-            format!("All {} packages installed successfully", success_count)
+            "All requested packages installed successfully".to_string()
         } else {
-            format!("{} of {} packages installed. Errors: {}",
-                    success_count, packages.len(), errors.join("; "))
+            format!(
+                "Some packages could not be installed. Errors: {}",
+                errors.join("; ")
+            )
         };
 
         Ok(InstallResult {
@@ -227,15 +203,14 @@ impl PackageManager for WingetManager {
             return Err(anyhow::anyhow!("Winget is not available"));
         }
 
-        let mut success_count = 0;
         let mut errors = Vec::new();
 
         for package in packages {
-            let output = self.execute_winget(&["uninstall", package, "--silent"]).await?;
+            let output = self
+                .execute_winget(&["uninstall", package, "--silent"])
+                .await?;
 
-            if output.status.success() {
-                success_count += 1;
-            } else {
+            if !output.status.success() {
                 let error = String::from_utf8_lossy(&output.stderr);
                 errors.push(format!("{}: {}", package, error));
             }
@@ -243,10 +218,12 @@ impl PackageManager for WingetManager {
 
         let success = errors.is_empty();
         let message = if success {
-            format!("All {} packages removed successfully", success_count)
+            "All requested packages removed successfully".to_string()
         } else {
-            format!("{} of {} packages removed. Errors: {}",
-                    success_count, packages.len(), errors.join("; "))
+            format!(
+                "Some packages could not be removed. Errors: {}",
+                errors.join("; ")
+            )
         };
 
         Ok(InstallResult {
@@ -289,7 +266,7 @@ impl PackageManager for WingetManager {
         let output = self.execute_winget(&args).await?;
 
         if output.status.success() {
-            let packages_upgraded = packages.map(|p| p.to_vec()).unwrap_or_else(Vec::new);
+            let packages_upgraded = packages.map(|p| p.to_vec()).unwrap_or_default();
             Ok(InstallResult {
                 success: true,
                 message: "Packages upgraded successfully".to_string(),
@@ -307,13 +284,16 @@ impl PackageManager for WingetManager {
 
     async fn list_installed(&self) -> Result<Vec<PackageInfo>> {
         if !self.ensure_available().await? {
-            return Ok(vec![]);
+            return Err(anyhow::anyhow!("Winget is not available"));
         }
 
         let output = self.execute_winget(&["list"]).await?;
 
         if !output.status.success() {
-            return Ok(vec![]);
+            return Err(anyhow::anyhow!(
+                "Winget list failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ));
         }
 
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -322,7 +302,7 @@ impl PackageManager for WingetManager {
 
     async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
         if !self.ensure_available().await? {
-            return Ok(None);
+            return Err(anyhow::anyhow!("Winget is not available"));
         }
 
         let output = self.execute_winget(&["show", package]).await?;
@@ -333,27 +313,7 @@ impl PackageManager for WingetManager {
 
         let stdout = String::from_utf8_lossy(&output.stdout);
 
-        // Parse winget show output for package details
-        let mut name = package.to_string();
-        let mut version = String::new();
-        let mut description = String::new();
-
-        for line in stdout.lines() {
-            if line.starts_with("Version:") {
-                version = line.split(':').nth(1).unwrap_or("").trim().to_string();
-            } else if line.starts_with("Description:") {
-                description = line.split(':').nth(1).unwrap_or("").trim().to_string();
-            }
-        }
-
-        Ok(Some(PackageInfo {
-            name,
-            version,
-            description: Some(description),
-            size: None,
-            installed: false,
-            source: "winget".to_string(),
-        }))
+        Ok(self.parse_info_output(package, &stdout))
     }
 
     async fn is_installed(&self, packages: &[String]) -> Result<HashMap<String, bool>> {
@@ -361,8 +321,44 @@ impl PackageManager for WingetManager {
         let installed_names: std::collections::HashSet<String> =
             installed_packages.into_iter().map(|p| p.name).collect();
 
-        Ok(packages.iter()
+        Ok(packages
+            .iter()
             .map(|package| (package.clone(), installed_names.contains(package)))
             .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_winget_rows_with_display_names_containing_spaces() {
+        let manager = WingetManager::new();
+        let search = manager.parse_search_output(
+            "Name                          Id                          Version\n----------------------------  --------------------------  -------\nMicrosoft Edge                Microsoft.Edge              128.0.0\n",
+        );
+        assert_eq!(search.len(), 1);
+        assert_eq!(search[0].name, "Microsoft.Edge");
+        assert_eq!(search[0].version, "128.0.0");
+        assert!(!search[0].installed);
+
+        let installed = manager.parse_list_output(
+            "Name                          Id                          Version\n----------------------------  --------------------------  -------\nMicrosoft Edge                Microsoft.Edge              127.0.0\n",
+        );
+        assert_eq!(installed.len(), 1);
+        assert!(installed[0].installed);
+        assert_eq!(installed[0].name, "Microsoft.Edge");
+        assert!(manager.parse_search_output("no table row").is_empty());
+        let info = manager
+            .parse_info_output("Microsoft.Edge", "Version: 128.0.0\nDescription: Browser\n")
+            .expect("package info");
+        assert_eq!(info.version, "128.0.0");
+        assert_eq!(info.description.as_deref(), Some("Browser"));
+        assert!(
+            manager
+                .parse_info_output("Microsoft.Edge", "Description: Browser\n")
+                .is_none()
+        );
     }
 }

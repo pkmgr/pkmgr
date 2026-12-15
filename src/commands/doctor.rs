@@ -1,10 +1,10 @@
-use anyhow::Result;
 use crate::commands::Cli;
 use crate::core::config::Config;
-use crate::ui::output::Output;
 use crate::doctor::checker::HealthChecker;
 use crate::doctor::diagnostics::Diagnostics;
-use crate::doctor::report::{ReportFormatter, ExportFormat};
+use crate::doctor::report::{ExportFormat, ReportFormatter};
+use crate::ui::output::Output;
+use anyhow::Result;
 
 pub async fn execute(
     full: bool,

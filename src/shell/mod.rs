@@ -1,9 +1,10 @@
+pub mod builtin;
 pub mod completion;
-pub mod integration;
 pub mod detector;
+pub mod integration;
 pub mod symlinks;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use std::env;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -51,7 +52,13 @@ impl ShellType {
 
     /// Parse shell type from path
     pub fn from_path(path: &str) -> Self {
-        let shell_name = path.split('/').last().unwrap_or(path);
+        let shell_name = path
+            .split(['/', '\\'])
+            .next_back()
+            .unwrap_or(path)
+            .strip_suffix(".exe")
+            .or_else(|| path.split(['/', '\\']).next_back())
+            .unwrap_or(path);
 
         match shell_name {
             "bash" | "sh" => ShellType::Bash,
@@ -64,7 +71,7 @@ impl ShellType {
     }
 
     /// Parse shell type from string
-    pub fn from_str(s: &str) -> Result<Self> {
+    pub fn parse(s: &str) -> Result<Self> {
         match s.to_lowercase().as_str() {
             "bash" | "sh" => Ok(ShellType::Bash),
             "zsh" => Ok(ShellType::Zsh),
@@ -99,13 +106,8 @@ impl ShellType {
                 format!("{}/.bash_profile", home),
                 format!("{}/.profile", home),
             ],
-            ShellType::Zsh => vec![
-                format!("{}/.zshrc", home),
-                format!("{}/.zprofile", home),
-            ],
-            ShellType::Fish => vec![
-                format!("{}/.config/fish/config.fish", home),
-            ],
+            ShellType::Zsh => vec![format!("{}/.zshrc", home), format!("{}/.zprofile", home)],
+            ShellType::Fish => vec![format!("{}/.config/fish/config.fish", home)],
             ShellType::PowerShell => vec![
                 format!("{}/.config/powershell/profile.ps1", home),
                 format!("{}/Documents/PowerShell/profile.ps1", home),
@@ -152,8 +154,52 @@ impl ShellType {
             }
             ShellType::Fish => Some(format!("{}/.config/fish/completions", home_str)),
             ShellType::PowerShell => None, // PowerShell uses module system
-            ShellType::Nushell => None, // Nushell has different completion system
+            ShellType::Nushell => None,    // Nushell has different completion system
             ShellType::Unknown => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ShellType;
+
+    #[test]
+    fn parses_shell_names_and_path_separators() {
+        for (value, expected) in [
+            ("bash", ShellType::Bash),
+            ("/usr/bin/zsh", ShellType::Zsh),
+            ("/usr/local/bin/fish", ShellType::Fish),
+            (
+                r"C:\\Program Files\\PowerShell\\pwsh.exe",
+                ShellType::PowerShell,
+            ),
+            (r"C:\\Users\\user\\nu.exe", ShellType::Nushell),
+            ("/bin/unknown-shell", ShellType::Unknown),
+        ] {
+            assert_eq!(ShellType::from_path(value), expected, "{value}");
+        }
+    }
+
+    #[test]
+    fn parses_shell_aliases_case_insensitively() {
+        assert_eq!(ShellType::parse("SH").unwrap(), ShellType::Bash);
+        assert_eq!(ShellType::parse("pwsh").unwrap(), ShellType::PowerShell);
+        assert_eq!(ShellType::parse("nu").unwrap(), ShellType::Nushell);
+        assert!(ShellType::parse("cmd").is_err());
+    }
+
+    #[test]
+    fn shell_display_names_cover_every_variant() {
+        for (shell, expected) in [
+            (ShellType::Bash, "Bash"),
+            (ShellType::Zsh, "Zsh"),
+            (ShellType::Fish, "Fish"),
+            (ShellType::PowerShell, "PowerShell"),
+            (ShellType::Nushell, "Nushell"),
+            (ShellType::Unknown, "Unknown"),
+        ] {
+            assert_eq!(shell.display_name(), expected);
         }
     }
 }

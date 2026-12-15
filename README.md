@@ -1,429 +1,233 @@
-# pkmgr - CasjaysDev Package Manager
+# pkmgr
 
-A universal package manager that provides one consistent interface across all package sources. Single static Rust binary with zero dependencies.
+[![CI](https://github.com/pkmgr/pkmgr/actions/workflows/ci.yml/badge.svg)](https://github.com/pkmgr/pkmgr/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/pkmgr/pkmgr)](https://github.com/pkmgr/pkmgr/releases)
+[![License](https://img.shields.io/github/license/pkmgr/pkmgr)](LICENSE.md)
 
-## 🚀 Features
+## About
 
-- **Universal Interface**: One command for all package managers (apt, dnf, pacman, homebrew, winget, etc.)
-- **Language Version Management**: Built-in version management for Python, Node.js, Ruby, Rust, Go, PHP, Java, .NET
-- **Binary Asset Management**: Download and install binaries from GitHub/GitLab releases
-- **ISO Management**: Download and verify Linux distribution ISOs
-- **USB Creation**: Create bootable USB drives with multi-boot support
-- **Smart Error Recovery**: Automatic pattern-based error recovery (95%+ success rate)
-- **Beautiful UI**: Progress bars, emoji support, and intuitive terminal interface
-- **Zero Dependencies**: Single static binary, works everywhere
-- **Symlink Magic**: Acts as python, npm, cargo, etc. when called via symlinks
-- **Transaction Rollback**: Safe operations with automatic rollback on failure
-- **Repository Management**: Automatic GPG key handling and repo addition
+pkmgr is a local package-management application from CasjaysDev. It provides a
+consistent command-line interface for native system package managers and
+related developer tools. It does not replace native package databases or
+require a hosted account or service.
 
-## 📦 Installation
+The project targets Linux, macOS, Windows, and BSD. Available commands depend
+on the operating system, architecture, configured repositories, and installed
+native tools. See [IDEA.md](IDEA.md) for the product scope and [AI.md](AI.md)
+for the implementation specification.
 
-### Quick Install
+## Features
 
-**Linux/macOS/BSD:**
-```bash
-curl -fsSL https://raw.githubusercontent.com/pkmgr/pkmgr/main/scripts/install.sh | bash
-```
+- Search, inspect, install, remove, and update system packages through
+  supported native managers: APT, DNF, pacman, Homebrew, winget, Chocolatey,
+  and Scoop.
+- Select and manage versions of Python, Node.js, Ruby, Go, Rust, PHP, Java, and
+  .NET, including project-specific selections where supported.
+- Search, install, update, list, and remove compatible binaries from GitHub,
+  GitLab, and configured Gitea-compatible releases.
+- Find Linux distribution images, download and verify ISO files, and write an
+  image to removable USB media.
+- Manage supported package repositories and signing keys.
+- Diagnose common package-manager issues and offer known recovery actions.
+- Export or restore package profiles, manage configuration and cache data, and
+  integrate supported shells.
 
-**Windows (PowerShell as Administrator):**
-```powershell
-iwr -useb https://raw.githubusercontent.com/pkmgr/pkmgr/main/scripts/windows.ps1 | iex
-```
+## Installation
 
-### Manual Installation
+Download the release artifact for your operating system and architecture from
+the [GitHub releases page](https://github.com/pkmgr/pkmgr/releases). Verify the
+artifact with the published `sha256.txt` or `sha512.txt` before installing it.
+The release matrix provides Linux amd64/arm64, Windows amd64/arm64, and macOS
+amd64/arm64 binaries. Artifact names use `pkmgr-{platform}-{architecture}`
+with `darwin` for macOS; Windows artifacts use the `.exe` extension.
 
-**Download Pre-built Binary:**
-```bash
-# Linux
-wget https://github.com/pkmgr/pkmgr/releases/latest/download/pkmgr-linux-x86_64
-chmod +x pkmgr-linux-x86_64
-sudo mv pkmgr-linux-x86_64 /usr/local/bin/pkmgr
+The repository also includes release installers in `packaging/installers/`.
+Run `install.sh --user` from a checkout on Linux, macOS, or FreeBSD amd64, or
+run `windows.ps1` in PowerShell on Windows. User scope is the default; pass
+`--global` only when a system-wide installation is intended and the process
+already has permission to write to the system install directory. The installers
+verify the downloaded binary against the release SHA-256 manifest.
 
-# macOS
-wget https://github.com/pkmgr/pkmgr/releases/latest/download/pkmgr-darwin-x86_64
-chmod +x pkmgr-darwin-x86_64
-sudo mv pkmgr-darwin-x86_64 /usr/local/bin/pkmgr
+Place the binary in a directory on your `PATH`. A user installation can live in
+`~/.local/bin` on Unix-like systems or the user's local application directory
+on Windows. System-wide package and repository operations may require the
+operating system's normal administrative privileges.
 
-# Windows
-# Download from: https://github.com/pkmgr/pkmgr/releases/latest/download/pkmgr-windows-x86_64.exe
-# Add to PATH
-```
+## Usage
 
-**Build from Source:**
-```bash
-git clone https://github.com/pkmgr/pkmgr.git
-cd pkmgr
-cargo build --release
-sudo cp target/release/pkmgr /usr/local/bin/
-```
-
-## 🎯 Quick Start
-
-### Basic Package Management
-```bash
-# Search for packages
+```sh
 pkmgr search vim
-
-# Get package information
 pkmgr info git
-
-# List installed packages
 pkmgr list installed
-
-# Find package location
-pkmgr where python
-
-# Get package description
-pkmgr whatis curl
-
-# Install packages (requires sudo)
-sudo pkmgr install git curl vim
-
-# Remove packages
-sudo pkmgr remove old-package
-
-# Update all packages
-sudo pkmgr update all
-```
-
-### Language Version Management
-```bash
-# Install Python version
-pkmgr python install 3.11
-
-# Use specific version
-pkmgr python use 3.11
-
-# List installed versions
-pkmgr python list
-
-# Install packages for current version
-pkmgr python install requests numpy
-```
-
-Works for: Python, Node.js, Ruby, Go, Rust, PHP, Java, .NET
-
-### Binary Management
-```bash
-# Install from GitHub releases
-pkmgr binary install jesseduffield/lazydocker
-
-# Update all binaries
-pkmgr binary update
-```
-
-### System Health
-```bash
-# Check system health
-pkmgr doctor
-
-# Fix common issues automatically
-pkmgr doctor --fix
-```
-
-## 📁 Project Structure
-
-```
-pkmgr/
-├── src/                    # All Rust source code
-│   ├── main.rs
-│   ├── commands/          # Command implementations
-│   ├── managers/          # Package manager implementations
-│   ├── core/              # Core functionality
-│   ├── languages/         # Language version management
-│   ├── ui/                # User interface
-│   └── ...
-├── scripts/               # Production installer scripts
-│   ├── install.sh        # Universal installer (Linux/macOS/BSD)
-│   ├── linux.sh          # Linux-specific installer
-│   ├── bsd.sh            # BSD-specific installer
-│   ├── windows.ps1       # Windows PowerShell installer
-│   ├── build.sh          # Docker build script
-│   ├── test.sh           # Docker test script
-│   ├── debug.sh          # Development debug script
-│   └── clean.sh          # Cleanup script
-├── tests/                 # Test and development scripts
-│   ├── check-compile.sh  # Compilation checker
-│   ├── build-test.sh     # Build test script
-│   └── ...
-├── docker/                # Docker configuration
-│   ├── Dockerfile
-│   └── docker-compose.yml
-├── docs/                  # Additional documentation
-│   ├── DEVELOPMENT.md    # Build and development guide
-│   ├── ACCOMPLISHMENTS.md
-│   └── ...
-├── README.md             # This file
-├── CLAUDE.md             # Complete specification
-├── TODO.md               # Implementation tracking
-├── LICENSE               # MIT License
-└── Cargo.toml            # Rust project configuration
-```
-
-## 🎯 Quick Start
-
-### Basic Package Management
-```bash
-# Install packages (auto-detects package manager)
-pkmgr install git curl vim
-
-# Search for packages
-pkmgr search docker
-
-# Update all packages
-pkmgr update all
-
-# Remove packages with cleanup
+pkmgr install git curl
 pkmgr remove old-package
-```
-
-### Language Version Management
-```bash
-# Install and use Python 3.11
-pkmgr python install 3.11
-pkmgr python use 3.11
-
-# Install Node.js packages
-pkmgr node install express
-npm install express  # Same as above when symlinked
-
-# List installed versions
-pkmgr python list
-pkmgr node list
-```
-
-### Binary Management
-```bash
-# Install from GitHub releases
-pkmgr binary install jesseduffield/lazydocker
-
-# Update all binaries
-pkmgr binary update
-```
-
-### System Health
-```bash
-# Check system health
+pkmgr update all
 pkmgr doctor
-
-# Fix common issues automatically
 pkmgr doctor --fix
 ```
 
-## 🏗️ Architecture
+Language and release-binary management use the same command interface:
 
-### Core Components
-
-- **CLI Parser**: Built with clap, supports all POSIX-style arguments
-- **Platform Detection**: Auto-detects OS, architecture, and package managers
-- **Symlink Detection**: Handles language command invocations (python → pkmgr)
-- **Package Manager Abstraction**: Unified interface for all package managers
-- **Transaction System**: Rollback capability for safe operations
-- **Configuration Management**: TOML-based configuration with smart defaults
-
-### Directory Structure
-```
-src/
-├── main.rs              # Entry point and signal handling
-├── commands/            # CLI command implementations
-│   ├── install.rs       # Package installation
-│   ├── language.rs      # Language version management
-│   ├── binary.rs        # Binary asset management
-│   ├── iso.rs          # ISO management
-│   ├── usb.rs          # USB operations
-│   └── ...
-├── core/               # Core functionality
-│   ├── config.rs       # Configuration management
-│   ├── platform.rs     # Platform/OS detection
-│   ├── detector.rs     # Symlink detection
-│   └── transaction.rs  # Transaction system
-├── managers/           # Package manager implementations
-│   ├── apt.rs          # Debian/Ubuntu
-│   ├── dnf.rs          # Fedora/RHEL
-│   ├── pacman.rs       # Arch Linux
-│   ├── homebrew.rs     # macOS
-│   └── winget.rs       # Windows
-├── ui/                 # User interface
-│   ├── output.rs       # Terminal output with emoji
-│   ├── progress.rs     # Progress bars and spinners
-│   └── prompt.rs       # Interactive prompts
-├── languages/          # Language-specific logic
-└── utils/              # Utilities (download, crypto, etc.)
+```sh
+pkmgr python install 3.12
+pkmgr python use 3.12
+pkmgr python list
+pkmgr tools list
+pkmgr tools search kubernetes
+pkmgr tools install ripgrep
+pkmgr tools update
+pkmgr tools remove ripgrep
+pkmgr binary install jesseduffield/lazydocker
+pkmgr binary search lazydocker --source all
+pkmgr binary search lazydocker --source gitea=https://git.example.org
+pkmgr binary update
+pkmgr iso list
+pkmgr iso install ubuntu 24.04
+pkmgr iso verify
+pkmgr usb list
+pkmgr usb interactive
 ```
 
-## 🔧 Configuration
+Use `pkmgr --help` and a command's `--help` option to see the flags and actions
+available in the installed version. Global options include `--dry-run`,
+`--explain`, `--yes`, `--user`, `--global`, `--quiet`, `--verbose`,
+`--format table|json|plain`, and `--ui gui|tui|cli`.
 
-Default configuration is created at `~/.config/pkmgr/config.toml`:
+## GUI, TUI, and CLI behavior
+
+### GUI
+
+pkmgr has no graphical interface and does not require an X11 or Wayland display
+server. If a graphical interface is added, it must support both X11 and
+Wayland, as required by AI.md.
+
+### TUI
+
+Interactive terminal prompts support guided actions such as selecting USB
+media. They run in the current terminal and do not start a separate service.
+Automatic selection uses TUI when both standard streams are terminals and the
+environment is not plain or automated. Select a mode with `--ui`, the
+`PKMGR_UI_MODE` environment setting, or `defaults.ui_mode` config setting, in
+that precedence order. `gui` is reserved but unavailable because IDEA.md
+excludes GUI.
+
+### CLI
+
+Every operation is available through command-line arguments for shell use and
+scripting. Use `--dry-run` to request a preview where the selected command
+supports it. `--explain` displays the native command pkmgr plans to use.
+
+Generate completion scripts from the CLI definition, or print the command to
+load them for the current shell:
+
+```sh
+eval "$(pkmgr --shell init)"
+pkmgr --shell completions bash > ~/.local/share/bash-completion/completions/pkmgr
+```
+
+Bash, Zsh, Fish, and PowerShell completions are supported. For `sh`, `dash`, and
+`ksh`, `--shell init` prints a harmless comment and completion generation
+returns a usage error.
+
+## Configuration
+
+On first run, pkmgr creates a TOML configuration file in the per-user
+configuration directory. Configuration, data, logs, and cache are kept in
+separate per-user locations under the stable `pkmgr/pkmgr` application
+identity. Native system package state remains managed by the operating system's
+package manager.
+
+The default configuration controls installation preference, language version
+defaults, UI mode, output style, log level and rotation, network retries,
+signature and checksum verification, repository entries, and command aliases.
+Logs are written to `app.log` and `error.log` in the platform log directory;
+the defaults rotate weekly or at 50 MB and retain no rotated files. Use
+`pkmgr config list`, `get`, `set`, `remove`, and `reset` to inspect or manage
+saved settings. `pkmgr config theme` opens a selector for dark, light, or
+automatic mode and saves the choice for future runs. Theme defaults to dark;
+automatic mode follows the operating-system preference when available.
+
+Environment variables that affect runtime behavior:
+
+- `PKMGR_CONFIG__<SECTION>__<KEY>`: override an existing TOML setting by its
+  section and key, written in uppercase (for example,
+  `PKMGR_CONFIG__NETWORK__TIMEOUT=60`). Booleans accept `true`/`false`,
+  `yes`/`no`, `on`/`off`, or `1`/`0`; arrays accept comma-separated values.
+  CLI flags take precedence over these overrides, which take precedence over
+  the config file and built-in defaults.
+- `PKMGR_UI_MODE`: select `auto`, `gui`, `tui`, or `cli`; `--ui` takes
+  precedence, followed by this variable and then `defaults.ui_mode`.
+- `PKMGR_COLOR`: compatibility alias for
+  `PKMGR_CONFIG__DEFAULTS__COLOR_OUTPUT`; `--color` takes precedence.
+- `NO_COLOR`: any non-empty value disables ANSI color and emoji output.
+- `TERM=dumb` and `CI=true`: prevent automatic selection of color-dependent
+  interactive terminal behavior.
+- `SHELL`: used to detect the shell for `pkmgr --shell init` and
+  `pkmgr --shell completions` when no shell is specified.
+- `EDITOR`: selects the editor used by `pkmgr profile edit`; defaults to
+  `nano` when unset.
+- `PKMGR_TORRENT_CLIENT`: optional path to an aria2c-compatible torrent client
+  for ISO downloads when direct download fails and torrent metadata is
+  available.
+- `XDG_STATE_HOME`: when it is an absolute path, sets the root for application
+  logs on Linux and BSD; otherwise the standard per-user state directory is
+  used.
+- `PKMGR_EXPORT_REPORT`: when set, `pkmgr doctor` exports a Markdown report to
+  the current directory.
+- `HTTP_PROXY` and `HTTPS_PROXY`: detected by `pkmgr doctor` when checking
+  network configuration.
+
+Logging can be adjusted in `config.toml`:
 
 ```toml
-[defaults]
-install_location = "auto"        # auto|system|user
-prefer_binary = true             # Prefer binary over source
-color_output = "auto"            # auto|always|never
-emoji_enabled = true             # Use emoji in output
-parallel_downloads = 4           # Concurrent downloads
+[log]
+level = "warn"
+rotate = "weekly,50MB"
+keep = "none"
 
-[language_defaults]
-python = "3.11"                  # Default Python version
-node = "20"                      # Default Node.js version
-php = "7.4"                      # Default PHP version (for compatibility)
+[log.app]
+file = "app.log"
+type = "text"
+compress = false
 
-[security]
-verify_signatures = true         # Verify GPG signatures
-verify_checksums = true          # Verify file checksums
-keyserver = "hkps://keys.openpgp.org"
+[log.error]
+file = "error.log"
+type = "text"
+compress = false
 ```
 
-## 🚦 Status
+Use `pkmgr --licenses` to view the bundled project and dependency license
+notices.
 
-### ✅ Completed Components (95%+ Complete!)
-- [x] **Core Rust project structure** with Cargo.toml and 94 source files
-- [x] **CLI system** with 20+ commands using clap
-- [x] **Symlink detection** system for language commands (python, npm, etc.)
-- [x] **Package manager abstraction** with 7 fully working managers:
-  - ✅ APT (Debian/Ubuntu) - Complete
-  - ✅ DNF (Fedora/RHEL) - Complete
-  - ✅ Pacman (Arch Linux) - Complete
-  - ✅ Homebrew (macOS) - Complete
-  - ✅ Winget (Windows) - Complete with auto-install
-  - ✅ Chocolatey (Windows) - Complete with auto-install
-  - ✅ Scoop (Windows) - Complete with auto-install
-- [x] **Core commands fully functional**:
-  - ✅ install - Fully integrated with package managers
-  - ✅ remove - Fully integrated with package managers
-  - ✅ update - Fully integrated with package managers
-  - ✅ search - Fully integrated with package managers
-- [x] **Language version management** - Complete 8-level resolution system
-- [x] **Binary asset management** - GitHub/GitLab release integration
-- [x] **Beautiful terminal UI** - Emoji, progress bars, interactive prompts
-- [x] **Transaction and rollback** system
-- [x] **Configuration management** - TOML-based with profiles
-- [x] **Docker build system** - Multi-stage builds for static binaries
-- [x] **Comprehensive documentation** - README, CLAUDE.md, implementation docs
+## Development
 
-### 🚧 In Progress
-- [ ] Compilation testing and bug fixes
-- [ ] Additional commands (list, info, where, whatis)
-- [ ] Language version installers
-- [ ] Integration test suite
+The Rust toolchain and pkmgr binaries run only inside the maintained Docker
+toolchain image. Do not run Cargo or a project binary directly on the host.
 
-### 📋 Planned Features (v1.1+)
-- [ ] Additional package managers (apk, zypper, emerge, xbps)
-- [ ] Performance optimization
-- [ ] Extended error recovery patterns
-- [ ] CI/CD pipeline for releases
-
-## 🛠️ Development
-
-**IMPORTANT: Always use containers - NEVER run binaries directly on host**
-
-### Build Strategy
-- **Docker** for building (musl static binary)
-- **Incus** for testing (full OS containers)
-- **Never** test on host system
-
-### Quick Development
-
-```bash
-# Build using Docker (NEVER build on host)
-./scripts/build.sh
-
-# Test using Incus (NEVER test on host)
-./tests/test-incus.sh
-
-# Debug environment
-./scripts/debug.sh
-
-# Clean up
-./scripts/clean.sh
+```sh
+make build
 ```
 
-### Build with Docker
+Build outputs and Cargo caches are kept outside the checkout in the stable
+project temporary directory. See `make help` for available local targets.
 
-```bash
-# Build static binary
-./scripts/build.sh
+## Testing
 
-# Or manually
-docker-compose build pkmgr-dev
-docker-compose run --rm pkmgr-dev cargo build --release --target x86_64-unknown-linux-musl
+Run the project test and quality gates through the Docker-based Makefile target:
 
-# Binary will be at: target/x86_64-unknown-linux-musl/release/pkmgr
+```sh
+make test
 ```
 
-### Test with Incus
+The test target runs the Rust tests, formatting and lint checks, security and
+license checks, and applicable binary smoke checks inside the toolchain
+container. This is the required local verification command before committing.
 
-```bash
-# Run full test suite across distributions
-./tests/test-incus.sh
+The project currently has no GUI test surface, so it does not forward X11 or
+Wayland sockets during tests. If a GUI is added, tests must cover both display
+protocols.
 
-# Or manually test on specific distribution
-incus launch images:ubuntu/22.04 test-ubuntu
-incus file push target/x86_64-unknown-linux-musl/release/pkmgr test-ubuntu/tmp/
-incus exec test-ubuntu -- /tmp/pkmgr --version
-incus exec test-ubuntu -- /tmp/pkmgr search vim
-incus delete -f test-ubuntu
-```
+## License
 
-### Supported Test Distributions
-- Debian 12
-- Ubuntu 22.04
-- Fedora 39
-- AlmaLinux 9
-
-### Why This Approach?
-
-**Safety:** Prevents breaking your host system  
-**Isolation:** Clean test environment every time  
-**Reproducibility:** Same environment for all developers  
-**Real-world:** Tests on actual distributions users will use
-
-## 🐳 Legacy Docker Testing
-
-For basic testing, Docker compose is available (use Incus for full OS testing):
-
-```bash
-# Build development image
-docker-compose build pkmgr-dev
-
-# Run in development container
-docker-compose run pkmgr-dev bash
-
-# Test on different distributions
-docker-compose up pkmgr-ubuntu
-docker-compose up pkmgr-fedora
-docker-compose up pkmgr-arch
-```
-
-### Production Build
-```bash
-# Build static binary
-docker build -t pkmgr:latest .
-
-# Test production image
-docker run --rm pkmgr:latest --version
-```
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes
-4. Test with Docker: `docker-compose up pkmgr-test`
-5. Commit your changes (`git commit -m 'Add amazing feature'`)
-6. Push to the branch (`git push origin feature/amazing-feature`)
-7. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- Built with ❤️ by [CasjaysDev](https://github.com/casjaysdev)
-- Inspired by the need for a truly universal package manager
-- Thanks to the Rust community for amazing crates
-
----
-
-**Note**: This project is under active development. The core architecture is complete, but many features are still being implemented. See the status section above for current progress.
+pkmgr is distributed under the MIT License. The canonical project and
+third-party notices are in [LICENSE.md](LICENSE.md).

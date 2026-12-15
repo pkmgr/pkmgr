@@ -1,0 +1,7 @@
+[target.'cfg(all())']
+rustflags = [
+  "--remap-path-prefix=/app=/workspace/project",
+  "--remap-path-prefix=/work=/workspace/project",
+  "--remap-path-prefix=src/=/workspace/project/src",
+  "--remap-path-prefix=./=/workspace/project/",
+]

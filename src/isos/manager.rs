@@ -1,0 +1,1256 @@
+use super::{DistributionCategory, IsoDistribution, distributions, verification};
+use crate::core::config::Config;
+use crate::ui::output::Output;
+use crate::utils::download::{safe_http_client, validate_public_url};
+use anyhow::{Context, Result, bail};
+use std::path::{Path, PathBuf};
+
+pub struct IsoManager {
+    output: Output,
+    iso_dir: PathBuf,
+}
+
+impl IsoManager {
+    pub fn new(config: Config, output: Output) -> Result<Self> {
+        let iso_dir = config.get_iso_dir()?;
+        Ok(Self { output, iso_dir })
+    }
+
+    /// List all supported distributions or specific distribution versions
+    pub async fn list(&self, distro: Option<String>) -> Result<()> {
+        let distributions = distributions::get_all_distributions();
+
+        if let Some(distro_name) = distro {
+            // Show specific distribution
+            if let Some(distro) = distributions.iter().find(|d| d.name == distro_name) {
+                self.display_distribution_details(distro);
+            } else {
+                self.output
+                    .error(&format!("Distribution '{}' not found", distro_name));
+                self.output
+                    .info("Use 'pkmgr iso list' to see all supported distributions");
+            }
+        } else {
+            // Show all distributions
+            self.display_all_distributions(&distributions);
+        }
+
+        Ok(())
+    }
+
+    /// List downloaded ISOs
+    pub async fn list_downloaded(&self) -> Result<()> {
+        self.output.print_header("Downloaded ISOs");
+
+        // Directory structure as specified in CLAUDE.md
+        let categories = vec![
+            ("Linux Desktop", "linux/desktop"),
+            ("Linux Server", "linux/server"),
+            ("Linux Security", "linux/security"),
+            ("Linux Utility", "linux/utility"),
+            ("Linux Minimal", "linux/minimal"),
+            ("Linux Specialty", "linux/specialty"),
+            ("Windows", "windows"),
+            ("BSD", "bsd"),
+            ("Other OS", "other"),
+        ];
+
+        let mut found_any = false;
+
+        // Check each category directory
+        for (category_name, category_path) in categories {
+            let category_dir = self.iso_dir.join(category_path);
+            if category_dir.exists()
+                && let Ok(entries) = std::fs::read_dir(&category_dir)
+            {
+                let isos: Vec<String> = entries
+                    .filter_map(|e| e.ok())
+                    .filter(|e| {
+                        e.path()
+                            .extension()
+                            .and_then(|ext| ext.to_str())
+                            .map(|ext| ext == "iso")
+                            .unwrap_or(false)
+                    })
+                    .filter_map(|e| e.file_name().to_str().map(String::from))
+                    .collect();
+
+                if !isos.is_empty() {
+                    found_any = true;
+                    self.output.print_section(category_name);
+                    for iso in isos {
+                        // Get file size
+                        let iso_path = category_dir.join(&iso);
+                        let size_bytes = std::fs::metadata(&iso_path)
+                            .map(|metadata| metadata.len())
+                            .unwrap_or(0);
+
+                        self.output.info(&format!(
+                            "  {} ({})",
+                            iso,
+                            self.output.format_size(size_bytes)
+                        ));
+                    }
+                }
+            }
+        }
+
+        if !found_any {
+            self.output.info("No ISOs downloaded yet.");
+            self.output
+                .info("Use 'pkmgr iso install <distro>' to download an ISO.");
+        }
+
+        Ok(())
+    }
+
+    /// Download ISO (current version if no version specified)
+    pub async fn install(
+        &self,
+        distro_name: String,
+        version: Option<String>,
+        requested_architecture: Option<&str>,
+    ) -> Result<()> {
+        self.output
+            .print_header(&format!("Downloading ISO: {}", distro_name));
+
+        let distributions = distributions::get_all_distributions();
+
+        let distro = distributions
+            .iter()
+            .find(|d| d.name == distro_name)
+            .ok_or_else(|| anyhow::anyhow!("Distribution '{}' not found", distro_name))?;
+
+        // Select version
+        let iso_version = select_version(distro, version.as_deref())?;
+
+        // Select the requested architecture or the host architecture, then its first available flavor.
+        let arch = select_architecture(iso_version, requested_architecture)?;
+        let flavor = iso_version
+            .flavors
+            .iter()
+            .find(|flavor| {
+                iso_version
+                    .download_urls
+                    .contains_key(&format!("{}-{flavor}", arch))
+            })
+            .or_else(|| {
+                iso_version
+                    .flavors
+                    .first()
+                    .filter(|_| iso_version.download_urls.contains_key(&arch.to_string()))
+            })
+            .ok_or_else(|| anyhow::anyhow!("No download URL available for {arch} architecture"))?;
+        let key = format!("{}-{}", arch, flavor);
+        let download_url = iso_version
+            .download_urls
+            .get(&key)
+            .or_else(|| iso_version.download_urls.get(&arch.to_string()))
+            .ok_or_else(|| anyhow::anyhow!("No download URL available for {arch} architecture"))?;
+
+        // Determine download path based on category
+        // Structure: linux/{desktop,server,security,utility,minimal,specialty}/{name}-{ver}-{arch}.iso
+        //            windows/{name}-{ver}-{arch}.iso, bsd/{name}-{ver}-{arch}.iso, other/{name}-{ver}-{arch}.iso
+        let category_path = match distro.category {
+            DistributionCategory::Linux => {
+                // Determine subcategory based on distribution properties
+                if distro.name.contains("ubuntu")
+                    || distro.name.contains("mint")
+                    || distro.name.contains("fedora")
+                    || distro.name.contains("manjaro")
+                    || distro.name.contains("arch")
+                    || distro.name.contains("opensuse")
+                {
+                    "linux/desktop"
+                } else if distro.description.contains("minimal")
+                    || distro.description.contains("lightweight")
+                {
+                    "linux/minimal"
+                } else if distro.description.contains("source")
+                    || distro.description.contains("declarative")
+                {
+                    "linux/specialty"
+                } else {
+                    "linux/desktop"
+                }
+            }
+            DistributionCategory::Security => "linux/security",
+            DistributionCategory::Server => "linux/server",
+            DistributionCategory::BSD => "bsd",
+            DistributionCategory::Utility => "linux/utility",
+            DistributionCategory::Windows => "windows",
+            DistributionCategory::Other => "other",
+        };
+
+        let download_dir = self.iso_dir.join(category_path);
+        tokio::fs::create_dir_all(&download_dir).await?;
+
+        let iso_filename = format!("{}-{}-{}.iso", distro_name, iso_version.version, arch);
+        let iso_path = download_dir.join(&iso_filename);
+
+        // Check if already downloaded
+        if iso_path.exists() {
+            let (checksum_path, signature_path) = sidecar_paths(&iso_path);
+            let verifier = verification::IsoVerifier::new(self.output.clone());
+            if verifier
+                .verify_with_checksum_filename(
+                    &iso_path,
+                    checksum_path.as_deref(),
+                    signature_path.as_deref(),
+                    remote_filename(download_url),
+                )
+                .await?
+            {
+                self.output.info(&format!(
+                    "ISO already downloaded and verified: {}",
+                    iso_path.display()
+                ));
+                return Ok(());
+            }
+            bail!(
+                "An existing ISO at {} is not verified; preserve it and choose another download directory or remove it explicitly before replacing it",
+                iso_path.display()
+            );
+        }
+
+        self.output.info(&format!(
+            "Version: {} {}",
+            iso_version.version,
+            iso_version.codename.as_ref().unwrap_or(&String::new())
+        ));
+        self.output.info(&format!("Flavor: {}", flavor));
+        self.output.info(&format!("Architecture: {}", arch));
+        self.output.info(&format!(
+            "Size: {}",
+            self.output
+                .format_size(iso_version.size_mb.saturating_mul(1_000_000))
+        ));
+        self.output.info(&format!("URL: {}", download_url));
+
+        // Download the ISO
+        self.output
+            .download_start(&iso_filename, Some(iso_version.size_mb * 1_000_000));
+
+        // Download with retry logic as specified
+        let mut retry_count = 0;
+        loop {
+            match download_resumable(download_url, &iso_path, &self.output).await {
+                Ok(_) => break,
+                Err(e) => {
+                    retry_count += 1;
+                    if retry_count >= 3 {
+                        if let Some(torrent_url) = torrent_url(download_url)
+                            && try_configured_torrent(&torrent_url, &iso_path, &self.output).await?
+                        {
+                            break;
+                        }
+                        return Err(e);
+                    }
+                    self.output.warn(&format!(
+                        "Download failed, retrying... (attempt {}/3)",
+                        retry_count + 1
+                    ));
+                }
+            }
+        }
+
+        let architecture_key = arch.to_string();
+        let checksum_url = iso_version.checksum_urls.get(&architecture_key);
+        let signature_url = iso_version.signature_urls.get(&architecture_key);
+        let checksum_path = iso_path.with_extension("sha256");
+        let signature_path = iso_path.with_extension("sig");
+
+        if let Some(checksum_url) = checksum_url {
+            self.output.progress("Downloading checksums");
+            download_resumable(checksum_url, &checksum_path, &self.output).await?;
+        }
+        if let Some(signature_url) = signature_url {
+            self.output.progress("Downloading signature");
+            download_resumable(signature_url, &signature_path, &self.output).await?;
+        }
+
+        let verified = if checksum_url.is_some() || signature_url.is_some() {
+            let verifier = verification::IsoVerifier::new(self.output.clone());
+            let verified = verifier
+                .verify_with_checksum_filename(
+                    &iso_path,
+                    checksum_url.map(|_| checksum_path.as_path()),
+                    signature_url.map(|_| signature_path.as_path()),
+                    remote_filename(download_url),
+                )
+                .await?;
+
+            if !verified {
+                if verification::handle_failed_verification(&iso_path, &self.output, retry_count)
+                    .await?
+                {
+                    return Box::pin(self.install(
+                        distro_name,
+                        Some(iso_version.version.clone()),
+                        Some(&architecture_key),
+                    ))
+                    .await;
+                }
+                bail!("ISO verification failed");
+            }
+            true
+        } else {
+            if !verification::handle_missing_checksums(&self.output).await? {
+                tokio::fs::remove_file(&iso_path).await?;
+                return Err(anyhow::anyhow!("Download cancelled by user"));
+            }
+            false
+        };
+
+        if verified {
+            self.output
+                .success(&format!("Downloaded and verified {}", iso_filename));
+        } else {
+            self.output.warn(&format!(
+                "Downloaded {} without published verification data; the ISO remains unverified",
+                iso_filename
+            ));
+        }
+        self.output
+            .info(&format!("Saved to: {}", iso_path.display()));
+
+        Ok(())
+    }
+
+    /// Delete downloaded ISO file
+    pub async fn remove(&self, iso_file: String) -> Result<()> {
+        self.output
+            .print_header(&format!("Removing ISO: {}", iso_file));
+
+        // Search for the ISO in all category directories
+        let categories = [
+            "linux/desktop",
+            "linux/server",
+            "linux/security",
+            "linux/utility",
+            "linux/minimal",
+            "linux/specialty",
+            "windows",
+            "bsd",
+            "other",
+        ];
+
+        for category in &categories {
+            let category_dir = self.iso_dir.join(category);
+            if !category_dir.exists() {
+                continue;
+            }
+
+            // Use walkdir to search recursively
+            use walkdir::WalkDir;
+            for entry in WalkDir::new(&category_dir) {
+                if let Ok(entry) = entry
+                    && entry.file_name() == iso_file.as_str()
+                {
+                    let iso_path = entry.path();
+
+                    self.output
+                        .info(&format!("Found ISO at: {}", iso_path.display()));
+
+                    // Confirm deletion
+                    let prompt = self.output.prompt();
+
+                    if prompt.confirm("Delete this ISO?")? {
+                        tokio::fs::remove_file(iso_path).await?;
+                        self.output.success("ISO deleted successfully");
+
+                        // Also remove associated checksum files if they exist
+                        let checksum_path = iso_path.with_extension("sha256");
+                        if checksum_path.exists() {
+                            tokio::fs::remove_file(checksum_path).await?;
+                        }
+
+                        let sig_path = iso_path.with_extension("sig");
+                        if sig_path.exists() {
+                            tokio::fs::remove_file(sig_path).await?;
+                        }
+                    } else {
+                        self.output.info("Deletion cancelled");
+                    }
+
+                    return Ok(());
+                }
+            }
+        }
+
+        self.output
+            .error(&format!("ISO file '{}' not found", iso_file));
+        self.output
+            .info("Use 'pkmgr iso list --downloaded' to see available ISOs");
+
+        Ok(())
+    }
+
+    /// Show distribution information
+    pub async fn info(&self, distro_name: String) -> Result<()> {
+        let distributions = distributions::get_all_distributions();
+
+        let distro = distributions
+            .iter()
+            .find(|d| d.name == distro_name)
+            .ok_or_else(|| anyhow::anyhow!("Distribution '{}' not found", distro_name))?;
+
+        self.display_distribution_info(distro);
+
+        Ok(())
+    }
+
+    /// Verify ISO checksums and signatures
+    pub async fn verify(&self, iso_file: Option<String>) -> Result<()> {
+        if let Some(file) = iso_file {
+            self.output
+                .print_header(&format!("Verifying ISO: {}", file));
+
+            // Find the ISO file
+            let iso_path = self.find_iso_file(&file)?;
+            self.verify_iso_path(&iso_path).await?;
+        } else {
+            self.output.print_header("Verifying all ISOs");
+            let iso_paths = discover_iso_files(&self.iso_dir)?;
+            if iso_paths.is_empty() {
+                self.output.info("No downloaded ISO files found");
+                return Ok(());
+            }
+
+            let mut failures = Vec::new();
+            for iso_path in &iso_paths {
+                if let Err(error) = self.verify_iso_path(iso_path).await {
+                    self.output
+                        .error(&format!("{}: {error:#}", iso_path.display()));
+                    failures.push(iso_path.display().to_string());
+                }
+            }
+
+            if !failures.is_empty() {
+                bail!(
+                    "Verification failed for {} ISO image(s)",
+                    self.output.format_count(failures.len() as u64)
+                );
+            }
+            self.output.success(&format!(
+                "Verified {} ISO image(s)",
+                self.output.format_count(iso_paths.len() as u64)
+            ));
+        }
+
+        Ok(())
+    }
+
+    /// Remove old/duplicate ISO files
+    pub async fn clean(&self) -> Result<()> {
+        self.output.print_header("Cleaning old ISO files");
+
+        let duplicates =
+            obsolete_iso_files(&self.iso_dir, &distributions::get_all_distributions())?;
+
+        if duplicates.is_empty() {
+            self.output.info("No old or duplicate ISOs found");
+        } else {
+            self.output.info(&format!(
+                "Found {} old/duplicate ISOs",
+                self.output.format_count(duplicates.len() as u64)
+            ));
+
+            // Show list and confirm deletion
+            for iso in &duplicates {
+                self.output.info(&format!("  {}", iso.display()));
+            }
+
+            let prompt = self.output.prompt();
+
+            if prompt.confirm("Delete these ISOs?")? {
+                for iso in duplicates {
+                    self.output.info(&format!("Deleting {}", iso.display()));
+                    tokio::fs::remove_file(&iso)
+                        .await
+                        .with_context(|| format!("removing obsolete ISO {}", iso.display()))?;
+                    for sidecar in [sidecar_paths(&iso).0, sidecar_paths(&iso).1]
+                        .into_iter()
+                        .flatten()
+                    {
+                        if sidecar.exists() {
+                            tokio::fs::remove_file(&sidecar).await.with_context(|| {
+                                format!("removing ISO verification file {}", sidecar.display())
+                            })?;
+                        }
+                    }
+                }
+                self.output.success("Cleanup complete");
+            } else {
+                self.output.info("Cleanup cancelled");
+            }
+        }
+
+        Ok(())
+    }
+
+    // Helper methods
+
+    async fn verify_iso_path(&self, iso_path: &Path) -> Result<()> {
+        let (checksum_path, signature_path) = sidecar_paths(iso_path);
+        let distributions = distributions::get_all_distributions();
+        let checksum_filename = published_iso_filename(iso_path, &distributions);
+        let verifier = verification::IsoVerifier::new(self.output.clone());
+        let verified = verifier
+            .verify_with_checksum_filename(
+                iso_path,
+                checksum_path.as_deref(),
+                signature_path.as_deref(),
+                checksum_filename.as_deref(),
+            )
+            .await?;
+        if !verified {
+            bail!("ISO has no valid published checksum or signature");
+        }
+        self.output.success("ISO verification successful");
+        Ok(())
+    }
+
+    fn display_all_distributions(&self, distributions: &[IsoDistribution]) {
+        self.output.print_header("Supported Linux Distributions");
+
+        // Group by category
+        let mut by_category: std::collections::HashMap<String, Vec<&IsoDistribution>> =
+            std::collections::HashMap::new();
+
+        for distro in distributions {
+            let category = format!("{}", distro.category);
+            by_category.entry(category).or_default().push(distro);
+        }
+
+        // Display each category
+        for (category, distros) in by_category {
+            self.output.print_section(&category);
+
+            for distro in distros {
+                let current_version = distro
+                    .versions
+                    .iter()
+                    .find(|v| v.is_current)
+                    .map(|v| v.version.as_str())
+                    .unwrap_or("N/A");
+
+                self.output.info(&format!(
+                    "  {} - {} ({})",
+                    distro.name, distro.display_name, current_version
+                ));
+            }
+        }
+
+        self.output.info("");
+        self.output
+            .info("Use 'pkmgr iso list <distro>' for version details");
+        self.output
+            .info("Use 'pkmgr iso install <distro>' to download");
+    }
+
+    fn display_distribution_details(&self, distro: &IsoDistribution) {
+        self.output
+            .print_header(&format!("{} Details", distro.display_name));
+
+        self.output.info(&format!("Name: {}", distro.display_name));
+        self.output.info(&format!("ID: {}", distro.name));
+        self.output.info(&format!("Category: {}", distro.category));
+        self.output.info(&format!("Homepage: {}", distro.homepage));
+        self.output
+            .info(&format!("Description: {}", distro.description));
+
+        self.output.print_section("Available Versions");
+
+        let headers = vec![
+            "Version",
+            "Codename",
+            "Release Date",
+            "Type",
+            "Architectures",
+            "Size",
+        ];
+        let mut rows = Vec::new();
+
+        for version in &distro.versions {
+            let version_type = if version.is_lts {
+                "LTS"
+            } else if version.is_current {
+                "Current"
+            } else {
+                "Legacy"
+            };
+
+            let archs = version
+                .architectures
+                .iter()
+                .map(|a| format!("{}", a))
+                .collect::<Vec<_>>()
+                .join(", ");
+
+            rows.push(vec![
+                version.version.clone(),
+                version
+                    .codename
+                    .clone()
+                    .unwrap_or_else(|| "N/A".to_string()),
+                version
+                    .release_date
+                    .clone()
+                    .unwrap_or_else(|| "N/A".to_string()),
+                version_type.to_string(),
+                archs,
+                self.output
+                    .format_size(version.size_mb.saturating_mul(1_000_000)),
+            ]);
+        }
+
+        self.output.print_table(&headers, &rows);
+
+        if !distro.versions.is_empty() && !distro.versions[0].flavors.is_empty() {
+            self.output.print_section("Available Flavors");
+            for flavor in &distro.versions[0].flavors {
+                self.output.info(&format!("  • {}", flavor));
+            }
+        }
+    }
+
+    fn display_distribution_info(&self, distro: &IsoDistribution) {
+        self.output
+            .print_header(&format!("ℹ️ {} Information", distro.display_name));
+
+        self.output.print_section("Overview");
+        self.output.info(&format!("Name: {}", distro.display_name));
+        self.output.info(&format!("ID: {}", distro.name));
+        self.output.info(&format!("Category: {}", distro.category));
+        self.output.info(&format!("Homepage: {}", distro.homepage));
+        self.output
+            .info(&format!("Description: {}", distro.description));
+
+        if let Some(current) = distro.versions.iter().find(|v| v.is_current) {
+            self.output.print_section("Current Version");
+            self.output.info(&format!("Version: {}", current.version));
+            if let Some(codename) = &current.codename {
+                self.output.info(&format!("Codename: {}", codename));
+            }
+            if let Some(date) = &current.release_date {
+                self.output.info(&format!("Released: {}", date));
+            }
+            self.output.info(&format!(
+                "Size: {}",
+                self.output
+                    .format_size(current.size_mb.saturating_mul(1_000_000))
+            ));
+        }
+
+        self.output.print_section("Download Command");
+        self.output
+            .info(&format!("  pkmgr iso install {}", distro.name));
+
+        if distro.versions.len() > 1 {
+            self.output.info("");
+            self.output.info("Specific version:");
+            self.output.info(&format!(
+                "  pkmgr iso install {} {}",
+                distro.name, distro.versions[1].version
+            ));
+        }
+    }
+
+    fn find_iso_file(&self, filename: &str) -> Result<PathBuf> {
+        use walkdir::WalkDir;
+
+        for entry in WalkDir::new(&self.iso_dir) {
+            if let Ok(entry) = entry
+                && entry.file_name() == filename
+            {
+                return Ok(entry.path().to_path_buf());
+            }
+        }
+
+        Err(anyhow::anyhow!("ISO file '{}' not found", filename))
+    }
+}
+
+fn discover_iso_files(root: &Path) -> Result<Vec<PathBuf>> {
+    if !root.exists() {
+        return Ok(Vec::new());
+    }
+
+    let mut paths = Vec::new();
+    for entry in walkdir::WalkDir::new(root).follow_links(false) {
+        let entry = entry.with_context(|| format!("walking ISO directory {}", root.display()))?;
+        if entry.file_type().is_file()
+            && entry
+                .path()
+                .extension()
+                .and_then(|extension| extension.to_str())
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("iso"))
+        {
+            paths.push(entry.into_path());
+        }
+    }
+    paths.sort();
+    Ok(paths)
+}
+
+fn select_version<'a>(
+    distro: &'a IsoDistribution,
+    requested: Option<&str>,
+) -> Result<&'a super::IsoVersion> {
+    if let Some(version) = requested {
+        return distro
+            .versions
+            .iter()
+            .find(|entry| entry.version == version)
+            .ok_or_else(|| anyhow::anyhow!("Version {version} not found for {}", distro.name));
+    }
+    distro
+        .versions
+        .iter()
+        .find(|entry| entry.is_current)
+        .or_else(|| distro.versions.first())
+        .ok_or_else(|| anyhow::anyhow!("No versions available for {}", distro.name))
+}
+
+fn select_architecture<'a>(
+    version: &'a super::IsoVersion,
+    requested: Option<&str>,
+) -> Result<&'a super::Architecture> {
+    let requested = requested.map(normalize_architecture);
+    version
+        .architectures
+        .iter()
+        .find(|architecture| {
+            let name = architecture.to_string();
+            requested.as_deref().unwrap_or(std::env::consts::ARCH) == name
+        })
+        .ok_or_else(|| {
+            let available = version
+                .architectures
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ");
+            anyhow::anyhow!("Requested architecture is unavailable; supported: {available}")
+        })
+}
+
+fn normalize_architecture(value: &str) -> String {
+    match value.to_ascii_lowercase().as_str() {
+        "amd64" | "x64" => "x86_64".to_owned(),
+        "arm64" => "aarch64".to_owned(),
+        "armv7l" => "armv7".to_owned(),
+        other => other.to_owned(),
+    }
+}
+
+async fn download_resumable(url: &str, destination: &Path, output: &Output) -> Result<()> {
+    validate_public_url(url).await?;
+    let client = safe_http_client("pkmgr/1.0.0", std::time::Duration::from_secs(300))?;
+    let partial = destination.with_extension(format!(
+        "{}.part",
+        destination
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .unwrap_or("download")
+    ));
+    if std::fs::symlink_metadata(&partial).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
+        bail!(
+            "Refusing to write through partial-download symlink {}",
+            partial.display()
+        );
+    }
+    let offset = tokio::fs::metadata(&partial)
+        .await
+        .map(|metadata| metadata.len())
+        .unwrap_or(0);
+    let mut request = client.get(url);
+    if offset > 0 {
+        request = request.header(reqwest::header::RANGE, format!("bytes={offset}-"));
+    }
+    let mut response = request.send().await?;
+    if offset > 0 && response.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
+        response = client.get(url).send().await?;
+    }
+    let status = response.status();
+    let append = status == reqwest::StatusCode::PARTIAL_CONTENT;
+    if !append {
+        response.error_for_status_ref()?;
+    }
+    let content_range = response
+        .headers()
+        .get(reqwest::header::CONTENT_RANGE)
+        .and_then(|value| value.to_str().ok());
+    let expected_range_length =
+        validate_download_response(status, offset, content_range, response.content_length())?;
+    let expected_total = expected_range_length.map(|(_, total)| total);
+    let expected_bytes = expected_range_length.map(|(length, _)| length);
+    let progress_total = expected_total.unwrap_or(0);
+    let progress_manager = output.progress_manager();
+    let progress_name = destination
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("ISO image");
+    let progress = progress_manager.create_download_bar(progress_total, progress_name);
+    let mut file = tokio::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .append(append)
+        .truncate(!append)
+        .open(&partial)
+        .await?;
+    use futures_util::StreamExt;
+    let mut stream = response.bytes_stream();
+    let mut position = if append { offset } else { 0 };
+    let mut transferred = 0u64;
+    let started = std::time::Instant::now();
+    while let Some(chunk) = stream.next().await {
+        use tokio::io::AsyncWriteExt;
+        let chunk = chunk?;
+        file.write_all(&chunk).await?;
+        position += chunk.len() as u64;
+        transferred += chunk.len() as u64;
+        progress_manager.update_download_bar(
+            &progress,
+            progress_name,
+            position,
+            progress_total,
+            transferred,
+            started,
+        );
+    }
+    use tokio::io::AsyncWriteExt;
+    file.flush().await?;
+    file.sync_all().await?;
+    drop(file);
+    if expected_bytes.is_some_and(|expected| transferred != expected) {
+        bail!("Resumed ISO response did not contain the complete advertised byte range");
+    }
+    if let Some(expected_total) = expected_total
+        && tokio::fs::metadata(&partial).await?.len() != expected_total
+    {
+        bail!("Downloaded ISO length does not match the server's advertised length");
+    }
+    tokio::fs::rename(&partial, destination)
+        .await
+        .with_context(|| format!("installing completed download at {}", destination.display()))?;
+    progress.finish_with_message("Download complete");
+    Ok(())
+}
+
+fn parse_content_range(value: &str) -> Result<(u64, u64, u64)> {
+    let (unit, range) = value
+        .split_once(' ')
+        .context("Malformed Content-Range header")?;
+    if unit != "bytes" {
+        bail!("Content-Range must use byte offsets");
+    }
+    let (bounds, total) = range
+        .split_once('/')
+        .context("Malformed Content-Range bounds")?;
+    let (start, end) = bounds
+        .split_once('-')
+        .context("Malformed Content-Range byte range")?;
+    let start = start
+        .parse::<u64>()
+        .context("Malformed Content-Range start offset")?;
+    let end = end
+        .parse::<u64>()
+        .context("Malformed Content-Range end offset")?;
+    let total = total
+        .parse::<u64>()
+        .context("Content-Range must advertise the total size")?;
+    if start > end || end >= total {
+        bail!("Content-Range bounds are outside the advertised total size");
+    }
+    Ok((start, end, total))
+}
+
+fn validate_download_response(
+    status: reqwest::StatusCode,
+    requested_offset: u64,
+    content_range: Option<&str>,
+    content_length: Option<u64>,
+) -> Result<Option<(u64, u64)>> {
+    if status == reqwest::StatusCode::PARTIAL_CONTENT {
+        if requested_offset == 0 {
+            bail!("Server returned a partial ISO response without a requested range");
+        }
+        let value =
+            content_range.context("Resumed ISO response has no valid Content-Range header")?;
+        let (start, end, total) = parse_content_range(value)?;
+        if start != requested_offset {
+            bail!("Server resumed the ISO download at an unexpected byte offset");
+        }
+        let range_length = end - start + 1;
+        if content_length.is_some_and(|length| length != range_length) {
+            bail!("Resumed ISO response length does not match its Content-Range header");
+        }
+        return Ok(Some((range_length, total)));
+    }
+    if status != reqwest::StatusCode::OK {
+        bail!("Server returned an unexpected status for the ISO download");
+    }
+    Ok(content_length.map(|total| (total, total)))
+}
+
+fn torrent_url(download_url: &str) -> Option<String> {
+    let mut parsed = reqwest::Url::parse(download_url).ok()?;
+    if parsed.scheme() != "https" && parsed.scheme() != "http" {
+        return None;
+    }
+    let path = parsed.path().to_owned();
+    let stem = path.strip_suffix(".iso")?;
+    parsed.set_path(&format!("{stem}.torrent"));
+    Some(parsed.into())
+}
+
+async fn try_configured_torrent(
+    torrent_url: &str,
+    destination: &Path,
+    output: &Output,
+) -> Result<bool> {
+    let Ok(client_path) = std::env::var("PKMGR_TORRENT_CLIENT") else {
+        return Ok(false);
+    };
+    if client_path.trim().is_empty() {
+        return Ok(false);
+    }
+    let url = reqwest::Url::parse(torrent_url)?;
+    if url.scheme() != "https" && url.scheme() != "http" {
+        bail!("Torrent metadata URL must use HTTP or HTTPS");
+    }
+    let parent = destination
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let filename = destination
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| anyhow::anyhow!("Invalid ISO destination filename"))?;
+    output.progress("Trying configured torrent source");
+    let spinner = output
+        .progress_manager()
+        .create_spinner("Downloading ISO through torrent");
+    let status = tokio::process::Command::new(client_path)
+        .arg("--dir")
+        .arg(parent)
+        .arg("--out")
+        .arg(filename)
+        .arg("--continue=true")
+        .arg(torrent_url)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .await
+        .context("running configured torrent client")?;
+    spinner.finish_and_clear();
+    if !status.success() {
+        return Ok(false);
+    }
+    let metadata = tokio::fs::symlink_metadata(destination).await?;
+    if !metadata.file_type().is_file() || metadata.len() == 0 {
+        bail!("Torrent client did not produce a regular, non-empty ISO file");
+    }
+    Ok(true)
+}
+
+pub(crate) fn sidecar_paths(iso_path: &Path) -> (Option<PathBuf>, Option<PathBuf>) {
+    let adjacent_path = |extension: &str| {
+        let replaced = iso_path.with_extension(extension);
+        if replaced.is_file() {
+            Some(replaced)
+        } else {
+            let filename = iso_path.file_name()?.to_str()?;
+            let appended = iso_path.with_file_name(format!("{filename}.{extension}"));
+            appended.is_file().then_some(appended)
+        }
+    };
+    (adjacent_path("sha256"), adjacent_path("sig"))
+}
+
+fn remote_filename(url: &str) -> Option<&str> {
+    let filename = url.rsplit('/').next()?.split('?').next()?;
+    (!filename.is_empty() && filename != "." && filename != "..").then_some(filename)
+}
+
+fn published_iso_filename(iso_path: &Path, distributions: &[IsoDistribution]) -> Option<String> {
+    let filename = iso_path.file_name()?.to_str()?;
+    for distribution in distributions {
+        for version in &distribution.versions {
+            for architecture in &version.architectures {
+                let expected = format!(
+                    "{}-{}-{}.iso",
+                    distribution.name, version.version, architecture
+                );
+                if filename != expected {
+                    continue;
+                }
+                for flavor in &version.flavors {
+                    let key = format!("{}-{}", architecture, flavor);
+                    if let Some(url) = version.download_urls.get(&key) {
+                        return remote_filename(url).map(str::to_string);
+                    }
+                }
+                return version
+                    .download_urls
+                    .values()
+                    .next()
+                    .and_then(|url| remote_filename(url))
+                    .map(str::to_string);
+            }
+        }
+    }
+    None
+}
+
+fn obsolete_iso_files(root: &Path, distributions: &[IsoDistribution]) -> Result<Vec<PathBuf>> {
+    let mut obsolete = Vec::new();
+    for path in discover_iso_files(root)? {
+        let Some(filename) = path.file_name().and_then(|filename| filename.to_str()) else {
+            continue;
+        };
+        for distribution in distributions {
+            let Some(version_suffix) = filename
+                .strip_prefix(&format!("{}-", distribution.name))
+                .and_then(|name| name.strip_suffix(".iso"))
+            else {
+                continue;
+            };
+            let Some((version, architecture)) = version_suffix.rsplit_once('-') else {
+                continue;
+            };
+            let known_version = distribution.versions.iter().find(|entry| {
+                entry.version == version
+                    && entry
+                        .architectures
+                        .iter()
+                        .any(|arch| arch.to_string() == architecture)
+            });
+            if known_version.is_some_and(|entry| !entry.is_current) {
+                obsolete.push(path.clone());
+            }
+            break;
+        }
+    }
+    Ok(obsolete)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::iso::IsoVersion;
+    use std::collections::HashMap;
+
+    fn distribution() -> IsoDistribution {
+        let version = |version: &str, is_current| IsoVersion {
+            version: version.to_string(),
+            codename: None,
+            release_date: None,
+            is_lts: false,
+            is_current,
+            architectures: vec![super::super::Architecture::X86_64],
+            flavors: vec!["desktop".to_string()],
+            download_urls: HashMap::new(),
+            checksum_urls: HashMap::new(),
+            signature_urls: HashMap::new(),
+            size_mb: 1,
+        };
+        IsoDistribution {
+            name: "example-os".to_string(),
+            display_name: "Example OS".to_string(),
+            category: DistributionCategory::Linux,
+            versions: vec![version("2.0", true), version("1.0", false)],
+            homepage: "https://example.invalid".to_string(),
+            description: "Test distribution".to_string(),
+        }
+    }
+
+    #[test]
+    fn resume_response_requires_a_complete_range_from_the_requested_offset() {
+        assert_eq!(
+            validate_download_response(
+                reqwest::StatusCode::PARTIAL_CONTENT,
+                10,
+                Some("bytes 10-12/20"),
+                Some(3),
+            )
+            .expect("valid resume range"),
+            Some((3, 20))
+        );
+        assert_eq!(
+            validate_download_response(reqwest::StatusCode::OK, 10, None, Some(20))
+                .expect("full response restarts the download"),
+            Some((20, 20))
+        );
+        for (offset, range, length) in [
+            (0, Some("bytes 0-2/3"), Some(3)),
+            (10, Some("bytes 9-12/20"), Some(4)),
+            (10, Some("bytes 10-20/20"), Some(11)),
+            (10, Some("bytes 10-12/20"), Some(2)),
+            (10, Some("bytes 10-12/*"), Some(3)),
+            (10, None, Some(3)),
+        ] {
+            assert!(
+                validate_download_response(
+                    reqwest::StatusCode::PARTIAL_CONTENT,
+                    offset,
+                    range,
+                    length,
+                )
+                .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn discovers_sorted_iso_files_and_ignores_other_files() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let category = temp.path().join("linux/desktop");
+        std::fs::create_dir_all(&category).expect("create category");
+        std::fs::write(category.join("z.iso"), b"z").expect("write ISO");
+        std::fs::write(category.join("a.ISO"), b"a").expect("write uppercase ISO");
+        std::fs::write(category.join("notes.txt"), b"not an ISO").expect("write text file");
+
+        let files = discover_iso_files(temp.path()).expect("discover ISOs");
+        assert_eq!(files.len(), 2);
+        assert!(files[0].ends_with("a.ISO"));
+        assert!(files[1].ends_with("z.iso"));
+        assert!(
+            discover_iso_files(&temp.path().join("missing"))
+                .expect("missing root is empty")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn cleanup_selects_only_known_noncurrent_versions() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let category = temp.path().join("linux/desktop");
+        std::fs::create_dir_all(&category).expect("create category");
+        let obsolete = category.join("example-os-1.0-x86_64.iso");
+        std::fs::write(&obsolete, b"old image").expect("write old ISO");
+        std::fs::write(category.join("example-os-2.0-x86_64.iso"), b"current")
+            .expect("write current ISO");
+        std::fs::write(category.join("other-os-1.0-x86_64.iso"), b"unknown")
+            .expect("write unknown ISO");
+
+        assert_eq!(
+            obsolete_iso_files(temp.path(), &[distribution()]).expect("find obsolete ISOs"),
+            vec![obsolete]
+        );
+    }
+
+    #[test]
+    fn sidecar_paths_find_replaced_and_appended_names() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let iso_path = temp.path().join("image.iso");
+        std::fs::write(&iso_path, b"image").expect("write ISO");
+        let checksum_path = temp.path().join("image.sha256");
+        let signature_path = temp.path().join("image.iso.sig");
+        std::fs::write(&checksum_path, b"checksum").expect("write checksum");
+        std::fs::write(&signature_path, b"signature").expect("write signature");
+
+        let sidecars = sidecar_paths(&iso_path);
+        assert_eq!(sidecars.0, Some(checksum_path));
+        assert_eq!(sidecars.1, Some(signature_path));
+    }
+
+    #[test]
+    fn remote_filename_rejects_empty_and_directory_names() {
+        assert_eq!(
+            remote_filename("https://example.test/releases/image.iso?x=1"),
+            Some("image.iso")
+        );
+        assert_eq!(remote_filename("https://example.test/releases/"), None);
+        assert_eq!(remote_filename("https://example.test/releases/.."), None);
+    }
+
+    #[test]
+    fn version_selection_uses_current_by_default_and_exact_requested_pin() {
+        let distro = distribution();
+        assert_eq!(select_version(&distro, None).unwrap().version, "2.0");
+        assert_eq!(select_version(&distro, Some("1.0")).unwrap().version, "1.0");
+        assert!(select_version(&distro, Some("3.0")).is_err());
+    }
+
+    #[test]
+    fn architecture_selection_normalizes_aliases_and_rejects_unavailable_targets() {
+        let distro = distribution();
+        let version = &distro.versions[0];
+        assert_eq!(
+            select_architecture(version, Some("amd64"))
+                .unwrap()
+                .to_string(),
+            "x86_64"
+        );
+        assert_eq!(
+            select_architecture(version, Some("arm64"))
+                .unwrap_err()
+                .to_string(),
+            "Requested architecture is unavailable; supported: x86_64"
+        );
+    }
+
+    #[test]
+    fn torrent_fallback_uses_only_http_iso_sibling_urls() {
+        assert_eq!(
+            torrent_url("https://mirror.example/releases/live.iso?token=ok"),
+            Some("https://mirror.example/releases/live.torrent?token=ok".to_owned())
+        );
+        assert_eq!(torrent_url("https://mirror.example/live.img"), None);
+        assert_eq!(torrent_url("file:///tmp/live.iso"), None);
+    }
+
+    #[test]
+    fn maps_local_iso_names_to_published_checksum_names() {
+        let mut distro = distribution();
+        distro.versions[0].download_urls.insert(
+            "x86_64-desktop".to_string(),
+            "https://example.test/releases/example-live.iso".to_string(),
+        );
+
+        assert_eq!(
+            published_iso_filename(Path::new("example-os-2.0-x86_64.iso"), &[distro.clone()]),
+            Some("example-live.iso".to_string())
+        );
+        assert_eq!(
+            published_iso_filename(Path::new("unmanaged.iso"), &[distro]),
+            None
+        );
+    }
+
+    #[test]
+    fn distribution_display_paths_cover_version_metadata_and_empty_fallbacks() {
+        let output = Output::new("never".to_string(), false);
+        let manager = IsoManager::new(Config::default(), output)
+            .expect("create ISO manager without touching the ISO directory");
+        let mut distro = distribution();
+        distro.versions[0].codename = Some("stable".to_string());
+        distro.versions[0].release_date = Some("2025-01-01".to_string());
+        distro.versions[0].is_lts = true;
+        distro.versions[0]
+            .architectures
+            .push(super::super::Architecture::Aarch64);
+        distro.versions[0].flavors = vec!["desktop".to_string(), "server".to_string()];
+        distro.versions[1].codename = Some("legacy".to_string());
+        distro.versions[1].release_date = Some("2020-01-01".to_string());
+
+        manager.display_all_distributions(std::slice::from_ref(&distro));
+        manager.display_distribution_details(&distro);
+        manager.display_distribution_info(&distro);
+
+        let mut without_current = distro.clone();
+        without_current.versions.iter_mut().for_each(|version| {
+            version.is_current = false;
+            version.is_lts = false;
+            version.codename = None;
+            version.release_date = None;
+            version.flavors.clear();
+        });
+        manager.display_all_distributions(&[without_current.clone()]);
+        manager.display_distribution_details(&without_current);
+        manager.display_distribution_info(&without_current);
+    }
+}

@@ -1,46 +1,36 @@
-use anyhow::{Result, Context, bail};
+use crate::core::process::Command;
+use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
+use anyhow::{Context, Result, bail};
 use async_trait::async_trait;
-use std::collections::HashMap;
-use std::process::{Command, Stdio};
 use regex::Regex;
-use crate::core::{PackageManager, PackageInfo, SearchResult, InstallResult};
+use std::collections::HashMap;
 
-pub struct DnfManager {
-    sudo_available: bool,
-}
+pub struct DnfManager;
 
 impl DnfManager {
     pub fn new() -> Self {
-        Self {
-            sudo_available: Self::check_sudo_available(),
+        Self
+    }
+
+    async fn run_command(&self, args: &[&str], needs_admin: bool) -> Result<String> {
+        #[cfg(unix)]
+        if needs_admin && unsafe { libc::geteuid() != 0 } {
+            bail!(
+                "This operation requires administrator privileges. Rerun it explicitly, for example: sudo pkmgr --global install <package>"
+            );
         }
-    }
+        #[cfg(not(unix))]
+        let _ = needs_admin;
 
-    fn check_sudo_available() -> bool {
-        Command::new("sudo")
-            .args(["-n", "true"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map(|status| status.success())
-            .unwrap_or(false)
-    }
-
-    fn run_command(&self, args: &[&str], needs_sudo: bool) -> Result<String> {
-        let mut cmd = if needs_sudo && self.sudo_available {
-            let mut c = Command::new("sudo");
-            c.arg("dnf");
-            c
-        } else {
-            Command::new("dnf")
-        };
+        let mut cmd = Command::new("dnf");
 
         cmd.args(args);
         cmd.arg("-y"); // Auto-confirm
         cmd.arg("--quiet"); // Minimal output
 
-        let output = cmd.output()
+        let output = cmd
+            .output()
+            .await
             .context("Failed to execute dnf command")?;
 
         if !output.status.success() {
@@ -94,7 +84,10 @@ impl DnfManager {
         let caps = re.captures(size_str)?;
 
         let number: f64 = caps.get(1)?.as_str().parse().ok()?;
-        let unit = caps.get(2).map(|m| m.as_str().to_lowercase()).unwrap_or_default();
+        let unit = caps
+            .get(2)
+            .map(|m| m.as_str().to_lowercase())
+            .unwrap_or_default();
 
         let multiplier = match unit.as_str() {
             "k" => 1024,
@@ -142,6 +135,12 @@ impl DnfManager {
     }
 }
 
+impl Default for DnfManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl PackageManager for DnfManager {
     fn name(&self) -> &str {
@@ -153,11 +152,14 @@ impl PackageManager for DnfManager {
     }
 
     async fn search(&self, query: &str) -> Result<SearchResult> {
-        let output = self.run_command(&["search", query], false)?;
+        let output = self.run_command(&["search", query], false).await?;
         let packages = self.parse_search_results(&output);
         let total_count = packages.len();
 
-        Ok(SearchResult { packages, total_count })
+        Ok(SearchResult {
+            packages,
+            total_count,
+        })
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
@@ -166,11 +168,11 @@ impl PackageManager for DnfManager {
             args.push(package);
         }
 
-        let output = self.run_command(&args, true)?;
+        let _output = self.run_command(&args, true).await?;
 
         Ok(InstallResult {
             success: true,
-            message: format!("Successfully installed {} packages", packages.len()),
+            message: "Successfully installed packages".to_string(),
             packages_installed: packages.to_vec(),
         })
     }
@@ -181,17 +183,17 @@ impl PackageManager for DnfManager {
             args.push(package);
         }
 
-        let output = self.run_command(&args, true)?;
+        let _output = self.run_command(&args, true).await?;
 
         Ok(InstallResult {
             success: true,
-            message: format!("Successfully removed {} packages", packages.len()),
+            message: "Successfully removed packages".to_string(),
             packages_installed: packages.to_vec(),
         })
     }
 
     async fn update(&self) -> Result<()> {
-        self.run_command(&["check-update"], false)?;
+        self.run_command(&["check-update"], false).await?;
         Ok(())
     }
 
@@ -204,7 +206,7 @@ impl PackageManager for DnfManager {
             }
         }
 
-        let output = self.run_command(&args, true)?;
+        let _output = self.run_command(&args, true).await?;
 
         Ok(InstallResult {
             success: true,
@@ -214,13 +216,13 @@ impl PackageManager for DnfManager {
     }
 
     async fn list_installed(&self) -> Result<Vec<PackageInfo>> {
-        let output = self.run_command(&["list", "installed"], false)?;
+        let output = self.run_command(&["list", "installed"], false).await?;
         let packages = self.parse_search_results(&output);
         Ok(packages)
     }
 
     async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
-        match self.run_command(&["info", package], false) {
+        match self.run_command(&["info", package], false).await {
             Ok(output) => Ok(self.parse_package_info(&output)),
             Err(_) => Ok(None), // Package not found
         }
@@ -230,10 +232,50 @@ impl PackageManager for DnfManager {
         let mut result = HashMap::new();
 
         for package in packages {
-            let is_installed = self.run_command(&["list", "installed", package], false).is_ok();
+            let is_installed = self
+                .run_command(&["list", "installed", package], false)
+                .await
+                .is_ok();
             result.insert(package.clone(), is_installed);
         }
 
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_search_results_with_architecture_suffixes() {
+        let packages = DnfManager::new().parse_search_results(
+            "Available Packages\ncurl.x86_64 : Transfer data with URLs\nvim-enhanced.x86_64 : Vi IMproved\n",
+        );
+        assert_eq!(packages.len(), 2);
+        assert_eq!(packages[0].name, "curl");
+        assert_eq!(
+            packages[0].description.as_deref(),
+            Some("Transfer data with URLs")
+        );
+        assert_eq!(packages[1].name, "vim-enhanced");
+    }
+
+    #[test]
+    fn parses_package_metadata_and_binary_size_units() {
+        let manager = DnfManager::new();
+        let package = manager
+            .parse_package_info(
+                "Name : curl\nVersion : 8.5.0\nSummary : URL transfer utility\nSize : 1.5 MiB\nFrom repo : @System (installed)\n",
+            )
+            .expect("complete DNF package info");
+        assert_eq!(package.name, "curl");
+        assert_eq!(package.version, "8.5.0");
+        assert_eq!(package.description.as_deref(), Some("URL transfer utility"));
+        assert_eq!(package.size, Some(1_572_864));
+        assert!(package.installed);
+        assert_eq!(DnfManager::parse_size("2 GB"), Some(2_147_483_648));
+        assert_eq!(DnfManager::parse_size("unknown"), None);
+        assert!(manager.parse_package_info("Name : curl\n").is_none());
     }
 }

@@ -1,8 +1,8 @@
-use anyhow::Result;
-use clap::Subcommand;
 use crate::commands::Cli;
 use crate::core::config::Config;
 use crate::ui::output::Output;
+use anyhow::Result;
+use clap::Subcommand;
 
 #[derive(Debug, Subcommand, Clone)]
 pub enum IsoCommands {
@@ -42,9 +42,9 @@ pub enum IsoCommands {
 
 pub async fn execute(cmd: IsoCommands, cli: &Cli, config: &Config, output: &Output) -> Result<()> {
     use crate::iso::manager::IsoManager;
-    
+
     let manager = IsoManager::new(config.clone(), output.clone())?;
-    
+
     match cmd {
         IsoCommands::List { distro, downloaded } => {
             if downloaded {
@@ -54,19 +54,17 @@ pub async fn execute(cmd: IsoCommands, cli: &Cli, config: &Config, output: &Outp
             }
         }
         IsoCommands::Install { distro, version } => {
-            manager.install(distro, version).await
+            manager
+                .install(
+                    distro,
+                    version.or_else(|| cli.version.clone()),
+                    cli.arch.as_deref(),
+                )
+                .await
         }
-        IsoCommands::Remove { iso_file } => {
-            manager.remove(iso_file).await
-        }
-        IsoCommands::Info { distro } => {
-            manager.info(distro).await
-        }
-        IsoCommands::Verify { iso_file } => {
-            manager.verify(iso_file).await
-        }
-        IsoCommands::Clean => {
-            manager.clean().await
-        }
+        IsoCommands::Remove { iso_file } => manager.remove(iso_file).await,
+        IsoCommands::Info { distro } => manager.info(distro).await,
+        IsoCommands::Verify { iso_file } => manager.verify(iso_file).await,
+        IsoCommands::Clean => manager.clean().await,
     }
 }

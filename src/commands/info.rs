@@ -1,11 +1,11 @@
-use anyhow::{Result, Context};
 use crate::commands::Cli;
 use crate::core::config::Config;
 use crate::core::platform::PlatformInfo;
 use crate::managers::PackageManagerFactory;
 use crate::ui::output::Output;
+use anyhow::{Context, Result};
 
-pub async fn execute(package: String, cli: &Cli, config: &Config, output: &Output) -> Result<()> {
+pub async fn execute(package: String, _cli: &Cli, _config: &Config, output: &Output) -> Result<()> {
     output.print_header(&format!("📌 Package Information: {}", package));
 
     // Detect platform and get package manager
@@ -13,7 +13,10 @@ pub async fn execute(package: String, cli: &Cli, config: &Config, output: &Outpu
     let package_manager = PackageManagerFactory::create(&platform_info)
         .context("Failed to create package manager")?;
 
-    output.info(&format!("🔍 Searching for package info using {}", package_manager.name()));
+    output.info(&format!(
+        "🔍 Searching for package info using {}",
+        package_manager.name()
+    ));
 
     // Try to get package info
     match package_manager.info(&package).await {
@@ -29,15 +32,21 @@ pub async fn execute(package: String, cli: &Cli, config: &Config, output: &Outpu
             }
 
             if let Some(size) = info.size {
-                let size_mb = size as f64 / 1024.0 / 1024.0;
-                output.info(&format!("💾 Size: {:.2} MB", size_mb));
+                output.info(&format!("💾 Size: {}", output.format_size(size)));
             }
 
             output.info(&format!("📂 Source: {}", info.source));
-            output.info(&format!("📥 Installed: {}", if info.installed { "✅ Yes" } else { "❌ No" }));
+            output.info(&format!(
+                "📥 Installed: {}",
+                if info.installed { "✅ Yes" } else { "❌ No" }
+            ));
         }
         Ok(None) => {
-            output.warn(&format!("⚠️  Package '{}' not found in {}", package, package_manager.name()));
+            output.warn(&format!(
+                "⚠️  Package '{}' not found in {}",
+                package,
+                package_manager.name()
+            ));
 
             // Try to search for similar packages
             output.info("🔍 Searching for similar packages...");

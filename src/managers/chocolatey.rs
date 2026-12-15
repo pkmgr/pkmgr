@@ -1,11 +1,17 @@
-use anyhow::{Result, Context};
+use crate::core::process::Command;
+use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
+use crate::ui::output::Output;
+use anyhow::{Context, Result};
 use async_trait::async_trait;
 use regex::Regex;
 use std::collections::HashMap;
 use std::process::Stdio;
-use tokio::process::Command;
-use crate::core::{PackageManager, PackageInfo, SearchResult, InstallResult};
-use crate::ui::output::Output;
+use std::sync::LazyLock;
+
+static SEARCH_OUTPUT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(\S+)\s+(\S+)\s+(.+)$").expect("valid search regex"));
+static LIST_OUTPUT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(\S+)\s+(\S+)$").expect("valid list regex"));
 
 pub struct ChocolateyManager {
     output: Output,
@@ -18,49 +24,16 @@ impl ChocolateyManager {
         }
     }
 
-    /// Check if chocolatey is available and install if needed
+    /// Check whether Chocolatey is installed without making system changes.
     async fn ensure_available(&self) -> Result<bool> {
         if self.is_available().await {
             return Ok(true);
         }
 
-        self.output.info("📦 Chocolatey not found. Installing automatically...");
-        self.install_chocolatey().await
-    }
-
-    /// Install chocolatey according to CLAUDE.md specification
-    async fn install_chocolatey(&self) -> Result<bool> {
-        self.output.info("⏳ Installing Chocolatey via PowerShell...");
-
-        // Use official PowerShell command from chocolatey.org
-        // This uses PowerShell's built-in web client instead of external downloads
-        let install_command = r#"
-            Set-ExecutionPolicy Bypass -Scope Process -Force;
-            [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072;
-            iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
-        "#;
-
-        self.output.info("⏳ Installing (requires admin)...");
-
-        // Execute PowerShell command
-        let output = Command::new("powershell")
-            .args(&[
-                "-ExecutionPolicy", "Bypass",
-                "-Command", install_command
-            ])
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .output()
-            .await
-            .context("Failed to execute Chocolatey installer")?;
-
-        if output.status.success() {
-            self.output.success("✅ Chocolatey installed successfully!");
-            Ok(true)
-        } else {
-            let error = String::from_utf8_lossy(&output.stderr);
-            Err(anyhow::anyhow!("Chocolatey installation failed: {}", error))
-        }
+        self.output.info(
+            "Chocolatey is not installed; install it using its official installer, then retry",
+        );
+        Ok(false)
     }
 
     /// Execute chocolatey command with proper error handling
@@ -79,10 +52,7 @@ impl ChocolateyManager {
         let mut packages = Vec::new();
 
         for line in output.lines() {
-            if let Some(captures) = Regex::new(r"^(\S+)\s+(\S+)\s+(.+)$")
-                .unwrap()
-                .captures(line) {
-
+            if let Some(captures) = SEARCH_OUTPUT_RE.captures(line) {
                 packages.push(PackageInfo {
                     name: captures[1].to_string(),
                     version: captures[2].to_string(),
@@ -102,10 +72,7 @@ impl ChocolateyManager {
         let mut packages = Vec::new();
 
         for line in output.lines() {
-            if let Some(captures) = Regex::new(r"^(\S+)\s+(\S+)$")
-                .unwrap()
-                .captures(line) {
-
+            if let Some(captures) = LIST_OUTPUT_RE.captures(line) {
                 packages.push(PackageInfo {
                     name: captures[1].to_string(),
                     version: captures[2].to_string(),
@@ -118,6 +85,12 @@ impl ChocolateyManager {
         }
 
         packages
+    }
+}
+
+impl Default for ChocolateyManager {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -143,7 +116,9 @@ impl PackageManager for ChocolateyManager {
             return Err(anyhow::anyhow!("Chocolatey is not available"));
         }
 
-        let output = self.execute_choco(&["search", query, "--limit-output"]).await?;
+        let output = self
+            .execute_choco(&["search", query, "--limit-output"])
+            .await?;
 
         if !output.status.success() {
             let error = String::from_utf8_lossy(&output.stderr);
@@ -154,7 +129,10 @@ impl PackageManager for ChocolateyManager {
         let packages = self.parse_search_output(&stdout);
         let total_count = packages.len();
 
-        Ok(SearchResult { packages, total_count })
+        Ok(SearchResult {
+            packages,
+            total_count,
+        })
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
@@ -243,7 +221,7 @@ impl PackageManager for ChocolateyManager {
         let output = self.execute_choco(&args).await?;
 
         if output.status.success() {
-            let packages_upgraded = packages.map(|p| p.to_vec()).unwrap_or_else(Vec::new);
+            let packages_upgraded = packages.map(|p| p.to_vec()).unwrap_or_default();
             Ok(InstallResult {
                 success: true,
                 message: "Packages upgraded successfully".to_string(),
@@ -264,7 +242,9 @@ impl PackageManager for ChocolateyManager {
             return Ok(vec![]);
         }
 
-        let output = self.execute_choco(&["list", "--local-only", "--limit-output"]).await?;
+        let output = self
+            .execute_choco(&["list", "--local-only", "--limit-output"])
+            .await?;
 
         if !output.status.success() {
             return Ok(vec![]);
@@ -279,7 +259,9 @@ impl PackageManager for ChocolateyManager {
             return Ok(None);
         }
 
-        let output = self.execute_choco(&["info", package, "--limit-output"]).await?;
+        let output = self
+            .execute_choco(&["info", package, "--limit-output"])
+            .await?;
 
         if !output.status.success() {
             return Ok(None);
@@ -295,8 +277,33 @@ impl PackageManager for ChocolateyManager {
         let installed_names: std::collections::HashSet<String> =
             installed_packages.into_iter().map(|p| p.name).collect();
 
-        Ok(packages.iter()
+        Ok(packages
+            .iter()
             .map(|package| (package.clone(), installed_names.contains(package)))
             .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_search_and_installed_package_rows() {
+        let manager = ChocolateyManager::new();
+        let found = manager.parse_search_output(
+            "curl 8.5.0 Transfer data with URLs\nInvalid row\nvim 9.1.0 Text editor\n",
+        );
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].name, "curl");
+        assert_eq!(
+            found[0].description.as_deref(),
+            Some("Transfer data with URLs")
+        );
+
+        let installed = manager.parse_list_output("curl 8.5.0\nvim 9.1.0\ninvalid row extra\n");
+        assert_eq!(installed.len(), 2);
+        assert!(installed.iter().all(|package| package.installed));
+        assert_eq!(installed[1].version, "9.1.0");
     }
 }

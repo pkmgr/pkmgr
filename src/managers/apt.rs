@@ -1,45 +1,34 @@
-use anyhow::{Result, Context, bail};
+use crate::core::process::Command;
+use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
+use anyhow::{Context, Result, bail};
 use async_trait::async_trait;
 use std::collections::HashMap;
-use std::process::{Command, Stdio};
-use regex::Regex;
-use crate::core::{PackageManager, PackageInfo, SearchResult, InstallResult};
 
-pub struct AptManager {
-    sudo_available: bool,
-}
+pub struct AptManager;
 
 impl AptManager {
     pub fn new() -> Self {
-        Self {
-            sudo_available: Self::check_sudo_available(),
+        Self
+    }
+
+    async fn run_command(&self, cmd: &str, args: &[&str], needs_admin: bool) -> Result<String> {
+        #[cfg(unix)]
+        if needs_admin && unsafe { libc::geteuid() != 0 } {
+            bail!(
+                "This operation requires administrator privileges. Rerun it explicitly, for example: sudo pkmgr --global install <package>"
+            );
         }
-    }
+        #[cfg(not(unix))]
+        let _ = needs_admin;
 
-    fn check_sudo_available() -> bool {
-        Command::new("sudo")
-            .args(["-n", "true"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map(|status| status.success())
-            .unwrap_or(false)
-    }
-
-    fn run_command(&self, cmd: &str, args: &[&str], needs_sudo: bool) -> Result<String> {
-        let mut command = if needs_sudo && self.sudo_available {
-            let mut c = Command::new("sudo");
-            c.arg(cmd);
-            c
-        } else {
-            Command::new(cmd)
-        };
+        let mut command = Command::new(cmd);
 
         command.args(args);
         command.env("DEBIAN_FRONTEND", "noninteractive");
 
-        let output = command.output()
+        let output = command
+            .output()
+            .await
             .context(format!("Failed to execute {} command", cmd))?;
 
         if !output.status.success() {
@@ -54,38 +43,33 @@ impl AptManager {
         let mut packages = Vec::new();
         let mut current_package = None;
 
-        for line in search_output.lines() {
-            let line = line.trim();
+        for raw_line in search_output.lines() {
+            let line = raw_line.trim();
 
             // Package line format: "package-name/suite,suite [version] [arch] [status]"
-            if let Some(slash_pos) = line.find('/') {
+            if let Some((package_part, rest)) = line.split_once('/')
+                && !package_part.is_empty()
+                && !package_part.chars().any(char::is_whitespace)
+            {
                 if let Some(pkg) = current_package.take() {
                     packages.push(pkg);
                 }
 
-                let package_part = &line[..slash_pos];
-                let rest = &line[slash_pos + 1..];
-
-                // Extract version if available
-                let version = if let Some(bracket_start) = rest.find('[') {
-                    if let Some(bracket_end) = rest.find(']') {
-                        rest[bracket_start + 1..bracket_end].to_string()
-                    } else {
-                        "unknown".to_string()
-                    }
-                } else {
-                    "unknown".to_string()
-                };
+                let version = rest
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or("unknown")
+                    .to_string();
 
                 current_package = Some(PackageInfo {
                     name: package_part.to_string(),
                     version,
                     description: None,
                     size: None,
-                    installed: rest.contains("installed"),
+                    installed: rest.contains("[installed"),
                     source: "apt".to_string(),
                 });
-            } else if line.starts_with("  ") && current_package.is_some() {
+            } else if raw_line.starts_with("  ") && current_package.is_some() {
                 // Description line (indented)
                 if let Some(ref mut pkg) = current_package {
                     pkg.description = Some(line.trim().to_string());
@@ -142,6 +126,12 @@ impl AptManager {
     }
 }
 
+impl Default for AptManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl PackageManager for AptManager {
     fn name(&self) -> &str {
@@ -153,11 +143,14 @@ impl PackageManager for AptManager {
     }
 
     async fn search(&self, query: &str) -> Result<SearchResult> {
-        let output = self.run_command("apt", &["search", query], false)?;
+        let output = self.run_command("apt", &["search", query], false).await?;
         let packages = self.parse_apt_search(&output);
         let total_count = packages.len();
 
-        Ok(SearchResult { packages, total_count })
+        Ok(SearchResult {
+            packages,
+            total_count,
+        })
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
@@ -166,11 +159,11 @@ impl PackageManager for AptManager {
             args.push(package);
         }
 
-        let output = self.run_command("apt", &args, true)?;
+        let _output = self.run_command("apt", &args, true).await?;
 
         Ok(InstallResult {
             success: true,
-            message: format!("Successfully installed {} packages", packages.len()),
+            message: "Successfully installed packages".to_string(),
             packages_installed: packages.to_vec(),
         })
     }
@@ -181,17 +174,17 @@ impl PackageManager for AptManager {
             args.push(package);
         }
 
-        let output = self.run_command("apt", &args, true)?;
+        let _output = self.run_command("apt", &args, true).await?;
 
         Ok(InstallResult {
             success: true,
-            message: format!("Successfully removed {} packages", packages.len()),
+            message: "Successfully removed packages".to_string(),
             packages_installed: packages.to_vec(),
         })
     }
 
     async fn update(&self) -> Result<()> {
-        self.run_command("apt", &["update"], true)?;
+        self.run_command("apt", &["update"], true).await?;
         Ok(())
     }
 
@@ -204,7 +197,7 @@ impl PackageManager for AptManager {
             }
         }
 
-        let output = self.run_command("apt", &args, true)?;
+        let _output = self.run_command("apt", &args, true).await?;
 
         Ok(InstallResult {
             success: true,
@@ -214,13 +207,15 @@ impl PackageManager for AptManager {
     }
 
     async fn list_installed(&self) -> Result<Vec<PackageInfo>> {
-        let output = self.run_command("apt", &["list", "--installed"], false)?;
+        let output = self
+            .run_command("apt", &["list", "--installed"], false)
+            .await?;
         let packages = self.parse_apt_search(&output);
         Ok(packages)
     }
 
     async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
-        match self.run_command("apt", &["show", package], false) {
+        match self.run_command("apt", &["show", package], false).await {
             Ok(output) => Ok(self.parse_apt_show(&output)),
             Err(_) => Ok(None), // Package not found
         }
@@ -230,10 +225,56 @@ impl PackageManager for AptManager {
         let mut result = HashMap::new();
 
         for package in packages {
-            let is_installed = self.run_command("dpkg", &["-l", package], false).is_ok();
+            let is_installed = self
+                .run_command("dpkg", &["-l", package], false)
+                .await
+                .is_ok();
             result.insert(package.clone(), is_installed);
         }
 
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_search_packages_descriptions_and_installed_state() {
+        let manager = AptManager::new();
+        let packages = manager.parse_apt_search(
+            "Listing... Done\nca-certificates/stable,now 20230311 all [installed]\n  Common CA certificates\ncurl/stable 8.5.0 amd64\n  Transfer data with URLs\n",
+        );
+
+        assert_eq!(packages.len(), 2);
+        assert_eq!(packages[0].name, "ca-certificates");
+        assert_eq!(packages[0].version, "20230311");
+        assert!(packages[0].installed);
+        assert_eq!(
+            packages[0].description.as_deref(),
+            Some("Common CA certificates")
+        );
+        assert_eq!(packages[1].name, "curl");
+        assert_eq!(
+            packages[1].description.as_deref(),
+            Some("Transfer data with URLs")
+        );
+    }
+
+    #[test]
+    fn parses_show_metadata_and_rejects_incomplete_records() {
+        let manager = AptManager::new();
+        let package = manager
+            .parse_apt_show(
+                "Package: curl\nVersion: 8.5.0\nInstalled-Size: 120\nDescription: command line tool\nStatus: install ok installed\n",
+            )
+            .expect("complete package metadata");
+        assert_eq!(package.name, "curl");
+        assert_eq!(package.version, "8.5.0");
+        assert_eq!(package.size, Some(120 * 1024));
+        assert!(package.installed);
+        assert_eq!(package.description.as_deref(), Some("command line tool"));
+        assert!(manager.parse_apt_show("Package: curl\n").is_none());
     }
 }

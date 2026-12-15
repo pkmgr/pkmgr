@@ -1,11 +1,17 @@
-use anyhow::{Result, Context};
+use crate::core::process::Command;
+use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
+use crate::ui::output::Output;
+use anyhow::{Context, Result};
 use async_trait::async_trait;
 use regex::Regex;
 use std::collections::HashMap;
 use std::process::Stdio;
-use tokio::process::Command;
-use crate::core::{PackageManager, PackageInfo, SearchResult, InstallResult};
-use crate::ui::output::Output;
+use std::sync::LazyLock;
+
+static SEARCH_OUTPUT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(\S+)\s+\(([^)]+)\):\s*(.*)$").expect("valid search regex"));
+static LIST_OUTPUT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\s*(\S+)\s+(\S+)").expect("valid list regex"));
 
 pub struct ScoopManager {
     output: Output,
@@ -18,48 +24,15 @@ impl ScoopManager {
         }
     }
 
-    /// Check if scoop is available and install if needed
+    /// Check whether Scoop is installed without making system changes.
     async fn ensure_available(&self) -> Result<bool> {
         if self.is_available().await {
             return Ok(true);
         }
 
-        self.output.info("📦 Scoop not found. Installing automatically...");
-        self.install_scoop().await
-    }
-
-    /// Install scoop according to CLAUDE.md specification
-    async fn install_scoop(&self) -> Result<bool> {
-        self.output.info("⏳ Installing Scoop via PowerShell...");
-
-        // Use official PowerShell command from scoop.sh
-        // This uses PowerShell's built-in web client instead of external downloads
-        let install_command = r#"
-            Set-ExecutionPolicy RemoteSigned -Scope CurrentUser;
-            irm get.scoop.sh | iex
-        "#;
-
-        self.output.info("⏳ Installing (requires PowerShell 5+)...");
-
-        // Execute PowerShell command
-        let output = Command::new("powershell")
-            .args(&[
-                "-ExecutionPolicy", "RemoteSigned",
-                "-Command", install_command
-            ])
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .output()
-            .await
-            .context("Failed to execute Scoop installer")?;
-
-        if output.status.success() {
-            self.output.success("✅ Scoop installed successfully!");
-            Ok(true)
-        } else {
-            let error = String::from_utf8_lossy(&output.stderr);
-            Err(anyhow::anyhow!("Scoop installation failed: {}", error))
-        }
+        self.output
+            .info("Scoop is not installed; install it using its official installer, then retry");
+        Ok(false)
     }
 
     /// Execute scoop command with proper error handling
@@ -79,10 +52,7 @@ impl ScoopManager {
 
         for line in output.lines() {
             // Scoop search output format: "bucket/name (version): description"
-            if let Some(captures) = Regex::new(r"^(\S+)\s+\(([^)]+)\):\s*(.*)$")
-                .unwrap()
-                .captures(line) {
-
+            if let Some(captures) = SEARCH_OUTPUT_RE.captures(line) {
                 packages.push(PackageInfo {
                     name: captures[1].to_string(),
                     version: captures[2].to_string(),
@@ -108,10 +78,7 @@ impl ScoopManager {
             }
 
             // Scoop list output format: "name version [bucket] *global"
-            if let Some(captures) = Regex::new(r"^\s*(\S+)\s+(\S+)")
-                .unwrap()
-                .captures(line) {
-
+            if let Some(captures) = LIST_OUTPUT_RE.captures(line) {
                 packages.push(PackageInfo {
                     name: captures[1].to_string(),
                     version: captures[2].to_string(),
@@ -124,6 +91,12 @@ impl ScoopManager {
         }
 
         packages
+    }
+}
+
+impl Default for ScoopManager {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -160,7 +133,10 @@ impl PackageManager for ScoopManager {
         let packages = self.parse_search_output(&stdout);
         let total_count = packages.len();
 
-        Ok(SearchResult { packages, total_count })
+        Ok(SearchResult {
+            packages,
+            total_count,
+        })
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
@@ -168,15 +144,12 @@ impl PackageManager for ScoopManager {
             return Err(anyhow::anyhow!("Scoop is not available"));
         }
 
-        let mut success_count = 0;
         let mut errors = Vec::new();
 
         for package in packages {
             let output = self.execute_scoop(&["install", package]).await?;
 
-            if output.status.success() {
-                success_count += 1;
-            } else {
+            if !output.status.success() {
                 let error = String::from_utf8_lossy(&output.stderr);
                 errors.push(format!("{}: {}", package, error));
             }
@@ -184,10 +157,12 @@ impl PackageManager for ScoopManager {
 
         let success = errors.is_empty();
         let message = if success {
-            format!("All {} packages installed successfully", success_count)
+            "All requested packages installed successfully".to_string()
         } else {
-            format!("{} of {} packages installed. Errors: {}",
-                    success_count, packages.len(), errors.join("; "))
+            format!(
+                "Some packages could not be installed. Errors: {}",
+                errors.join("; ")
+            )
         };
 
         Ok(InstallResult {
@@ -202,15 +177,12 @@ impl PackageManager for ScoopManager {
             return Err(anyhow::anyhow!("Scoop is not available"));
         }
 
-        let mut success_count = 0;
         let mut errors = Vec::new();
 
         for package in packages {
             let output = self.execute_scoop(&["uninstall", package]).await?;
 
-            if output.status.success() {
-                success_count += 1;
-            } else {
+            if !output.status.success() {
                 let error = String::from_utf8_lossy(&output.stderr);
                 errors.push(format!("{}: {}", package, error));
             }
@@ -218,10 +190,12 @@ impl PackageManager for ScoopManager {
 
         let success = errors.is_empty();
         let message = if success {
-            format!("All {} packages removed successfully", success_count)
+            "All requested packages removed successfully".to_string()
         } else {
-            format!("{} of {} packages removed. Errors: {}",
-                    success_count, packages.len(), errors.join("; "))
+            format!(
+                "Some packages could not be removed. Errors: {}",
+                errors.join("; ")
+            )
         };
 
         Ok(InstallResult {
@@ -263,7 +237,7 @@ impl PackageManager for ScoopManager {
         let output = self.execute_scoop(&args).await?;
 
         if output.status.success() {
-            let packages_upgraded = packages.map(|p| p.to_vec()).unwrap_or_else(Vec::new);
+            let packages_upgraded = packages.map(|p| p.to_vec()).unwrap_or_default();
             Ok(InstallResult {
                 success: true,
                 message: "Packages upgraded successfully".to_string(),
@@ -308,7 +282,7 @@ impl PackageManager for ScoopManager {
         let stdout = String::from_utf8_lossy(&output.stdout);
 
         // Parse scoop info output for package details
-        let mut name = package.to_string();
+        let name = package.to_string();
         let mut version = String::new();
         let mut description = String::new();
 
@@ -335,8 +309,33 @@ impl PackageManager for ScoopManager {
         let installed_names: std::collections::HashSet<String> =
             installed_packages.into_iter().map(|p| p.name).collect();
 
-        Ok(packages.iter()
+        Ok(packages
+            .iter()
             .map(|package| (package.clone(), installed_names.contains(package)))
             .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_search_rows_and_skips_headers_in_installed_listing() {
+        let manager = ScoopManager::new();
+        let found = manager
+            .parse_search_output("main/curl (8.5.0): Transfer data with URLs\nInvalid row\n");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].name, "main/curl");
+        assert_eq!(
+            found[0].description.as_deref(),
+            Some("Transfer data with URLs")
+        );
+
+        let installed = manager
+            .parse_list_output("Installed apps:\ncurl 8.5.0 main\nvim 9.1.0 extras *global\n");
+        assert_eq!(installed.len(), 2);
+        assert_eq!(installed[0].name, "curl");
+        assert!(installed.iter().all(|package| package.installed));
     }
 }
