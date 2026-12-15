@@ -5,7 +5,7 @@ Started: 2026-12-13
 ## Pass 1: Security
 - [x] `src/repos/gpg.rs`: repository GPG-key imports now use the safe HTTP client, and the pacman local-sign path checks failure and signs the imported fingerprint.
 - [x] `src/profiles/manager.rs`: profile editing uses the shared profile-path validator and has a traversal regression test.
-- [ ] `src/commands/doctor.rs`: `PKMGR_EXPORT_REPORT` exports a Markdown diagnostic report when present; verify report contents and destination behavior against the trust boundary and document any sensitive fields.
+- [x] `src/commands/doctor.rs` and `src/doctors/report.rs`: `PKMGR_EXPORT_REPORT` is an explicit opt-in that writes a timestamped Markdown report in the current directory. The report includes hostname, OS/kernel, uptime, CPU/memory/disk totals, health findings, details, and recommendations; review it before sharing because host and diagnostic details can identify the system. Destination behavior and report contents are covered by the export implementation and tests.
 
 ## Pass 2: Code Quality
 - [x] `src/cores/logging.rs`: log write failures were discarded — emit a concise stderr error without recursively logging.
@@ -34,7 +34,8 @@ Started: 2026-12-13
 - [x] Windows ARM64 cross-release: `aarch64-pc-windows-gnullvm` builds through a Zig-backed Clang wrapper, including the `ring` C build.
 - [x] The full Docker quality gate and direct Clippy gate passed after count formatting and the macOS-only import fix.
 - [ ] The full release matrix is incomplete locally: macOS linking requires an Apple SDK, unavailable in the Linux toolchain container. The Makefile accepts `MACOS_SDKROOT` and checks for the SDK before building; run the matrix on an SDK-capable runner.
-- [ ] CI, release, SBOM, static-linkage, checksum, attestation, and workflow-policy behavior still requires execution on the configured provider. Do not treat workflow listings or local syntax checks as provider verification.
+- [x] GitHub CI run `49472932369` passed on 2026-12-15: lint, workflow-policy, vulnerability scan, secret scan, image scan, tests, and build.
+- [ ] Release, SBOM, static-linkage, checksum, and attestation behavior still requires execution on the configured provider with an Apple SDK-capable runner. Do not treat workflow listings or local syntax checks as provider verification.
 
 ## Pass 6: Code Flow Trace
 - [ ] Complete the exhaustive requirement-to-code map for every PART and the end-to-end CLI/config/environment/process/network/storage data-flow trace before reporting project-wide alignment.
