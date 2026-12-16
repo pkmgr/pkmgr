@@ -100,7 +100,7 @@ jobs:
   build-macos:
     needs: metadata
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -116,9 +116,9 @@ jobs:
           test -d "$SDKROOT"
           mkdir -p "$COLIMA_HOME/default" "$DOCKER_CONFIG"
           cat > "$COLIMA_HOME/default/colima.yaml" <<EOF
-          cpu: 2
-          disk: 60
-          memory: 8
+          cpu: 4
+          disk: 100
+          memory: 10
           runtime: docker
           vmType: vz
           mountType: virtiofs
@@ -149,7 +149,7 @@ jobs:
           test -d "$SDKROOT"
           mkdir -p "$RUNNER_TEMP/pkmgr-target" "$RUNNER_TEMP/pkmgr-macos-artifacts"
           docker run --rm --name "$PROJECT_NAME-macos-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
-            --memory=8g --cpus=2 --cpu-shares=256 \
+            --memory=10g --cpus=4 \
             -v "$GITHUB_WORKSPACE:/app" \
             -v "$SDKROOT:/opt/MacOSX.sdk:ro" \
             -v "$RUNNER_TEMP/pkmgr-target:/app/target" \
