@@ -176,8 +176,8 @@ jobs:
           for artifact in darwin-amd64 darwin-arm64; do
             binary="$RUNNER_TEMP/pkmgr-macos-artifacts/$PROJECT_NAME-$artifact"
             case "$artifact" in
-              darwin-amd64) lipo -verify_arch x86_64 "$binary" ;;
-              darwin-arm64) lipo -verify_arch arm64 "$binary" ;;
+              darwin-amd64) lipo "$binary" -verify_arch x86_64 ;;
+              darwin-arm64) lipo "$binary" -verify_arch arm64 ;;
             esac
             linkage="$(otool -L "$binary")"
             printf '%s\n' "$linkage"
