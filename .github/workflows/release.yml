@@ -114,7 +114,7 @@ jobs:
           export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
           SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
           test -d "$SDKROOT"
-          mkdir -p "$COLIMA_HOME/default" "$DOCKER_CONFIG"
+          mkdir -p "$COLIMA_HOME/default" "$DOCKER_CONFIG" "$RUNNER_TEMP/pkmgr-macos-artifacts"
           cat > "$COLIMA_HOME/default/colima.yaml" <<EOF
           cpu: 4
           disk: 100
@@ -125,6 +125,8 @@ jobs:
           autoActivate: true
           mounts:
             - location: ${RUNNER_WORKSPACE}
+              writable: true
+            - location: ${RUNNER_TEMP}/pkmgr-macos-artifacts
               writable: true
             - location: ${SDKROOT}
               writable: false
@@ -147,13 +149,15 @@ jobs:
           export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
           SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
           test -d "$SDKROOT"
-          mkdir -p "$GITHUB_WORKSPACE/target/macos-artifacts"
+          mkdir -p "$RUNNER_TEMP/pkmgr-macos-artifacts"
           docker run --rm --name "$PROJECT_NAME-macos-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --memory=10g --cpus=4 \
             -v "$GITHUB_WORKSPACE:/app" \
             -v "$SDKROOT:/opt/MacOSX.sdk:ro" \
+            -v "$RUNNER_TEMP/pkmgr-macos-artifacts:/output" \
             -w /app \
             -e SDKROOT=/opt/MacOSX.sdk \
+            -e CARGO_TARGET_DIR=/tmp/pkmgr-target \
             -e PROJECT_NAME \
             -e VERSION \
             -e COMMIT_ID \
@@ -168,11 +172,11 @@ jobs:
                   x86_64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-amd64" ;;
                   aarch64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-arm64" ;;
                 esac
-                cp "target/$TARGET/release/$PROJECT_NAME" "target/macos-artifacts/$ARTIFACT"
+                cp "$CARGO_TARGET_DIR/$TARGET/release/$PROJECT_NAME" "/output/$ARTIFACT"
               done
             '
           for artifact in darwin-amd64 darwin-arm64; do
-            binary="$GITHUB_WORKSPACE/target/macos-artifacts/$PROJECT_NAME-$artifact"
+            binary="$RUNNER_TEMP/pkmgr-macos-artifacts/$PROJECT_NAME-$artifact"
             case "$artifact" in
               darwin-amd64) lipo "$binary" -verify_arch x86_64 ;;
               darwin-arm64) lipo "$binary" -verify_arch arm64 ;;
@@ -187,7 +191,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
           name: ${{ github.event.repository.name }}-darwin
-          path: ${{ github.workspace }}/target/macos-artifacts/${{ github.event.repository.name }}-darwin-*
+          path: ${{ runner.temp }}/pkmgr-macos-artifacts/${{ github.event.repository.name }}-darwin-*
           retention-days: 7
       - name: Remove isolated Docker VM
         if: always()
