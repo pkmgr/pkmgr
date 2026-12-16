@@ -82,7 +82,7 @@ jobs:
               grep -qiE 'not a dynamic executable|statically linked|not a valid dynamic program' <<< "$LINKAGE"
               ;;
             *-pc-windows-*)
-              LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
+              LLVM_OBJDUMP="$(rustc +stable --print sysroot)/lib/rustlib/$(rustc +stable -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
               test -x "$LLVM_OBJDUMP"
               "$LLVM_OBJDUMP" --private-headers "target/${{ matrix.target }}/release/$BIN" | tee binaries/linkage.txt
               dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"
@@ -108,8 +108,12 @@ jobs:
       - name: Install isolated Docker runtime
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install colima docker
+      - name: Configure isolated Colima profile
+        run: |
           export COLIMA_HOME="$RUNNER_TEMP/pkmgr-colima"
           export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
+          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+          test -d "$SDKROOT"
           mkdir -p "$COLIMA_HOME/default" "$DOCKER_CONFIG"
           cat > "$COLIMA_HOME/default/colima.yaml" <<EOF
           cpu: 2
@@ -122,10 +126,15 @@ jobs:
           mounts:
             - location: ${RUNNER_WORKSPACE}
               writable: true
-            - location: /Applications
+            - location: ${SDKROOT}
               writable: false
           EOF
-          colima start --profile default
+      - name: Start isolated Docker VM
+        timeout-minutes: 30
+        run: |
+          export COLIMA_HOME="$RUNNER_TEMP/pkmgr-colima"
+          export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
+          colima start --profile default --verbose
           docker info
       - name: Build and verify both macOS targets
         env:
