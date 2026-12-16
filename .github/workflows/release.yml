@@ -10,13 +10,36 @@ permissions:
 
 env:
   PROJECT_NAME: ${{ github.event.repository.name }}
+  PROJECT_IMAGE: casjaysdev/rust:latest
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  metadata:
+    runs-on: ubuntu-26.04
+    outputs:
+      build_epoch: ${{ steps.build-metadata.outputs.build_epoch }}
+      version: ${{ steps.build-metadata.outputs.version }}
+      commit_id: ${{ steps.build-metadata.outputs.commit_id }}
+    steps:
+      - name: Capture shared build metadata
+        id: build-metadata
+        run: |
+          BUILD_EPOCH="$(date -u +%s)"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${GITHUB_SHA:0:7}"
+          fi
+          COMMIT_ID="${GITHUB_SHA:0:7}"
+          echo "build_epoch=$BUILD_EPOCH" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "commit_id=$COMMIT_ID" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: metadata
     runs-on: ubuntu-26.04
     container:
       image: casjaysdev/rust:latest
@@ -33,10 +56,6 @@ jobs:
             artifact: windows-amd64.exe
           - target: aarch64-pc-windows-gnullvm
             artifact: windows-arm64.exe
-          - target: x86_64-apple-darwin
-            artifact: darwin-amd64
-          - target: aarch64-apple-darwin
-            artifact: darwin-arm64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -44,9 +63,9 @@ jobs:
       - name: Build release binary
         run: |
           unset RUSTUP_TOOLCHAIN
-          BUILD_EPOCH="$(date -u +%s)"
-          VERSION="${GITHUB_REF_NAME#v}"
-          COMMIT_ID="${GITHUB_SHA:0:7}"
+          BUILD_EPOCH="${{ needs.metadata.outputs.build_epoch }}"
+          VERSION="${{ needs.metadata.outputs.version }}"
+          COMMIT_ID="${{ needs.metadata.outputs.commit_id }}"
           export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
           export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
           case "${{ matrix.target }}" in
@@ -61,13 +80,6 @@ jobs:
               LINKAGE="$(ldd "target/${{ matrix.target }}/release/$BIN" 2>&1 || true)"
               printf '%s\n' "$LINKAGE"
               grep -qiE 'not a dynamic executable|statically linked|not a valid dynamic program' <<< "$LINKAGE"
-              ;;
-            *-apple-darwin)
-              LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
-              test -x "$LLVM_OBJDUMP"
-              LINKAGE="$("$LLVM_OBJDUMP" --macho --dylibs-used "target/${{ matrix.target }}/release/$BIN")"
-              printf '%s\n' "$LINKAGE"
-              if sed -n '2,$p' <<< "$LINKAGE" | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\.B\.dylib|libSystem\.B\.dylib([[:space:]]|$))'; then echo '::error::Unexpected non-Apple dynamic library dependency'; exit 1; fi
               ;;
             *-pc-windows-*)
               LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
@@ -85,9 +97,106 @@ jobs:
           path: binaries/${{ github.event.repository.name }}-${{ matrix.artifact }}
           retention-days: 7
 
+  build-macos:
+    needs: metadata
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install isolated Docker runtime
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install colima docker
+          export COLIMA_HOME="$RUNNER_TEMP/pkmgr-colima"
+          export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
+          mkdir -p "$COLIMA_HOME/default" "$DOCKER_CONFIG"
+          cat > "$COLIMA_HOME/default/colima.yaml" <<EOF
+          cpu: 2
+          disk: 60
+          memory: 8
+          runtime: docker
+          vmType: vz
+          mountType: virtiofs
+          autoActivate: true
+          mounts:
+            - location: ${RUNNER_WORKSPACE}
+              writable: true
+            - location: /Applications
+              writable: false
+          EOF
+          colima start --profile default
+          docker info
+      - name: Build and verify both macOS targets
+        env:
+          BUILD_EPOCH: ${{ needs.metadata.outputs.build_epoch }}
+          VERSION: ${{ needs.metadata.outputs.version }}
+          COMMIT_ID: ${{ needs.metadata.outputs.commit_id }}
+        run: |
+          set -euo pipefail
+          export COLIMA_HOME="$RUNNER_TEMP/pkmgr-colima"
+          export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
+          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+          test -d "$SDKROOT"
+          mkdir -p "$RUNNER_TEMP/pkmgr-target" "$RUNNER_TEMP/pkmgr-macos-artifacts"
+          docker run --rm --name "$PROJECT_NAME-macos-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --memory=8g --cpus=2 --cpu-shares=256 \
+            -v "$GITHUB_WORKSPACE:/app" \
+            -v "$SDKROOT:/opt/MacOSX.sdk:ro" \
+            -v "$RUNNER_TEMP/pkmgr-target:/app/target" \
+            -v "$RUNNER_TEMP/pkmgr-macos-artifacts:/output" \
+            -w /app \
+            -e SDKROOT=/opt/MacOSX.sdk \
+            -e PROJECT_NAME \
+            -e VERSION \
+            -e COMMIT_ID \
+            -e BUILD_EPOCH \
+            "$PROJECT_IMAGE" sh -ec '
+              set -eu
+              unset RUSTUP_TOOLCHAIN
+              for TARGET in x86_64-apple-darwin aarch64-apple-darwin; do
+                VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" \
+                  cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET"
+                case "$TARGET" in
+                  x86_64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-amd64" ;;
+                  aarch64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-arm64" ;;
+                esac
+                cp "target/$TARGET/release/$PROJECT_NAME" "/output/$ARTIFACT"
+              done
+            '
+          for artifact in darwin-amd64 darwin-arm64; do
+            binary="$RUNNER_TEMP/pkmgr-macos-artifacts/$PROJECT_NAME-$artifact"
+            case "$artifact" in
+              darwin-amd64) lipo -verify_arch x86_64 "$binary" ;;
+              darwin-arm64) lipo -verify_arch arm64 "$binary" ;;
+            esac
+            linkage="$(otool -L "$binary")"
+            printf '%s\n' "$linkage"
+            if printf '%s\n' "$linkage" | tail -n +2 | grep -Ev "^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\\.B\\.dylib|libSystem\\.B\\.dylib([[:space:]]|$))"; then
+              echo "::error::Unexpected non-Apple dynamic library dependency in $artifact"
+              exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: ${{ github.event.repository.name }}-darwin
+          path: ${{ runner.temp }}/pkmgr-macos-artifacts/${{ github.event.repository.name }}-darwin-*
+          retention-days: 7
+      - name: Remove isolated Docker VM
+        if: always()
+        run: |
+          export COLIMA_HOME="$RUNNER_TEMP/pkmgr-colima"
+          export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
+          if command -v colima >/dev/null 2>&1 && [ -d "$COLIMA_HOME" ]; then
+            colima delete --profile default --force
+          fi
+
   release:
-    needs: build
+    needs: [metadata, build, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-26.04
+    env:
+      BUILD_EPOCH: ${{ needs.metadata.outputs.build_epoch }}
     container:
       image: casjaysdev/rust:latest
       options: "--user 0:0"
@@ -126,21 +235,6 @@ jobs:
             echo "::error::Release requires a pushed v-prefixed tag; received $GITHUB_REF."
             exit 1
           fi
-      - name: Rebuild all release targets
-        run: |
-          unset RUSTUP_TOOLCHAIN
-          BUILD_EPOCH="$(date -u +%s)"
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> "$GITHUB_ENV"
-          VERSION="${GITHUB_REF_NAME#v}"
-          COMMIT_ID="${GITHUB_SHA:0:7}"
-          export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
-          export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
-          for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
-            case "$TARGET" in
-              *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
-              *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
-            esac
-          done
       - name: Create SBOM and aggregate checksums
         run: |
           unset RUSTUP_TOOLCHAIN

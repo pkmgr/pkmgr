@@ -73,4 +73,40 @@ fn renovate_tracks_dependencies_across_project_providers() {
             .as_str()
             .is_some_and(|template| template.contains("newDigest"))
     );
+
+    let workflow_manager = managers
+        .iter()
+        .find(|manager| {
+            manager["managerFilePatterns"]
+                .as_array()
+                .is_some_and(|patterns| {
+                    patterns
+                        .iter()
+                        .any(|pattern| pattern == "/(^|/)\\.github/workflows/release\\.yml$/")
+                })
+        })
+        .expect("GitHub release workflow Docker manager");
+    assert_eq!(workflow_manager["datasourceTemplate"], "docker");
+    let workflow_matchers = workflow_manager["matchStrings"]
+        .as_array()
+        .expect("workflow Docker image matchers");
+    assert_eq!(workflow_matchers.len(), 2);
+    assert!(
+        workflow_matchers
+            .iter()
+            .any(|pattern| pattern.as_str().is_some_and(|pattern| {
+                pattern.contains("PROJECT_IMAGE")
+                    && pattern.contains("currentValue")
+                    && pattern.contains("currentDigest")
+            }))
+    );
+    assert!(
+        workflow_matchers
+            .iter()
+            .any(|pattern| pattern.as_str().is_some_and(|pattern| {
+                pattern.contains("image:")
+                    && pattern.contains("currentValue")
+                    && pattern.contains("currentDigest")
+            }))
+    );
 }

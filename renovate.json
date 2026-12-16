@@ -22,6 +22,17 @@
       ],
       "datasourceTemplate": "docker",
       "autoReplaceStringTemplate": "{{{prefix}}}{{{depName}}}:{{{newValue}}}{{#if newDigest}}@{{{newDigest}}}{{/if}}{{{suffix}}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the Rust toolchain image used by GitHub workflows",
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/release\\.yml$/"],
+      "matchStrings": [
+        "(?<prefix>PROJECT_IMAGE:\\s*)(?<depName>[a-z0-9./_-]+):(?<currentValue>[a-z0-9._-]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?",
+        "(?<prefix>image:\\s*)(?<depName>[a-z0-9./_-]+):(?<currentValue>[a-z0-9._-]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
+      ],
+      "datasourceTemplate": "docker",
+      "autoReplaceStringTemplate": "{{{prefix}}}{{{depName}}}:{{{newValue}}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
     }
   ],
   "packageRules": [
