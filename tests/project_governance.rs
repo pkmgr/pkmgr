@@ -23,6 +23,26 @@ fn macos_release_docker_run_uses_project_container_convention() {
 }
 
 #[test]
+fn runtime_images_upgrade_vulnerable_busybox_packages() {
+    for file in ["Dockerfile", "Dockerfile.dev"] {
+        let dockerfile = match file {
+            "Dockerfile" => include_str!("../docker/Dockerfile"),
+            "Dockerfile.dev" => include_str!("../docker/Dockerfile.dev"),
+            _ => unreachable!(),
+        };
+        let runtime = dockerfile
+            .split_once("FROM alpine:latest")
+            .map(|(_, runtime)| runtime)
+            .unwrap_or_else(|| panic!("{file} must have an Alpine runtime stage"));
+
+        assert!(
+            runtime.contains("apk upgrade --no-cache busybox busybox-binsh ssl_client"),
+            "{file} must upgrade the patched BusyBox packages in its runtime stage"
+        );
+    }
+}
+
+#[test]
 fn renovate_tracks_dependencies_across_project_providers() {
     let config: Value =
         serde_json::from_str(include_str!("../renovate.json")).expect("valid Renovate JSON");

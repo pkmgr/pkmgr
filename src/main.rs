@@ -18,7 +18,7 @@ use pkmgr::core::detector::SymlinkDetector;
 use pkmgr::ui::output::Output;
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> std::process::ExitCode {
     // Initialize logging and error handling
     std::panic::set_hook(Box::new(|panic_info| {
         log::error!("Fatal panic occurred");
@@ -31,11 +31,72 @@ async fn main() -> Result<()> {
     }));
 
     let operation = tokio::spawn(run());
-    let result = select_operation(operation, wait_for_shutdown_signal()).await;
-    if result.is_err() {
-        log::error!("Application operation failed");
+    match select_operation(operation, wait_for_shutdown_signal()).await {
+        Ok(()) => std::process::ExitCode::from(0),
+        Err(error) => {
+            log::error!("Application operation failed");
+            let message = pkmgr::core::logging::sanitize(&error.to_string());
+            eprintln!("error: {message}");
+            std::process::ExitCode::from(application_exit_code(&error))
+        }
     }
-    result
+}
+
+fn application_exit_code(error: &anyhow::Error) -> u8 {
+    if error.downcast_ref::<toml::de::Error>().is_some() {
+        return 78;
+    }
+    if error.downcast_ref::<serde_json::Error>().is_some() {
+        return 65;
+    }
+    if error.downcast_ref::<which::Error>().is_some() {
+        return 69;
+    }
+    if let Some(error) = error.downcast_ref::<reqwest::Error>() {
+        return request_exit_code(error);
+    }
+
+    if let Some(error) = error.downcast_ref::<std::io::Error>() {
+        return match error.kind() {
+            std::io::ErrorKind::NotFound => 66,
+            std::io::ErrorKind::PermissionDenied => 77,
+            std::io::ErrorKind::InvalidInput | std::io::ErrorKind::InvalidData => 65,
+            std::io::ErrorKind::Interrupted
+            | std::io::ErrorKind::WouldBlock
+            | std::io::ErrorKind::TimedOut
+            | std::io::ErrorKind::ConnectionRefused
+            | std::io::ErrorKind::ConnectionReset
+            | std::io::ErrorKind::NotConnected => 75,
+            _ => 74,
+        };
+    }
+
+    1
+}
+
+fn request_exit_code(error: &reqwest::Error) -> u8 {
+    if error.is_timeout() || error.is_connect() || error.is_body() {
+        return 75;
+    }
+
+    if let Some(status) = error.status() {
+        return match status {
+            reqwest::StatusCode::NOT_FOUND => 66,
+            reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN => 77,
+            reqwest::StatusCode::REQUEST_TIMEOUT | reqwest::StatusCode::TOO_MANY_REQUESTS => 75,
+            status if status.is_server_error() => 75,
+            _ => 65,
+        };
+    }
+
+    if error.is_builder() || error.is_redirect() || error.is_decode() {
+        return 65;
+    }
+    if error.is_request() {
+        return 75;
+    }
+
+    1
 }
 
 async fn select_operation<S>(
@@ -261,7 +322,160 @@ mod tests {
         atomic::{AtomicBool, Ordering},
     };
 
-    use super::select_operation;
+    use super::{application_exit_code, select_operation};
+
+    #[test]
+    fn runtime_errors_map_to_the_documented_exit_codes() {
+        let cases = [
+            (
+                anyhow::Error::new(std::io::Error::from(std::io::ErrorKind::NotFound)),
+                66,
+            ),
+            (
+                anyhow::Error::new(std::io::Error::from(std::io::ErrorKind::PermissionDenied)),
+                77,
+            ),
+            (
+                anyhow::Error::new(std::io::Error::from(std::io::ErrorKind::InvalidData)),
+                65,
+            ),
+            (
+                anyhow::Error::new(std::io::Error::from(std::io::ErrorKind::Other)),
+                74,
+            ),
+            (anyhow::Error::new(which::Error::CannotFindBinaryPath), 69),
+        ];
+
+        for (error, expected) in cases {
+            assert_eq!(application_exit_code(&error), expected);
+        }
+    }
+
+    #[test]
+    fn invalid_configuration_maps_to_exit_code_78() {
+        let error = toml::from_str::<toml::Value>("key = [").expect_err("invalid TOML");
+
+        assert_eq!(application_exit_code(&anyhow::Error::new(error)), 78);
+    }
+
+    #[test]
+    fn malformed_http_request_maps_to_exit_code_65() {
+        let error = reqwest::Client::new()
+            .get("not a valid URL")
+            .build()
+            .expect_err("malformed URL must fail request construction");
+
+        assert_eq!(application_exit_code(&anyhow::Error::new(error)), 65);
+    }
+
+    #[tokio::test]
+    async fn temporary_http_failure_maps_to_exit_code_75() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind local HTTP test server");
+        let address = listener.local_addr().expect("read local HTTP address");
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_millis(50))
+            .build()
+            .expect("build HTTP test client");
+        let error = client
+            .get(format!("http://{address}"))
+            .send()
+            .await
+            .expect_err("silent local server must time out");
+
+        assert_eq!(application_exit_code(&anyhow::Error::new(error)), 75);
+    }
+
+    #[tokio::test]
+    async fn not_found_http_response_maps_to_exit_code_66() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind local HTTP test server");
+        let address = listener.local_addr().expect("read local HTTP address");
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.expect("accept HTTP request");
+            let mut request = [0_u8; 1024];
+            let _ = tokio::io::AsyncReadExt::read(&mut stream, &mut request).await;
+            tokio::io::AsyncWriteExt::write_all(
+                &mut stream,
+                b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            )
+            .await
+            .expect("send 404 response");
+        });
+        let response = reqwest::Client::new()
+            .get(format!("http://{address}"))
+            .send()
+            .await
+            .expect("receive 404 response");
+        let error = response
+            .error_for_status()
+            .expect_err("HTTP 404 must be returned as an error");
+        server.await.expect("finish HTTP test server");
+
+        assert_eq!(application_exit_code(&anyhow::Error::new(error)), 66);
+    }
+
+    #[tokio::test]
+    async fn http_authentication_failure_maps_to_exit_code_77() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind local HTTP test server");
+        let address = listener.local_addr().expect("read local HTTP address");
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.expect("accept HTTP request");
+            let mut request = [0_u8; 1024];
+            let _ = tokio::io::AsyncReadExt::read(&mut stream, &mut request).await;
+            tokio::io::AsyncWriteExt::write_all(
+                &mut stream,
+                b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            )
+            .await
+            .expect("send 401 response");
+        });
+        let response = reqwest::Client::new()
+            .get(format!("http://{address}"))
+            .send()
+            .await
+            .expect("receive 401 response");
+        let error = response
+            .error_for_status()
+            .expect_err("HTTP 401 must be returned as an error");
+        server.await.expect("finish HTTP test server");
+
+        assert_eq!(application_exit_code(&anyhow::Error::new(error)), 77);
+    }
+
+    #[tokio::test]
+    async fn server_error_http_response_maps_to_exit_code_75() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind local HTTP test server");
+        let address = listener.local_addr().expect("read local HTTP address");
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.expect("accept HTTP request");
+            let mut request = [0_u8; 1024];
+            let _ = tokio::io::AsyncReadExt::read(&mut stream, &mut request).await;
+            tokio::io::AsyncWriteExt::write_all(
+                &mut stream,
+                b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            )
+            .await
+            .expect("send 503 response");
+        });
+        let response = reqwest::Client::new()
+            .get(format!("http://{address}"))
+            .send()
+            .await
+            .expect("receive 503 response");
+        let error = response
+            .error_for_status()
+            .expect_err("HTTP 503 must be returned as an error");
+        server.await.expect("finish HTTP test server");
+
+        assert_eq!(application_exit_code(&anyhow::Error::new(error)), 75);
+    }
 
     struct DropFlag(Arc<AtomicBool>);
 

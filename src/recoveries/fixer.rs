@@ -1,5 +1,6 @@
 use super::{ErrorAnalysis, FixStrategy, FixSuggestion, RiskLevel};
 use crate::core::platform::Platform;
+use crate::core::process::Command as AsyncCommand;
 use crate::managers::PackageManagerFactory;
 use crate::ui::output::Output;
 use crate::ui::prompt::Prompt;
@@ -259,14 +260,13 @@ impl ErrorFixer {
 
     /// Install build tools
     async fn install_build_tools(&self) -> Result<bool> {
-        self.output.progress("Installing build tools...");
         let platform = Platform::detect()?;
         let manager = platform
             .primary_package_manager()
             .map(|manager| manager.to_string())
             .unwrap_or_default();
         let (program, args) = build_tools_command(&manager)?;
-        run_native_command(program, args, "Installing build tools")
+        run_native_command(&self.output, program, args, "Installing build tools").await
     }
 
     /// Find and install missing library
@@ -323,7 +323,13 @@ impl ErrorFixer {
             .map(|manager| manager.to_string())
             .unwrap_or_default();
         let (program, args) = cleanup_command(&manager)?;
-        run_native_command(program, args, "Cleaning the native package cache")
+        run_native_command(
+            &self.output,
+            program,
+            args,
+            "Cleaning the native package cache",
+        )
+        .await
     }
 
     /// Rebuild a package
@@ -360,10 +366,12 @@ impl ErrorFixer {
             bail!("Automatic keyring recovery is supported only for pacman systems")
         }
         run_native_command(
+            &self.output,
             "pacman",
-            &["-S", "--needed", "archlinux-keyring"],
+            &["-S", "--needed", "--noconfirm", "archlinux-keyring"],
             "Updating the Arch Linux keyring",
         )
+        .await
     }
 
     /// Reconfigure a service
@@ -379,11 +387,14 @@ impl ErrorFixer {
         if manager != "apt" {
             bail!("Service reconfiguration is supported only for APT-based systems")
         }
-        run_native_command(
-            "dpkg-reconfigure",
-            &[service],
-            "Reconfiguring the requested package",
-        )
+        let status = Command::new("dpkg-reconfigure")
+            .arg(service)
+            .status()
+            .context("Failed to reconfigure the requested package")?;
+        if !status.success() {
+            bail!("Reconfiguring the requested package failed");
+        }
+        Ok(true)
     }
 
     /// Fix environment variables
@@ -468,10 +479,10 @@ fn is_shell_operator(arg: &str) -> bool {
 
 fn build_tools_command(manager: &str) -> Result<(&'static str, &'static [&'static str])> {
     match manager {
-        "apt" => Ok(("apt-get", &["install", "build-essential"])),
-        "dnf" => Ok(("dnf", &["group", "install", "Development Tools"])),
-        "yum" => Ok(("yum", &["groupinstall", "Development Tools"])),
-        "pacman" => Ok(("pacman", &["-S", "--needed", "base-devel"])),
+        "apt" => Ok(("apt-get", &["install", "-y", "build-essential"])),
+        "dnf" => Ok(("dnf", &["-y", "group", "install", "Development Tools"])),
+        "yum" => Ok(("yum", &["-y", "groupinstall", "Development Tools"])),
+        "pacman" => Ok(("pacman", &["-S", "--needed", "--noconfirm", "base-devel"])),
         _ => bail!("Build-tool installation is not supported for package manager '{manager}'"),
     }
 }
@@ -481,7 +492,7 @@ fn cleanup_command(manager: &str) -> Result<(&'static str, &'static [&'static st
         "apt" => Ok(("apt-get", &["clean"])),
         "dnf" => Ok(("dnf", &["clean", "packages"])),
         "yum" => Ok(("yum", &["clean", "packages"])),
-        "pacman" => Ok(("pacman", &["-Sc"])),
+        "pacman" => Ok(("pacman", &["-Sc", "--noconfirm"])),
         _ => bail!("Native package-cache cleanup is not supported for '{manager}'"),
     }
 }
@@ -503,15 +514,36 @@ fn finish_clean_retry(executed_steps: usize, retry_original: bool) -> Result<boo
     Ok(executed_steps > 0)
 }
 
-fn run_native_command(program: &str, args: &[&str], action: &str) -> Result<bool> {
-    let status = Command::new(program)
-        .args(args)
-        .status()
-        .with_context(|| format!("{action}; run the native command explicitly if required"))?;
-    if !status.success() {
-        bail!("{action} failed in the native package manager");
-    }
-    Ok(true)
+async fn run_native_command(
+    output: &Output,
+    program: &str,
+    args: &[&str],
+    action: &str,
+) -> Result<bool> {
+    output
+        .with_spinner(action, async {
+            let result = AsyncCommand::new(program)
+                .args(args)
+                .output()
+                .await
+                .with_context(|| {
+                    format!("{action}; run the native command explicitly if required")
+                })?;
+            if !result.status.success() {
+                let details = if result.stderr.is_empty() {
+                    String::from_utf8_lossy(&result.stdout)
+                } else {
+                    String::from_utf8_lossy(&result.stderr)
+                };
+                let details = details.trim();
+                if details.is_empty() {
+                    bail!("{action} failed in the native package manager");
+                }
+                bail!("{action} failed in the native package manager: {}", details);
+            }
+            Ok::<bool, anyhow::Error>(true)
+        })
+        .await
 }
 
 #[cfg(test)]
@@ -559,15 +591,22 @@ mod tests {
     fn build_tool_commands_are_native_and_manager_specific() {
         assert_eq!(
             build_tools_command("apt").unwrap(),
-            ("apt-get", &["install", "build-essential"][..])
+            ("apt-get", &["install", "-y", "build-essential"][..])
         );
         assert_eq!(
             build_tools_command("dnf").unwrap(),
-            ("dnf", &["group", "install", "Development Tools"][..])
+            ("dnf", &["-y", "group", "install", "Development Tools"][..])
+        );
+        assert_eq!(
+            build_tools_command("yum").unwrap(),
+            ("yum", &["-y", "groupinstall", "Development Tools"][..])
         );
         assert_eq!(
             build_tools_command("pacman").unwrap(),
-            ("pacman", &["-S", "--needed", "base-devel"][..])
+            (
+                "pacman",
+                &["-S", "--needed", "--noconfirm", "base-devel"][..]
+            )
         );
         assert!(build_tools_command("unknown").is_err());
     }
@@ -578,6 +617,10 @@ mod tests {
         assert_eq!(
             cleanup_command("dnf").unwrap(),
             ("dnf", &["clean", "packages"][..])
+        );
+        assert_eq!(
+            cleanup_command("pacman").unwrap(),
+            ("pacman", &["-Sc", "--noconfirm"][..])
         );
         assert!(cleanup_command("winget").is_err());
     }

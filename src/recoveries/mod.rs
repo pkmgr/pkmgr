@@ -241,8 +241,17 @@ impl ErrorPattern {
         match &self.fix_strategy {
             FixStrategy::ForceOverwrite { .. } => RiskLevel::High,
             FixStrategy::CleanRetry { .. } => RiskLevel::Medium,
+            FixStrategy::UpdateComponent { .. } => RiskLevel::Medium,
             FixStrategy::Rebuild { .. } => RiskLevel::Low,
             FixStrategy::Command(_) => RiskLevel::Low,
+            FixStrategy::BuiltIn(name)
+                if matches!(
+                    name.as_str(),
+                    "install_build_tools" | "find_and_install_library" | "cleanup_disk_space"
+                ) =>
+            {
+                RiskLevel::Medium
+            }
             _ => RiskLevel::Safe,
         }
     }
@@ -406,17 +415,54 @@ mod tests {
                 RiskLevel::Medium,
             ),
             (
+                FixStrategy::UpdateComponent {
+                    component: "archlinux-keyring".to_string(),
+                },
+                RiskLevel::Medium,
+            ),
+            (
                 FixStrategy::Rebuild {
                     package: "demo".to_string(),
                 },
                 RiskLevel::Low,
             ),
             (FixStrategy::BuiltIn("repair".to_string()), RiskLevel::Safe),
+            (
+                FixStrategy::BuiltIn("install_build_tools".to_string()),
+                RiskLevel::Medium,
+            ),
+            (
+                FixStrategy::BuiltIn("find_and_install_library".to_string()),
+                RiskLevel::Medium,
+            ),
+            (
+                FixStrategy::BuiltIn("cleanup_disk_space".to_string()),
+                RiskLevel::Medium,
+            ),
         ] {
             assert_eq!(
                 pattern(ErrorCategory::Package, strategy).generate_suggestions(&HashMap::new())[0]
                     .risk_level,
                 risk
+            );
+        }
+    }
+
+    #[test]
+    fn system_package_recovery_actions_require_confirmation() {
+        for name in [
+            "install_build_tools",
+            "find_and_install_library",
+            "cleanup_disk_space",
+        ] {
+            let item = pattern(
+                ErrorCategory::Package,
+                FixStrategy::BuiltIn(name.to_string()),
+            );
+            assert_eq!(
+                item.generate_suggestions(&HashMap::new())[0].risk_level,
+                RiskLevel::Medium,
+                "{name} must require confirmation and stay out of automatic recovery"
             );
         }
     }

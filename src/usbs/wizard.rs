@@ -296,10 +296,13 @@ impl UsbWizard {
 
     /// Execute the selected operation
     async fn execute_operation(&self, operation: UsbOperation, device: &UsbDevice) -> Result<()> {
+        let mut operation_device = device.clone();
         // First unmount the device if needed
-        if device.is_mounted {
-            self.output.progress("Unmounting device...");
-            self.detector.unmount_device(device)?;
+        if operation_device.is_mounted {
+            self.output.with_spinner_sync("Unmounting device", || {
+                self.detector.unmount_device(&operation_device)
+            })?;
+            operation_device.is_mounted = false;
         }
 
         let writer = UsbWriter::new(self.output.clone());
@@ -319,10 +322,12 @@ impl UsbWizard {
                     return Ok(());
                 }
 
-                writer.write_iso(&iso_path, device, true).await?;
+                writer.write_iso(&iso_path, &operation_device, true).await?;
 
-                self.output.info("Safely ejecting device...");
-                self.detector.eject_device(device)?;
+                self.output
+                    .with_spinner_sync("Safely ejecting device", || {
+                        self.detector.eject_device(&operation_device)
+                    })?;
             }
 
             UsbOperation::Erase {
@@ -331,7 +336,7 @@ impl UsbWizard {
                 // Determine filesystem
                 let filesystem = erase_filesystem(device.size_gb());
 
-                writer.erase_device(device, filesystem).await?;
+                writer.erase_device(&operation_device, filesystem).await?;
             }
         }
 

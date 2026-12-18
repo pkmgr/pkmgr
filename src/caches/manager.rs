@@ -319,14 +319,13 @@ impl CacheManager {
 
     /// Refresh cache metadata
     pub fn refresh(&mut self) -> Result<()> {
-        self.output.progress("🔄 Refreshing cache metadata...");
-
-        // Clear and rebuild index
-        self.index.clear();
-        self.scan_cache_directories()?;
-        self.save_index()?;
-
-        let stats = self.get_stats()?;
+        let output = self.output.clone();
+        let stats = output.with_spinner_sync("Refreshing cache metadata", || {
+            self.index.clear();
+            self.scan_cache_directories()?;
+            self.save_index()?;
+            self.get_stats()
+        })?;
         self.output.success(&format!(
             "✅ Cache refreshed: {} entries, {}",
             self.output.format_count(stats.total_entries as u64),

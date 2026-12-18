@@ -22,7 +22,8 @@ ARG PROJECT_ORG
 ARG PROJECT_NAME
 ARG VERSION=devel
 
-RUN apk add --no-cache ca-certificates tini
+RUN apk add --no-cache ca-certificates tini && \
+    apk upgrade --no-cache busybox busybox-binsh ssl_client
 
 COPY --from=builder /out/${PROJECT_NAME} /usr/local/bin/${PROJECT_NAME}
 COPY docker/rootfs/ /

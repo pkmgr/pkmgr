@@ -1,6 +1,7 @@
 use super::UsbDevice;
 use crate::core::process::Command;
 use crate::ui::output::Output;
+use crate::ui::progress::ProgressManager;
 use anyhow::{Context, Result, bail};
 use std::fs::{File, OpenOptions};
 use std::io::{BufReader, BufWriter, Read, Write};
@@ -63,52 +64,63 @@ impl UsbWriter {
         let (progress_tx, mut progress_rx) = mpsc::channel::<ProgressUpdate>(32);
 
         let progress_handle = {
+            let progress_manager = self.output.progress_manager();
             let output = self.output.clone();
+            let show_progress_bar = self.output.progress_bar_enabled();
+            let iso_name = iso_path.display().to_string();
+            let device_name = device.path.display().to_string();
+            let progress = show_progress_bar
+                .then(|| progress_manager.create_usb_bar(iso_size, &iso_name, &device_name));
+            let progress_name = format!("{iso_name} -> {device_name}");
             let total_bytes = iso_size;
 
             tokio::spawn(async move {
-                let mut last_update = Instant::now();
-                let mut last_bytes = 0u64;
+                let started = Instant::now();
+                let mut last_progress = started;
 
                 while let Some(update) = progress_rx.recv().await {
                     match update {
-                        ProgressUpdate::Progress { bytes, force } => {
-                            let now = Instant::now();
-                            if force
-                                || now.duration_since(last_update) >= Duration::from_millis(100)
-                            {
-                                let speed = if last_update.elapsed().as_secs() > 0 {
-                                    (bytes - last_bytes) as f64
-                                        / last_update.elapsed().as_secs_f64()
-                                } else {
-                                    0.0
-                                };
-
-                                let percent = (bytes as f64 / total_bytes as f64 * 100.0) as u32;
-                                let eta = if speed > 0.0 {
-                                    Some(((total_bytes - bytes) as f64 / speed) as u64)
-                                } else {
-                                    None
-                                };
-
-                                output.progress(&format!(
-                                    "Writing: {}% ({}/{}) | {} | {}",
-                                    percent,
-                                    output.format_size(bytes),
-                                    output.format_size(total_bytes),
-                                    output.format_rate(speed),
-                                    eta.map_or_else(
-                                        || "calculating...".to_string(),
-                                        |seconds| output
-                                            .format_duration(Duration::from_secs(seconds)),
-                                    )
+                        ProgressUpdate::Progress { bytes } => {
+                            if let Some(progress) = &progress {
+                                progress_manager.update_download_bar(
+                                    progress,
+                                    &progress_name,
+                                    bytes,
+                                    total_bytes,
+                                    bytes,
+                                    started,
+                                );
+                            } else if last_progress.elapsed() >= Duration::from_secs(1) {
+                                output.progress(&ProgressManager::download_message(
+                                    &progress_name,
+                                    bytes,
+                                    total_bytes,
+                                    bytes,
+                                    started,
                                 ));
-
-                                last_update = now;
-                                last_bytes = bytes;
+                                last_progress = Instant::now();
                             }
                         }
-                        ProgressUpdate::Complete => break,
+                        ProgressUpdate::Complete => {
+                            if let Some(progress) = &progress {
+                                progress.finish_and_clear();
+                            } else {
+                                output.success(&ProgressManager::download_message(
+                                    &progress_name,
+                                    total_bytes,
+                                    total_bytes,
+                                    total_bytes,
+                                    started,
+                                ));
+                            }
+                            break;
+                        }
+                        ProgressUpdate::Failed => {
+                            if let Some(progress) = &progress {
+                                progress_manager.finish_with_error(progress, "USB write failed");
+                            }
+                            break;
+                        }
                     }
                 }
             })
@@ -131,27 +143,43 @@ impl UsbWriter {
                 progress_tx_clone,
             )
         })
-        .await?;
+        .await
+        .map_err(anyhow::Error::from)
+        .and_then(|result| result);
 
-        // Signal completion
-        let _ = progress_tx.send(ProgressUpdate::Complete).await;
+        let progress_update = if write_result.is_ok() {
+            ProgressUpdate::Complete
+        } else {
+            ProgressUpdate::Failed
+        };
+        let _ = progress_tx.send(progress_update).await;
         progress_handle.await?;
 
         write_result?;
 
         // Sync to ensure all data is written
-        self.output.progress("Syncing data to device...");
         #[cfg(unix)]
         {
-            Command::new("sync")
-                .status()
-                .await
-                .context("Failed to sync data")?;
+            self.output
+                .with_spinner("Syncing data to device", async {
+                    let status = Command::new("sync")
+                        .status()
+                        .await
+                        .context("Failed to sync data")?;
+                    if !status.success() {
+                        bail!("Syncing data to the USB device failed");
+                    }
+                    Ok::<(), anyhow::Error>(())
+                })
+                .await?;
         }
 
         if verify {
-            self.output.progress("Verifying written data...");
-            self.verify_write(&iso_path_for_verify, &device.path, iso_size)
+            self.output
+                .with_spinner(
+                    "Verifying written data",
+                    self.verify_write(&iso_path_for_verify, &device.path, iso_size),
+                )
                 .await?;
             self.output.success("Verification complete");
         }
@@ -205,19 +233,16 @@ impl UsbWriter {
         ));
 
         // Zero out the first and last MB to clear partition tables
-        self.output.progress("Wiping partition tables...");
-
         let device_path = device.path.clone();
         let size = device.size_bytes;
 
-        tokio::task::spawn_blocking(move || wipe_device_headers(&device_path, size)).await??;
+        self.output
+            .with_spinner("Wiping partition tables", async move {
+                tokio::task::spawn_blocking(move || wipe_device_headers(&device_path, size)).await?
+            })
+            .await?;
 
         // Create new filesystem
-        self.output.progress(&format!(
-            "Creating {} filesystem...",
-            filesystem.to_uppercase()
-        ));
-
         #[cfg(unix)]
         {
             let mkfs_cmd = match filesystem {
@@ -228,16 +253,27 @@ impl UsbWriter {
                 _ => bail!("Unsupported filesystem: {}", filesystem),
             };
 
-            let status = Command::new(mkfs_cmd)
-                .arg("-F") // Force
-                .arg(&device.path)
-                .status()
-                .await
-                .context("Failed to create filesystem")?;
-
-            if !status.success() {
-                bail!("Failed to create {} filesystem", filesystem);
-            }
+            self.output
+                .with_spinner(
+                    &format!("Creating {} filesystem", filesystem.to_uppercase()),
+                    async {
+                        let output = Command::new(mkfs_cmd)
+                            .arg("-F")
+                            .arg(&device.path)
+                            .output()
+                            .await
+                            .context("Failed to create filesystem")?;
+                        if !output.status.success() {
+                            bail!(
+                                "Failed to create {} filesystem: {}",
+                                filesystem,
+                                String::from_utf8_lossy(&output.stderr).trim()
+                            );
+                        }
+                        Ok::<(), anyhow::Error>(())
+                    },
+                )
+                .await?;
         }
 
         self.output.success(&format!(
@@ -251,8 +287,9 @@ impl UsbWriter {
 }
 
 enum ProgressUpdate {
-    Progress { bytes: u64, force: bool },
+    Progress { bytes: u64 },
     Complete,
+    Failed,
 }
 
 fn write_iso_blocking(
@@ -302,7 +339,6 @@ fn write_iso_blocking(
         if last_progress_update.elapsed() >= Duration::from_millis(100) {
             let _ = progress_tx.blocking_send(ProgressUpdate::Progress {
                 bytes: total_written,
-                force: false,
             });
             last_progress_update = Instant::now();
         }
@@ -316,7 +352,6 @@ fn write_iso_blocking(
     // Send final progress
     let _ = progress_tx.blocking_send(ProgressUpdate::Progress {
         bytes: total_written,
-        force: true,
     });
 
     Ok(())
@@ -444,10 +479,7 @@ mod tests {
         );
         assert!(matches!(
             receiver.try_recv(),
-            Ok(ProgressUpdate::Progress {
-                bytes: 20,
-                force: true
-            })
+            Ok(ProgressUpdate::Progress { bytes: 20 })
         ));
 
         let (sender, _receiver) = mpsc::channel(1);

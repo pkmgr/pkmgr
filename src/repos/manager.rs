@@ -223,7 +223,6 @@ impl RepositoryManager {
             if let Some(ref key_info) = repo.gpg_key
                 && let Some(ref key_url) = key_info.key_url
             {
-                self.output.progress("Importing GPG key");
                 self.gpg.import_key_from_url(key_url).await?;
                 self.output.success("GPG key imported successfully");
             }
@@ -385,38 +384,41 @@ impl RepositoryManager {
 
     /// Update repository cache
     pub async fn update_cache(&self) -> Result<()> {
-        self.output.progress("Updating repository cache");
-
         let pm_name = self
             .platform
             .primary_package_manager()
             .map(|pm| pm.to_string())
             .unwrap_or_default();
-        let status = match pm_name.as_str() {
-            "apt" => Command::new("apt-get").arg("update").output().await,
-            "dnf" => Command::new("dnf").arg("makecache").output().await,
-            "yum" => Command::new("yum").arg("makecache").output().await,
-            "pacman" => Command::new("pacman").arg("-Sy").output().await,
-            "brew" => Command::new("brew").arg("update").output().await,
-            "winget" => {
-                Command::new("winget")
-                    .args(["source", "update"])
-                    .output()
-                    .await
-            }
-            "scoop" => Command::new("scoop").arg("update").output().await,
-            "choco" => bail!("Chocolatey refreshes package metadata on demand"),
-            _ => {
-                bail!("Repository cache updates are not supported for package manager '{pm_name}'")
-            }
-        }
-        .with_context(|| format!("running {pm_name} repository refresh"))?;
-        if !status.status.success() {
-            bail!(
-                "{pm_name} repository refresh failed: {}",
-                String::from_utf8_lossy(&status.stderr).trim()
-            );
-        }
+        self.output
+            .with_spinner("Updating repository cache", async {
+                let status = match pm_name.as_str() {
+                    "apt" => Command::new("apt-get").arg("update").output().await,
+                    "dnf" => Command::new("dnf").arg("makecache").output().await,
+                    "yum" => Command::new("yum").arg("makecache").output().await,
+                    "pacman" => Command::new("pacman").arg("-Sy").output().await,
+                    "brew" => Command::new("brew").arg("update").output().await,
+                    "winget" => {
+                        Command::new("winget")
+                            .args(["source", "update"])
+                            .output()
+                            .await
+                    }
+                    "scoop" => Command::new("scoop").arg("update").output().await,
+                    "choco" => bail!("Chocolatey refreshes package metadata on demand"),
+                    _ => {
+                        bail!("Repository cache updates are not supported for package manager '{pm_name}'")
+                    }
+                }
+                .with_context(|| format!("running {pm_name} repository refresh"))?;
+                if !status.status.success() {
+                    bail!(
+                        "{pm_name} repository refresh failed: {}",
+                        String::from_utf8_lossy(&status.stderr).trim()
+                    );
+                }
+                Ok::<(), anyhow::Error>(())
+            })
+            .await?;
 
         self.output.success("Repository cache updated");
         Ok(())

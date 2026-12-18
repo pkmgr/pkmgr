@@ -1,4 +1,4 @@
-use crate::ui::output::Output;
+use crate::ui::{output::Output, progress::ProgressManager};
 use anyhow::{Context, Result};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
@@ -245,11 +245,9 @@ impl UpdateManager {
             .timeout(std::time::Duration::from_secs(300))
             .build()?;
 
-        self.output
-            .progress(&format!("Downloading update from: {}", download_url));
-
         let expected_sha256 = fetch_asset_sha256(&client, &checksum_url, &binary_name).await?;
         let response = client.get(&download_url).send().await?.error_for_status()?;
+        let total_size = response.content_length().unwrap_or(0);
 
         let current_exe = std::env::current_exe()?;
         let current_exe_parent = current_exe
@@ -259,30 +257,86 @@ impl UpdateManager {
         let staged_executable = create_update_stage(current_exe_parent)?;
         let mut staged_file = tokio::fs::File::from_std(staged_executable.reopen()?);
         let mut hasher = Sha256::new();
+        let progress_manager = self.output.progress_manager();
+        let show_progress_bar = self.output.progress_bar_enabled();
+        let progress = show_progress_bar
+            .then(|| progress_manager.create_download_bar(total_size, &binary_name));
+        let started = std::time::Instant::now();
+        let mut last_progress = started;
+        let mut downloaded = 0_u64;
+        if !show_progress_bar {
+            self.output.progress(&format!("Downloading {binary_name}"));
+        }
 
         let mut stream = response.bytes_stream();
         while let Some(chunk) = stream.next().await {
-            let chunk = chunk.context("Failed to read downloaded update")?;
+            let chunk = match chunk {
+                Ok(chunk) => chunk,
+                Err(error) => {
+                    if let Some(progress) = &progress {
+                        progress_manager.finish_with_error(progress, "Update download failed");
+                    }
+                    return Err(error).context("Failed to read downloaded update");
+                }
+            };
             hasher.update(&chunk);
-            staged_file
-                .write_all(&chunk)
-                .await
-                .context("Failed to write downloaded update")?;
+            if let Err(error) = staged_file.write_all(&chunk).await {
+                if let Some(progress) = &progress {
+                    progress_manager.finish_with_error(progress, "Update download failed");
+                }
+                return Err(error).context("Failed to write downloaded update");
+            }
+            downloaded = downloaded.saturating_add(chunk.len() as u64);
+            if let Some(progress) = &progress {
+                progress_manager.update_download_bar(
+                    progress,
+                    &binary_name,
+                    downloaded,
+                    total_size,
+                    downloaded,
+                    started,
+                );
+            } else if last_progress.elapsed() >= std::time::Duration::from_secs(1)
+                || (total_size > 0 && downloaded >= total_size)
+            {
+                self.output.progress(&ProgressManager::download_message(
+                    &binary_name,
+                    downloaded,
+                    total_size,
+                    downloaded,
+                    started,
+                ));
+                last_progress = std::time::Instant::now();
+            }
         }
-        staged_file
-            .flush()
-            .await
-            .context("Failed to flush downloaded update")?;
-        staged_file
-            .sync_all()
-            .await
-            .context("Failed to sync downloaded update")?;
+        if let Err(error) = staged_file.flush().await {
+            if let Some(progress) = &progress {
+                progress_manager.finish_with_error(progress, "Update download failed");
+            }
+            return Err(error).context("Failed to flush downloaded update");
+        }
+        if let Err(error) = staged_file.sync_all().await {
+            if let Some(progress) = &progress {
+                progress_manager.finish_with_error(progress, "Update download failed");
+            }
+            return Err(error).context("Failed to sync downloaded update");
+        }
         drop(staged_file);
-        verify_sha256(
+        if let Err(error) = verify_sha256(
             &binary_name,
             &format!("{:x}", hasher.finalize()),
             &expected_sha256,
-        )?;
+        ) {
+            if let Some(progress) = &progress {
+                progress_manager.finish_with_error(progress, "Update verification failed");
+            }
+            return Err(error);
+        }
+        if let Some(progress) = &progress {
+            progress_manager.finish_with_message(progress, "Update downloaded and verified");
+        } else {
+            self.output.success("Update downloaded and verified");
+        }
 
         self.output.progress("Creating update backup...");
         let backup_path = backup_path(&current_exe, &self.current_version)?;

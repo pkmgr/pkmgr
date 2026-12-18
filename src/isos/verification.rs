@@ -38,7 +38,6 @@ impl IsoVerifier {
 
         let mut verified = false;
         if let Some(checksum_path) = checksum_path {
-            self.output.progress("Verifying checksum");
             let checksum_valid = self
                 .verify_checksum(iso_path, checksum_path, checksum_filename)
                 .await?;
@@ -94,7 +93,11 @@ impl IsoVerifier {
             .ok_or_else(|| anyhow::anyhow!("No checksum found for {}", iso_filename))?;
 
         // Calculate the actual checksum
-        let actual_checksum = self.calculate_checksum(iso_path, expected_checksum.len())?;
+        let actual_checksum = self
+            .output
+            .with_spinner_sync("Verifying ISO checksum", || {
+                self.calculate_checksum(iso_path, expected_checksum.len())
+            })?;
 
         // Compare checksums
         Ok(actual_checksum.to_lowercase() == expected_checksum.to_lowercase())

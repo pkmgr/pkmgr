@@ -252,20 +252,24 @@ impl LanguageInstaller {
         fs::create_dir_all(&rustup_home).await?;
         fs::create_dir_all(install_path).await?;
 
-        self.output.step("Installing Rust toolchain");
-        let output = Command::new("rustup")
-            .env("RUSTUP_HOME", &rustup_home)
-            .env("CARGO_HOME", install_path)
-            .args(["toolchain", "install", version])
-            .output()
-            .await
-            .context("Failed to install Rust toolchain")?;
-        if !output.status.success() {
-            bail!(
-                "rustup failed: {}",
-                String::from_utf8_lossy(&output.stderr).trim()
-            );
-        }
+        self.output
+            .with_spinner("Installing Rust toolchain", async {
+                let output = Command::new("rustup")
+                    .env("RUSTUP_HOME", &rustup_home)
+                    .env("CARGO_HOME", install_path)
+                    .args(["toolchain", "install", version])
+                    .output()
+                    .await
+                    .context("Failed to install Rust toolchain")?;
+                if !output.status.success() {
+                    bail!(
+                        "rustup failed: {}",
+                        String::from_utf8_lossy(&output.stderr).trim()
+                    );
+                }
+                Ok::<(), anyhow::Error>(())
+            })
+            .await?;
 
         Ok(())
     }
@@ -458,18 +462,22 @@ impl LanguageInstaller {
         let target = format!("{plugin}@{version}");
         fs::create_dir_all(record_dir).await?;
         fs::create_dir_all(self.mise_config_dir()).await?;
-        self.output.step(&format!("Installing {target} with mise"));
-        let install = self
-            .mise_command(&["install", &target])
-            .output()
-            .await
-            .context("mise is required to install this language runtime")?;
-        if !install.status.success() {
-            bail!(
-                "mise failed to install {target}: {}",
-                String::from_utf8_lossy(&install.stderr).trim()
-            );
-        }
+        self.output
+            .with_spinner(&format!("Installing {target} with mise"), async {
+                let install = self
+                    .mise_command(&["install", &target])
+                    .output()
+                    .await
+                    .context("mise is required to install this language runtime")?;
+                if !install.status.success() {
+                    bail!(
+                        "mise failed to install {target}: {}",
+                        String::from_utf8_lossy(&install.stderr).trim()
+                    );
+                }
+                Ok::<(), anyhow::Error>(())
+            })
+            .await?;
         let where_output = self
             .mise_command(&["where", &target])
             .output()
@@ -650,25 +658,28 @@ impl LanguageInstaller {
         args: &[&str],
         current_dir: Option<&Path>,
     ) -> Result<()> {
-        self.output.step(label);
-        let mut command = Command::new(program);
-        command.args(args);
-        if let Some(directory) = current_dir {
-            command.current_dir(directory);
-        }
-        command
-            .env("NO_COLOR", "1")
-            .env("CLICOLOR", "0")
-            .env("FORCE_COLOR", "0");
-        let output = command
-            .output()
+        self.output
+            .with_spinner(label, async {
+                let mut command = Command::new(program);
+                command.args(args);
+                if let Some(directory) = current_dir {
+                    command.current_dir(directory);
+                }
+                command
+                    .env("NO_COLOR", "1")
+                    .env("CLICOLOR", "0")
+                    .env("FORCE_COLOR", "0");
+                let output = command
+                    .output()
+                    .await
+                    .with_context(|| format!("Failed to run {label}"))?;
+                if !output.status.success() {
+                    let stderr = String::from_utf8_lossy(&output.stderr);
+                    bail!("{label} failed: {}", stderr.trim());
+                }
+                Ok::<(), anyhow::Error>(())
+            })
             .await
-            .with_context(|| format!("Failed to run {label}"))?;
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            bail!("{label} failed: {}", stderr.trim());
-        }
-        Ok(())
     }
 }
 

@@ -228,6 +228,10 @@ impl Output {
         )
     }
 
+    pub fn progress_bar_enabled(&self) -> bool {
+        self.interactive && self.format == OutputFormat::Table
+    }
+
     pub async fn with_spinner<T, E, F>(&self, message: &str, operation: F) -> Result<T, E>
     where
         F: Future<Output = Result<T, E>>,
@@ -240,6 +244,24 @@ impl Output {
             None
         };
         let result = operation.await;
+        if let Some(spinner) = spinner {
+            spinner.finish_and_clear();
+        }
+        result
+    }
+
+    pub fn with_spinner_sync<T, E, F>(&self, message: &str, operation: F) -> Result<T, E>
+    where
+        F: FnOnce() -> Result<T, E>,
+    {
+        let spinner_enabled = self.interactive && self.format == OutputFormat::Table;
+        let spinner = if spinner_enabled {
+            Some(self.progress_manager().create_spinner(message))
+        } else {
+            self.progress(message);
+            None
+        };
+        let result = operation();
         if let Some(spinner) = spinner {
             spinner.finish_and_clear();
         }
@@ -1180,6 +1202,20 @@ mod tests {
                 std::future::ready(Err::<(), _>(std::io::Error::other("failure"))),
             )
             .await
+            .expect_err("operation failure propagates");
+        assert_eq!(error.to_string(), "failure");
+    }
+
+    #[test]
+    fn synchronous_spinner_wrapper_returns_the_operation_result() {
+        let output = Output::new("never".into(), false).with_format(super::OutputFormat::Plain);
+        let value = output
+            .with_spinner_sync("Working", || Ok::<_, std::io::Error>(42))
+            .expect("operation succeeds");
+        assert_eq!(value, 42);
+
+        let error = output
+            .with_spinner_sync("Working", || Err::<(), _>(std::io::Error::other("failure")))
             .expect_err("operation failure propagates");
         assert_eq!(error.to_string(), "failure");
     }

@@ -116,6 +116,10 @@ excludes GUI.
 Every operation is available through command-line arguments for shell use and
 scripting. Use `--dry-run` to request a preview where the selected command
 supports it. `--explain` displays the native command pkmgr plans to use.
+Interactive table output uses shared spinners and progress bars for long-running
+work; plain and piped output receive concise progress messages, while JSON
+progress stays in the JSON event stream. A non-empty `NO_COLOR` disables ANSI
+colors and emoji output.
 
 Generate completion scripts from the CLI definition, or print the command to
 load them for the current shell:

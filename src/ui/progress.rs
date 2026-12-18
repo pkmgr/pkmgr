@@ -17,6 +17,10 @@ impl ProgressManager {
     }
 
     pub fn create_download_bar(&self, size: u64, name: &str) -> ProgressBar {
+        if size == 0 {
+            return self.create_spinner(&format!("Downloading {}", clean_message(name)));
+        }
+
         let pb = ProgressBar::new(size);
 
         let template = if self.color_enabled {
@@ -49,9 +53,26 @@ impl ProgressManager {
         transferred: u64,
         started: std::time::Instant,
     ) {
+        pb.set_message(clean_message(&Self::download_message(
+            name,
+            position,
+            total,
+            transferred,
+            started,
+        )));
+        pb.set_position(position);
+    }
+
+    pub fn download_message(
+        name: &str,
+        position: u64,
+        total: u64,
+        transferred: u64,
+        started: std::time::Instant,
+    ) -> String {
         let elapsed = started.elapsed().as_secs_f64().max(0.001);
         let rate = transferred as f64 / elapsed;
-        let message = if total > 0 && rate > 0.0 {
+        if total > 0 && rate > 0.0 {
             let remaining = total.saturating_sub(position) as f64 / rate;
             format!(
                 "{name}: {} of {} at {} per second, {} remaining",
@@ -64,9 +85,7 @@ impl ProgressManager {
             )
         } else {
             format!("{name}: {} downloaded", crate::format::size(position))
-        };
-        pb.set_message(clean_message(&message));
-        pb.set_position(position);
+        }
     }
 
     pub fn create_install_bar(&self, total: u64, title: &str) -> ProgressBar {
@@ -228,6 +247,22 @@ fn clean_message(message: &str) -> String {
 mod tests {
     use super::*;
     use indicatif::ProgressDrawTarget;
+
+    #[test]
+    fn unknown_sized_download_uses_an_indeterminate_spinner() {
+        let manager = ProgressManager::new(false, false, false);
+        let progress = manager.create_download_bar(0, "update");
+
+        assert_eq!(progress.length(), None);
+    }
+
+    #[test]
+    fn download_progress_fallback_uses_human_readable_values() {
+        let message =
+            ProgressManager::download_message("package", 1024, 0, 1024, std::time::Instant::now());
+
+        assert_eq!(message, "package: 1 kilobyte downloaded");
+    }
 
     #[test]
     fn progress_widgets_support_plain_and_emoji_modes() {

@@ -45,6 +45,7 @@ pub enum SelfUpdateCommand {
     version = env!("APP_VERSION"),
     about = "CasjaysDev Package Manager - Universal package manager with one consistent interface",
     author = "Jason Hempstead <jason@casjaysdev.pro>",
+    after_help = "Exit codes:\n  0  Success\n  1  General or runtime failure\n  2  Usage error\n  65 Invalid input data\n  66 Input or resource not found\n  69 Required service or capability unavailable\n  74 I/O error\n  75 Temporary failure\n  77 Permission denied or authentication failed\n  78 Invalid configuration",
     long_about = "A universal package manager that provides one consistent interface across all package sources.
 Smart wrapper around existing tools - never reinvent, always enhance.
 Single static binary with zero dependencies."

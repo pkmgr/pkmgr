@@ -257,9 +257,14 @@ impl ProfileManager {
                 package_manager.name()
             );
         }
-        profile.packages.system = package_manager
-            .list_installed()
-            .await?
+        let installed = self
+            .output
+            .with_spinner(
+                "Reading installed system packages",
+                package_manager.list_installed(),
+            )
+            .await?;
+        profile.packages.system = installed
             .into_iter()
             .map(|package| super::PackageSpec {
                 name: package.name,
@@ -476,10 +481,15 @@ impl ProfileManager {
                 .iter()
                 .map(|package| package.name.clone())
                 .collect::<Vec<_>>();
-            let result = package_manager
-                .as_ref()
-                .context("package manager was not initialized")?
-                .install(&packages)
+            let result = self
+                .output
+                .with_spinner(
+                    "Installing profile system packages",
+                    package_manager
+                        .as_ref()
+                        .context("package manager was not initialized")?
+                        .install(&packages),
+                )
                 .await?;
             if !result.success {
                 bail!("Profile package installation failed: {}", result.message);

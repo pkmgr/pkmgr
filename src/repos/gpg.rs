@@ -16,22 +16,28 @@ impl GpgManager {
     /// Import a GPG key from a URL
     pub(super) async fn import_key_from_url(&self, url: &str) -> Result<String> {
         validate_public_url(url).await?;
-        self.output
-            .progress(&format!("Downloading GPG key from {}", url));
 
         // Download the key
         let client = safe_http_client("pkmgr/1.0.0", std::time::Duration::from_secs(30))?;
-        let response = client
-            .get(url)
-            .send()
-            .await
-            .context("Failed to download GPG key")?;
+        let key_data = self
+            .output
+            .with_spinner("Downloading repository signing key", async {
+                let response = client
+                    .get(url)
+                    .send()
+                    .await
+                    .context("Failed to download GPG key")?;
 
-        if !response.status().is_success() {
-            bail!("Failed to download GPG key: HTTP {}", response.status());
-        }
+                if !response.status().is_success() {
+                    bail!("Failed to download GPG key: HTTP {}", response.status());
+                }
 
-        let key_data = response.bytes().await?;
+                response
+                    .bytes()
+                    .await
+                    .context("Failed to read downloaded GPG key")
+            })
+            .await?;
 
         // Import the key
         self.import_key_from_bytes(&key_data).await
@@ -49,8 +55,15 @@ impl GpgManager {
 
     /// Import a GPG key from a file
     async fn import_key_from_file(&self, key_path: &Path) -> Result<String> {
-        self.output.progress("Importing GPG key");
+        self.output
+            .with_spinner(
+                "Importing repository signing key",
+                self.import_key_from_file_inner(key_path),
+            )
+            .await
+    }
 
+    async fn import_key_from_file_inner(&self, key_path: &Path) -> Result<String> {
         #[cfg(target_os = "linux")]
         {
             // For APT-based systems
