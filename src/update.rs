@@ -93,11 +93,10 @@ fn parse_latest_version(branch: UpdateBranch, json: &serde_json::Value) -> Resul
 
 impl UpdateManager {
     pub fn new(current_version: String, output: Output) -> Result<Self> {
-        let config_dir = dirs::config_dir()
-            .context("Could not determine config directory")?
-            .join("pkmgr");
+        let config_dir = crate::core::config::Config::get_config_dir()?;
 
         fs::create_dir_all(&config_dir)?;
+        crate::core::config::set_private_dir(&config_dir)?;
 
         Ok(Self {
             config_path: config_dir.join("update.toml"),
@@ -125,6 +124,7 @@ impl UpdateManager {
 
         let content = toml::to_string_pretty(&config)?;
         fs::write(&self.config_path, content)?;
+        crate::core::config::set_private_file(&self.config_path)?;
 
         self.output
             .success(&format!("Update branch set to: {}", branch.as_str()));
@@ -448,6 +448,17 @@ mod tests {
             repo_name: "pkmgr".to_string(),
             output: Output::new("never".into(), false),
         }
+    }
+
+    #[test]
+    fn update_branch_config_uses_the_stable_application_config_directory() {
+        let expected = crate::core::config::Config::get_config_dir()
+            .expect("stable config directory")
+            .join("update.toml");
+        let manager = UpdateManager::new("1.0.0".to_owned(), Output::new("never".into(), false))
+            .expect("update manager");
+
+        assert_eq!(manager.config_path, expected);
     }
 
     #[test]

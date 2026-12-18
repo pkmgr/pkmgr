@@ -1,6 +1,28 @@
 use serde_json::Value;
 
 #[test]
+fn macos_release_docker_run_uses_project_container_convention() {
+    let workflow = include_str!("../.github/workflows/release.yml");
+    let invocation = workflow
+        .split("docker run")
+        .nth(1)
+        .expect("macOS release workflow must run its Docker build");
+    let invocation = invocation
+        .split("\n          for artifact")
+        .next()
+        .expect("Docker invocation ends before artifact verification");
+
+    assert!(
+        invocation.starts_with(" --rm --no-healthcheck"),
+        "one-shot Docker runs must disable the image healthcheck"
+    );
+    assert!(
+        invocation.contains("--name \"$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)\""),
+        "Docker container names must use the project name and an 8-character random suffix"
+    );
+}
+
+#[test]
 fn renovate_tracks_dependencies_across_project_providers() {
     let config: Value =
         serde_json::from_str(include_str!("../renovate.json")).expect("valid Renovate JSON");

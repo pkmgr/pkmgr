@@ -35,10 +35,7 @@ async fn analyze_last_error(
     output.section("Error Recovery Analysis");
 
     // Read last error from log file
-    let log_path = dirs::data_dir()
-        .context("Failed to determine data directory")?
-        .join("pkmgr")
-        .join("last_error.log");
+    let log_path = last_error_path()?;
 
     if !log_path.exists() {
         output.info("No recent errors found to analyze");
@@ -389,11 +386,13 @@ pub async fn recover_from_error(
 }
 
 fn save_last_error(stdout: &str, stderr: &str, exit_code: i32, command: &str) -> Result<()> {
-    let data_dir = dirs::data_dir()
-        .context("Failed to determine data directory")?
-        .join("pkmgr");
+    let log_path = last_error_path()?;
+    let data_dir = log_path
+        .parent()
+        .context("Last error path has no parent directory")?;
 
-    fs::create_dir_all(&data_dir)?;
+    fs::create_dir_all(data_dir)?;
+    crate::core::config::set_private_dir(data_dir)?;
 
     let content = format!(
         "COMMAND:{}\nEXIT_CODE:{}\nSTDOUT:{}\nSTDERR:{}\nTIME:{}",
@@ -404,7 +403,26 @@ fn save_last_error(stdout: &str, stderr: &str, exit_code: i32, command: &str) ->
         jiff::Timestamp::now()
     );
 
-    fs::write(data_dir.join("last_error.log"), content)?;
+    fs::write(&log_path, content)?;
+    crate::core::config::set_private_file(&log_path)?;
 
     Ok(())
+}
+
+fn last_error_path() -> Result<std::path::PathBuf> {
+    Ok(Config::default_data_dir()?.join("last_error.log"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn last_error_file_uses_the_stable_application_data_directory() {
+        let expected = Config::default_data_dir()
+            .expect("stable data directory")
+            .join("last_error.log");
+
+        assert_eq!(last_error_path().expect("last error path"), expected);
+    }
 }

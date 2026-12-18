@@ -4,6 +4,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
+use crate::core::config::{Config, set_private_dir, set_private_file};
+
 /// Repository configuration stored by pkmgr
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct RepositoryConfig {
@@ -82,20 +84,19 @@ impl RepositoryConfig {
     fn save_to_path(&self, config_path: &std::path::Path) -> Result<()> {
         if let Some(parent) = config_path.parent() {
             fs::create_dir_all(parent)?;
+            set_private_dir(parent)?;
         }
 
         let content =
             toml::to_string_pretty(self).context("Failed to serialize repository config")?;
         fs::write(config_path, content).context("Failed to write repository config")?;
+        set_private_file(config_path)?;
         Ok(())
     }
 
     /// Get configuration file path
     fn config_path() -> Result<PathBuf> {
-        let config_dir = dirs::config_dir()
-            .ok_or_else(|| anyhow::anyhow!("Could not determine config directory"))?;
-
-        Ok(config_dir.join("pkmgr").join("repos.toml"))
+        Ok(Config::get_config_dir()?.join("repos.toml"))
     }
 
     /// Add a repository entry
@@ -175,6 +176,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn repository_config_uses_the_stable_application_config_directory() {
+        let expected = crate::core::config::Config::get_config_dir()
+            .expect("stable config directory")
+            .join("repos.toml");
+
+        assert_eq!(
+            RepositoryConfig::config_path().expect("repository config path"),
+            expected
+        );
+    }
+
+    #[test]
     fn repository_config_round_trips_and_defaults_for_missing_path() {
         let temp = tempfile::tempdir().expect("temporary directory");
         let path = temp.path().join("nested/repos.toml");
@@ -200,6 +213,24 @@ mod tests {
         );
         config.preferences.prefer_mirrors = true;
         config.save_to_path(&path).expect("save config");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+
+            assert_eq!(
+                fs::metadata(path.parent().unwrap())
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o777,
+                0o700
+            );
+            assert_eq!(
+                fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
 
         let loaded = RepositoryConfig::load_from_path(&path).expect("load config");
         let entry = loaded.get_repository("example").expect("repository entry");

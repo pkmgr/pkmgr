@@ -577,9 +577,7 @@ impl HealthChecker {
         self.output.progress("Checking configuration...");
 
         // Check config file
-        let config_path = dirs::config_dir()
-            .map(|d| d.join("pkmgr").join("config.toml"))
-            .unwrap_or_default();
+        let config_path = config_file_path()?;
 
         if config_path.exists() {
             report.add_finding(Finding::new(
@@ -1033,6 +1031,10 @@ impl HealthChecker {
     }
 }
 
+fn config_file_path() -> Result<std::path::PathBuf> {
+    Ok(crate::core::config::Config::get_config_dir()?.join("config.toml"))
+}
+
 fn package_update_query_plan(pm: &str) -> Option<(&'static str, &'static [&'static str])> {
     match pm.to_ascii_lowercase().as_str() {
         "apt" | "apt-get" => Some(("apt-get", &["--simulate", "upgrade"])),
@@ -1091,6 +1093,18 @@ fn count_package_updates(pm: &str, stdout: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn configuration_file_path_uses_the_stable_application_config_directory() {
+        let expected = crate::core::config::Config::get_config_dir()
+            .expect("stable config directory")
+            .join("config.toml");
+
+        assert_eq!(
+            config_file_path().expect("configuration file path"),
+            expected
+        );
+    }
 
     fn system_info(cpu_count: usize, memory_available: u64, disk_available: u64) -> SystemInfo {
         SystemInfo {

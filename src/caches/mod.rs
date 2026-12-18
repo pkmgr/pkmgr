@@ -5,7 +5,9 @@ pub mod stats;
 use anyhow::{Context, Result};
 use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+use crate::core::config::{Config, set_private_dir, set_private_file};
 
 /// Cache entry metadata
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -114,9 +116,8 @@ pub struct CacheConfig {
 
 impl Default for CacheConfig {
     fn default() -> Self {
-        let base_dir = dirs::cache_dir()
-            .unwrap_or_else(|| PathBuf::from("/tmp"))
-            .join("pkmgr");
+        let base_dir =
+            PathBuf::from(shellexpand::tilde(&Config::default().paths.cache_dir).to_string());
 
         Self {
             base_dir,
@@ -132,10 +133,7 @@ impl Default for CacheConfig {
 impl CacheConfig {
     /// Load from configuration file
     pub fn load() -> Result<Self> {
-        let config_path = dirs::config_dir()
-            .context("Failed to determine config directory")?
-            .join("pkmgr")
-            .join("cache.toml");
+        let config_path = Self::config_path()?;
 
         if config_path.exists() {
             let content = std::fs::read_to_string(&config_path)?;
@@ -147,15 +145,24 @@ impl CacheConfig {
 
     /// Save to configuration file
     pub fn save(&self) -> Result<()> {
-        let config_dir = dirs::config_dir()
-            .context("Failed to determine config directory")?
-            .join("pkmgr");
+        Self::save_to_path(self, &Self::config_path()?)
+    }
 
-        std::fs::create_dir_all(&config_dir)?;
+    fn config_path() -> Result<PathBuf> {
+        Ok(Config::get_config_dir()?.join("cache.toml"))
+    }
 
-        let config_path = config_dir.join("cache.toml");
+    fn save_to_path(&self, config_path: &Path) -> Result<()> {
+        let config_dir = config_path
+            .parent()
+            .context("Cache configuration path has no parent directory")?;
+
+        std::fs::create_dir_all(config_dir)?;
+        set_private_dir(config_dir)?;
+
         let content = toml::to_string_pretty(self)?;
         std::fs::write(config_path, content)?;
+        set_private_file(config_path)?;
 
         Ok(())
     }
@@ -222,4 +229,53 @@ impl CacheStats {
 /// Get human-readable size
 pub fn format_size(bytes: u64) -> String {
     crate::format::size(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cache_default_uses_the_stable_application_cache_directory() {
+        let expected = crate::core::config::Config::default()
+            .get_cache_dir()
+            .expect("stable cache directory");
+
+        assert_eq!(CacheConfig::default().base_dir, expected);
+    }
+
+    #[test]
+    fn cache_configuration_uses_the_stable_application_config_directory() {
+        let expected = crate::core::config::Config::get_config_dir()
+            .expect("stable config directory")
+            .join("cache.toml");
+
+        assert_eq!(
+            CacheConfig::config_path().expect("cache config path"),
+            expected
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cache_configuration_is_saved_with_private_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let config_dir = temp.path().join("config");
+        let config_path = config_dir.join("cache.toml");
+
+        CacheConfig::default()
+            .save_to_path(&config_path)
+            .expect("save cache configuration");
+
+        assert_eq!(
+            std::fs::metadata(&config_dir).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        assert_eq!(
+            std::fs::metadata(config_path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+    }
 }

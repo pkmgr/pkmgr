@@ -150,7 +150,8 @@ jobs:
           SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
           test -d "$SDKROOT"
           mkdir -p "$RUNNER_TEMP/pkmgr-macos-artifacts"
-          docker run --rm --name "$PROJECT_NAME-macos-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+          docker run --rm --no-healthcheck \
+            --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8)" \
             --memory=10g --cpus=4 \
             -v "$GITHUB_WORKSPACE:/app" \
             -v "$SDKROOT:/opt/MacOSX.sdk:ro" \

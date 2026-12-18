@@ -517,7 +517,7 @@ fn copy_legacy_tree(source: &std::path::Path, target: &std::path::Path) -> io::R
     Ok(())
 }
 
-fn set_private_dir(path: &std::path::Path) -> Result<()> {
+pub(crate) fn set_private_dir(path: &std::path::Path) -> Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -536,7 +536,7 @@ fn set_theme_in_config(content: &str, theme: &str) -> Result<String> {
     toml::to_string_pretty(&config).context("Failed to serialize updated config")
 }
 
-fn set_private_file(path: &std::path::Path) -> Result<()> {
+pub(crate) fn set_private_file(path: &std::path::Path) -> Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
