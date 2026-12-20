@@ -105,6 +105,8 @@ Wayland, as required by AI.md.
 
 Interactive terminal prompts support guided actions such as selecting USB
 media. They run in the current terminal and do not start a separate service.
+The About menu includes a scrollable Licenses / Credits view that wraps full
+license text to the terminal width.
 Automatic selection uses TUI when both standard streams are terminals and the
 environment is not plain or automated. Select a mode with `--ui`, the
 `PKMGR_UI_MODE` environment setting, or `defaults.ui_mode` config setting, in
