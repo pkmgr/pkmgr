@@ -1,14 +1,15 @@
 use crate::ui::{output::Output, progress::ProgressManager};
-use anyhow::{Context, Result};
-use reqwest::{Client, Url, redirect};
+use anyhow::{Context, Result, bail};
+use reqwest::{Client, Response, Url, header::HeaderMap, redirect};
 use sha2::{Digest, Sha256};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
+use std::future::Future;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::Path;
 use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 
 pub struct Downloader {
-    client: Client,
+    client: SafeHttpClient,
     progress_manager: ProgressManager,
 }
 
@@ -23,7 +24,6 @@ impl Downloader {
     }
 
     pub async fn download_file(&self, url: &str, dest: &Path) -> Result<()> {
-        validate_public_url(url).await?;
         let response = self
             .client
             .get(url)
@@ -121,63 +121,172 @@ impl Downloader {
     }
 }
 
-pub fn safe_http_client(user_agent: &str, timeout: std::time::Duration) -> Result<Client> {
-    Ok(Client::builder()
-        .user_agent(user_agent)
-        .timeout(timeout)
-        .redirect(redirect::Policy::custom(|attempt| {
-            if is_public_url_target(attempt.url()) {
-                attempt.follow()
-            } else {
-                attempt.error("Redirect destination is not a public HTTP(S) host")
-            }
-        }))
-        .build()?)
+pub fn safe_http_client(user_agent: &str, timeout: std::time::Duration) -> Result<SafeHttpClient> {
+    Ok(SafeHttpClient {
+        user_agent: user_agent.to_owned(),
+        timeout,
+    })
 }
 
 pub async fn validate_public_url(value: &str) -> Result<()> {
     let url = Url::parse(value).context("Invalid download URL")?;
-    if !is_safe_url_shape(&url) {
-        anyhow::bail!("Download URL must use HTTP(S) and a public host without credentials");
-    }
-    let host = url.host_str().context("Download URL has no host")?;
-    let port = url
-        .port_or_known_default()
-        .context("Download URL has no valid port")?;
-    if let Ok(address) = host.parse::<IpAddr>() {
-        if is_public_ip(address) {
-            return Ok(());
+    resolve_public_url(&url).await?;
+    Ok(())
+}
+
+#[derive(Clone)]
+pub struct SafeHttpClient {
+    user_agent: String,
+    timeout: std::time::Duration,
+}
+
+impl SafeHttpClient {
+    pub fn get(&self, url: &str) -> SafeGetRequest {
+        SafeGetRequest {
+            user_agent: self.user_agent.clone(),
+            timeout: self.timeout,
+            url: url.to_owned(),
+            headers: HeaderMap::new(),
+            header_error: None,
         }
-        anyhow::bail!("Download URL resolves to a private or reserved address");
     }
-    let addresses = tokio::net::lookup_host((host, port))
-        .await
-        .context("Could not resolve download host")?
-        .collect::<Vec<_>>();
+}
+
+pub struct SafeGetRequest {
+    user_agent: String,
+    timeout: std::time::Duration,
+    url: String,
+    headers: HeaderMap,
+    header_error: Option<anyhow::Error>,
+}
+
+impl SafeGetRequest {
+    pub fn header(mut self, name: &str, value: impl AsRef<str>) -> Self {
+        match reqwest::header::HeaderName::from_bytes(name.as_bytes()) {
+            Ok(name) => match reqwest::header::HeaderValue::from_str(value.as_ref()) {
+                Ok(value) => {
+                    self.headers.append(name, value);
+                }
+                Err(error) => self.header_error = Some(error.into()),
+            },
+            Err(error) => self.header_error = Some(error.into()),
+        }
+        self
+    }
+
+    pub async fn send(mut self) -> Result<Response> {
+        if let Some(error) = self.header_error {
+            return Err(error);
+        }
+
+        let mut url = Url::parse(&self.url).context("Invalid download URL")?;
+        for redirect_count in 0..=MAX_REDIRECTS {
+            let addresses = resolve_public_url(&url).await?;
+            let client = pinned_http_client(&url, &addresses, &self.user_agent, self.timeout)?;
+            let response = client
+                .get(url.clone())
+                .headers(self.headers.clone())
+                .send()
+                .await
+                .context("Failed to send HTTP request")?;
+
+            if !is_redirect_status(response.status()) {
+                return Ok(response);
+            }
+
+            let Some(location) = response.headers().get(reqwest::header::LOCATION) else {
+                return Ok(response);
+            };
+            if redirect_count == MAX_REDIRECTS {
+                bail!("HTTP redirect limit exceeded");
+            }
+            let location = location
+                .to_str()
+                .context("HTTP redirect has an invalid Location header")?;
+            let next_url = url
+                .join(location)
+                .context("HTTP redirect has an invalid destination")?;
+            if next_url.origin() != url.origin() {
+                self.headers.clear();
+            }
+            url = next_url;
+        }
+
+        bail!("HTTP redirect limit exceeded")
+    }
+}
+
+const MAX_REDIRECTS: usize = 10;
+
+fn is_redirect_status(status: reqwest::StatusCode) -> bool {
+    matches!(
+        status,
+        reqwest::StatusCode::MOVED_PERMANENTLY
+            | reqwest::StatusCode::FOUND
+            | reqwest::StatusCode::SEE_OTHER
+            | reqwest::StatusCode::TEMPORARY_REDIRECT
+            | reqwest::StatusCode::PERMANENT_REDIRECT
+    )
+}
+
+async fn resolve_public_url(url: &Url) -> Result<Vec<SocketAddr>> {
+    resolve_public_url_with(url, |host, port| async move {
+        tokio::net::lookup_host((host.as_str(), port))
+            .await
+            .context("Could not resolve download host")
+            .map(Iterator::collect)
+    })
+    .await
+}
+
+async fn resolve_public_url_with<F, Fut>(url: &Url, resolver: F) -> Result<Vec<SocketAddr>>
+where
+    F: FnOnce(String, u16) -> Fut,
+    Fut: Future<Output = Result<Vec<SocketAddr>>>,
+{
+    if !is_safe_url_shape(url) {
+        bail!("Download URL must use HTTP(S) and a public host without credentials");
+    }
+    let Some(host) = url.host_str() else {
+        bail!("Download URL has no host");
+    };
+    let Some(port) = url.port_or_known_default() else {
+        bail!("Download URL has no valid port");
+    };
+    if let Ok(address) = host.parse::<IpAddr>() {
+        if !is_public_ip(address) {
+            bail!("Download URL resolves to a private or reserved address");
+        }
+        return Ok(vec![SocketAddr::new(address, port)]);
+    }
+    let addresses = resolver(host.to_owned(), port).await?;
+    validate_resolved_addresses(&addresses)?;
+    Ok(addresses)
+}
+
+fn validate_resolved_addresses(addresses: &[SocketAddr]) -> Result<()> {
     if addresses.is_empty() || addresses.iter().any(|address| !is_public_ip(address.ip())) {
-        anyhow::bail!("Download URL resolves to a private or reserved address");
+        bail!("Download URL resolves to a private or reserved address");
     }
     Ok(())
 }
 
-fn is_public_url_target(url: &Url) -> bool {
-    if !is_safe_url_shape(url) {
-        return false;
+fn pinned_http_client(
+    url: &Url,
+    addresses: &[SocketAddr],
+    user_agent: &str,
+    timeout: std::time::Duration,
+) -> Result<Client> {
+    let host = url.host_str().context("Download URL has no host")?;
+    let mut builder = Client::builder()
+        .user_agent(user_agent)
+        .timeout(timeout)
+        .redirect(redirect::Policy::none())
+        .no_proxy();
+    if host.parse::<IpAddr>().is_err() {
+        builder = builder.resolve_to_addrs(host, addresses);
     }
-    let Some(host) = url.host_str() else {
-        return false;
-    };
-    if let Ok(address) = host.parse::<IpAddr>() {
-        return is_public_ip(address);
-    }
-    let Some(port) = url.port_or_known_default() else {
-        return false;
-    };
-    let Ok(addresses) = (host, port).to_socket_addrs() else {
-        return false;
-    };
-    let addresses = addresses.collect::<Vec<_>>();
-    !addresses.is_empty() && addresses.iter().all(|address| is_public_ip(address.ip()))
+    Ok(builder.build()?)
 }
 
 fn is_safe_url_shape(url: &Url) -> bool {
@@ -248,9 +357,10 @@ fn create_download_stage(dest: &Path) -> Result<tempfile::NamedTempFile> {
 
 #[cfg(test)]
 mod public_url_tests {
-    use super::{is_public_ip, is_public_url_target};
+    use super::{is_public_ip, is_safe_url_shape, resolve_public_url, resolve_public_url_with};
     use reqwest::Url;
-    use std::net::IpAddr;
+    use std::net::{IpAddr, SocketAddr};
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     #[test]
     fn blocks_private_loopback_and_reserved_addresses() {
@@ -270,161 +380,60 @@ mod public_url_tests {
     }
 
     #[test]
-    fn redirect_targets_reject_local_names_and_private_ip_literals() {
+    fn url_shape_rejects_local_names() {
         for value in [
             "http://localhost/file",
-            "http://127.0.0.1/file",
-            "http://10.0.0.1/file",
+            "http://host.local/file",
+            "http://host.internal/file",
         ] {
-            assert!(
-                !is_public_url_target(&Url::parse(value).unwrap()),
-                "{value}"
-            );
+            let url = Url::parse(value).unwrap();
+            assert!(!is_safe_url_shape(&url), "{value}");
         }
-        assert!(is_public_url_target(
+        assert!(is_safe_url_shape(
             &Url::parse("https://8.8.8.8/file").unwrap()
         ));
     }
-}
 
-pub struct GitHubRelease {
-    pub tag_name: String,
-    pub name: String,
-    pub prerelease: bool,
-    pub assets: Vec<GitHubAsset>,
-}
-
-pub struct GitHubAsset {
-    pub name: String,
-    pub browser_download_url: String,
-    pub size: u64,
-}
-
-pub struct GitHubClient {
-    client: Client,
-}
-
-impl GitHubClient {
-    pub fn new() -> Result<Self> {
-        let client = safe_http_client("pkmgr/1.0.0", std::time::Duration::from_secs(30))?;
-
-        Ok(Self { client })
-    }
-
-    pub async fn get_latest_release(&self, owner: &str, repo: &str) -> Result<GitHubRelease> {
-        let url = format!(
-            "https://api.github.com/repos/{}/{}/releases/latest",
-            owner, repo
-        );
-
-        validate_public_url(&url).await?;
-        let response = self
-            .client
-            .get(&url)
-            .send()
-            .await?
-            .error_for_status()
-            .context("GitHub release request failed")?
-            .json::<serde_json::Value>()
-            .await?;
-
-        self.parse_release(response)
-    }
-
-    pub async fn get_releases(&self, owner: &str, repo: &str) -> Result<Vec<GitHubRelease>> {
-        let url = format!("https://api.github.com/repos/{}/{}/releases", owner, repo);
-
-        validate_public_url(&url).await?;
-        let response = self
-            .client
-            .get(&url)
-            .send()
-            .await?
-            .error_for_status()
-            .context("GitHub releases request failed")?
-            .json::<Vec<serde_json::Value>>()
-            .await?;
-
-        response
-            .into_iter()
-            .map(|r| self.parse_release(r))
-            .collect()
-    }
-
-    fn parse_release(&self, value: serde_json::Value) -> Result<GitHubRelease> {
-        let tag_name = value["tag_name"]
-            .as_str()
-            .ok_or_else(|| anyhow::anyhow!("Missing tag_name"))?
-            .to_string();
-
-        let name = value["name"].as_str().unwrap_or(&tag_name).to_string();
-
-        let prerelease = value["prerelease"].as_bool().unwrap_or(false);
-
-        let assets = value["assets"]
-            .as_array()
-            .ok_or_else(|| anyhow::anyhow!("Missing assets"))?
-            .iter()
-            .filter_map(|asset| {
-                Some(GitHubAsset {
-                    name: asset["name"].as_str()?.to_string(),
-                    browser_download_url: asset["browser_download_url"].as_str()?.to_string(),
-                    size: asset["size"].as_u64()?,
-                })
-            })
-            .collect();
-
-        Ok(GitHubRelease {
-            tag_name,
-            name,
-            prerelease,
-            assets,
-        })
-    }
-
-    pub fn select_asset<'a>(
-        &self,
-        release: &'a GitHubRelease,
-        platform: &str,
-        arch: &str,
-    ) -> Option<&'a GitHubAsset> {
-        // Priority order for asset selection
-        let patterns = vec![
-            format!("{}-{}-static", platform, arch),
-            format!("{}-{}-musl", platform, arch),
-            format!("{}_{}", platform, arch),
-            format!("{}-{}", platform, arch),
-            platform.to_string(),
-        ];
-
-        for pattern in patterns {
-            if let Some(asset) = release
-                .assets
-                .iter()
-                .find(|a| a.name.to_lowercase().contains(&pattern.to_lowercase()))
-            {
-                return Some(asset);
-            }
+    #[tokio::test]
+    async fn private_ip_literals_are_rejected() {
+        for value in ["http://127.0.0.1/file", "http://10.0.0.1/file"] {
+            assert!(
+                resolve_public_url(&Url::parse(value).unwrap())
+                    .await
+                    .is_err()
+            );
         }
+    }
 
-        // Fallback: try to find any binary that might work
-        release.assets.iter().find(|a| {
-            let name = a.name.to_lowercase();
-            !name.ends_with(".txt")
-                && !name.ends_with(".md")
-                && !name.ends_with(".sha256")
-                && !name.ends_with(".sig")
+    #[tokio::test]
+    async fn pinned_resolution_never_uses_a_later_private_dns_answer() {
+        let resolver_calls = AtomicUsize::new(0);
+        let first_answer: SocketAddr = "8.8.8.8:443".parse().unwrap();
+        let later_private_answer: SocketAddr = "127.0.0.1:443".parse().unwrap();
+        let url = Url::parse("https://public.example.net/file").unwrap();
+
+        let pinned = resolve_public_url_with(&url, |_, _| {
+            let attempt = resolver_calls.fetch_add(1, Ordering::SeqCst);
+            async move {
+                Ok(vec![if attempt == 0 {
+                    first_answer
+                } else {
+                    later_private_answer
+                }])
+            }
         })
+        .await
+        .expect("public initial DNS answer is accepted");
+
+        assert_eq!(resolver_calls.load(Ordering::SeqCst), 1);
+        assert_eq!(pinned, vec![first_answer]);
+        assert!(!pinned.contains(&later_private_answer));
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn client() -> GitHubClient {
-        GitHubClient::new().expect("construct GitHub client")
-    }
 
     #[test]
     fn dropping_an_incomplete_download_removes_its_staging_file() {
@@ -438,95 +447,5 @@ mod tests {
 
         assert!(!staged_path.exists());
         assert!(!destination.exists());
-    }
-
-    #[test]
-    fn parses_release_metadata_and_skips_incomplete_assets() {
-        let release = client()
-            .parse_release(serde_json::json!({
-                "tag_name": "v1.2.3",
-                "name": "Release 1.2.3",
-                "prerelease": false,
-                "assets": [
-                    {"name": "tool-linux-x86_64", "browser_download_url": "https://example.test/tool", "size": 12},
-                    {"name": "ignored", "size": 9}
-                ]
-            }))
-            .expect("parse release");
-        assert_eq!(release.tag_name, "v1.2.3");
-        assert_eq!(release.name, "Release 1.2.3");
-        assert!(!release.prerelease);
-        assert_eq!(release.assets.len(), 1);
-        assert_eq!(release.assets[0].size, 12);
-    }
-
-    #[test]
-    fn parses_missing_release_name_and_prerelease_defaults() {
-        let release = client()
-            .parse_release(serde_json::json!({
-                "tag_name": "v2.0",
-                "assets": []
-            }))
-            .expect("parse release defaults");
-        assert_eq!(release.name, "v2.0");
-        assert!(!release.prerelease);
-    }
-
-    #[test]
-    fn release_parser_requires_tag_and_assets() {
-        assert!(
-            client()
-                .parse_release(serde_json::json!({"assets": []}))
-                .is_err()
-        );
-        assert!(
-            client()
-                .parse_release(serde_json::json!({"tag_name": "v1"}))
-                .is_err()
-        );
-    }
-
-    #[test]
-    fn selects_platform_assets_before_fallback_and_skips_documents() {
-        let client = client();
-        let release = GitHubRelease {
-            tag_name: "v1".to_string(),
-            name: "v1".to_string(),
-            prerelease: false,
-            assets: vec![
-                GitHubAsset {
-                    name: "release-notes.md".to_string(),
-                    browser_download_url: String::new(),
-                    size: 0,
-                },
-                GitHubAsset {
-                    name: "app-linux-x86_64-musl.tar.gz".to_string(),
-                    browser_download_url: String::new(),
-                    size: 0,
-                },
-            ],
-        };
-        assert_eq!(
-            client
-                .select_asset(&release, "linux", "x86_64")
-                .map(|asset| asset.name.as_str()),
-            Some("app-linux-x86_64-musl.tar.gz")
-        );
-
-        let docs_only = GitHubRelease {
-            tag_name: "v1".to_string(),
-            name: "v1".to_string(),
-            prerelease: false,
-            assets: vec![GitHubAsset {
-                name: "release-notes.md".to_string(),
-                browser_download_url: String::new(),
-                size: 0,
-            }],
-        };
-        assert!(
-            client
-                .select_asset(&docs_only, "windows", "amd64")
-                .is_none()
-        );
     }
 }

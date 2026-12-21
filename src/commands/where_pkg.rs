@@ -156,17 +156,18 @@ fn get_common_paths() -> Vec<&'static str> {
 }
 
 fn check_language_locations(package: &str, output: &Output) {
-    // Check Python packages
     if let Ok(python_output) = Command::new("python3")
-        .args([
-            "-c",
-            &format!("import {}; print({}.__file__)", package, package),
-        ])
+        .args(python_package_args(package))
         .output()
         && python_output.status.success()
         && let Ok(location) = String::from_utf8(python_output.stdout)
+        && let Some(path) = location
+            .lines()
+            .find_map(|line| line.strip_prefix("Location:"))
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
     {
-        output.info(&format!("🐍 Python package: {}", location.trim()));
+        output.info(&format!("🐍 Python package directory: {path}"));
     }
 
     // Check npm packages
@@ -188,5 +189,30 @@ fn check_language_locations(package: &str, output: &Output) {
         if !trimmed.is_empty() {
             output.info(&format!("💎 Ruby gem: {}", trimmed));
         }
+    }
+}
+
+fn python_package_args(package: &str) -> Vec<String> {
+    vec![
+        "-m".to_owned(),
+        "pip".to_owned(),
+        "show".to_owned(),
+        "--".to_owned(),
+        package.to_owned(),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::python_package_args;
+
+    #[test]
+    fn python_package_name_is_passed_as_data_to_pip() {
+        let package = "demo;print(__import__('os').system('id'))";
+        let arguments = python_package_args(package);
+
+        assert_eq!(&arguments[..4], ["-m", "pip", "show", "--"]);
+        assert_eq!(arguments[4], package);
+        assert!(!arguments.iter().any(|argument| argument == "-c"));
     }
 }

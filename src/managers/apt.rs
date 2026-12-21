@@ -1,3 +1,4 @@
+use super::{validate_package_argument, validate_package_arguments};
 use crate::core::process::Command;
 use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
 use anyhow::{Context, Result, bail};
@@ -143,6 +144,7 @@ impl PackageManager for AptManager {
     }
 
     async fn search(&self, query: &str) -> Result<SearchResult> {
+        validate_package_argument(query, true)?;
         let output = self.run_command("apt", &["search", query], false).await?;
         let packages = self.parse_apt_search(&output);
         let total_count = packages.len();
@@ -154,6 +156,7 @@ impl PackageManager for AptManager {
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         let mut args = vec!["install", "-y"];
         for package in packages {
             args.push(package);
@@ -169,6 +172,7 @@ impl PackageManager for AptManager {
     }
 
     async fn remove(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         let mut args = vec!["remove", "-y"];
         for package in packages {
             args.push(package);
@@ -189,6 +193,9 @@ impl PackageManager for AptManager {
     }
 
     async fn upgrade(&self, packages: Option<&[String]>) -> Result<InstallResult> {
+        if let Some(packages) = packages {
+            validate_package_arguments(packages, false)?;
+        }
         let mut args = vec!["upgrade", "-y"];
 
         if let Some(pkgs) = packages {
@@ -215,6 +222,7 @@ impl PackageManager for AptManager {
     }
 
     async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
+        validate_package_argument(package, false)?;
         match self.run_command("apt", &["show", package], false).await {
             Ok(output) => Ok(self.parse_apt_show(&output)),
             Err(_) => Ok(None), // Package not found
@@ -222,6 +230,7 @@ impl PackageManager for AptManager {
     }
 
     async fn is_installed(&self, packages: &[String]) -> Result<HashMap<String, bool>> {
+        validate_package_arguments(packages, false)?;
         let mut result = HashMap::new();
 
         for package in packages {

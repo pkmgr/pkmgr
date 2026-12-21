@@ -86,6 +86,15 @@ pub struct ProfileScripts {
     pub post_update: Vec<String>,
 }
 
+impl ProfileScripts {
+    pub fn has_commands(&self) -> bool {
+        !self.pre_install.is_empty()
+            || !self.post_install.is_empty()
+            || !self.pre_update.is_empty()
+            || !self.post_update.is_empty()
+    }
+}
+
 impl Profile {
     pub fn new(name: String) -> Self {
         Self {

@@ -1,7 +1,7 @@
 use super::{DistributionCategory, IsoDistribution, distributions, verification};
 use crate::core::config::Config;
 use crate::ui::output::Output;
-use crate::utils::download::{safe_http_client, validate_public_url};
+use crate::utils::download::safe_http_client;
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 
@@ -746,7 +746,6 @@ fn normalize_architecture(value: &str) -> String {
 }
 
 async fn download_resumable(url: &str, destination: &Path, output: &Output) -> Result<()> {
-    validate_public_url(url).await?;
     let client = safe_http_client("pkmgr/1.0.0", std::time::Duration::from_secs(300))?;
     let partial = destination.with_extension(format!(
         "{}.part",
@@ -767,7 +766,7 @@ async fn download_resumable(url: &str, destination: &Path, output: &Output) -> R
         .unwrap_or(0);
     let mut request = client.get(url);
     if offset > 0 {
-        request = request.header(reqwest::header::RANGE, format!("bytes={offset}-"));
+        request = request.header("range", format!("bytes={offset}-"));
     }
     let mut response = request.send().await?;
     if offset > 0 && response.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {

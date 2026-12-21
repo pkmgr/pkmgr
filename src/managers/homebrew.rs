@@ -1,3 +1,4 @@
+use super::{validate_package_argument, validate_package_arguments};
 use crate::core::process::Command;
 use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
 use anyhow::{Context, Result, bail};
@@ -150,6 +151,7 @@ impl PackageManager for HomebrewManager {
     }
 
     async fn search(&self, query: &str) -> Result<SearchResult> {
+        validate_package_argument(query, true)?;
         let output = self.run_command(&["search", query, "--json"]).await?;
         let packages = self.parse_search_json(&output);
         let total_count = packages.len();
@@ -161,6 +163,7 @@ impl PackageManager for HomebrewManager {
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         let mut args = vec!["install"];
         for package in packages {
             args.push(package);
@@ -176,6 +179,7 @@ impl PackageManager for HomebrewManager {
     }
 
     async fn remove(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         let mut args = vec!["uninstall"];
         for package in packages {
             args.push(package);
@@ -196,6 +200,9 @@ impl PackageManager for HomebrewManager {
     }
 
     async fn upgrade(&self, packages: Option<&[String]>) -> Result<InstallResult> {
+        if let Some(packages) = packages {
+            validate_package_arguments(packages, false)?;
+        }
         let args = if let Some(pkgs) = packages {
             let mut args = vec!["upgrade"];
             for package in pkgs {
@@ -221,6 +228,7 @@ impl PackageManager for HomebrewManager {
     }
 
     async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
+        validate_package_argument(package, false)?;
         match self.run_command(&["info", package, "--json"]).await {
             Ok(output) => Ok(self.parse_info_json(&output)),
             Err(_) => Ok(None),
@@ -228,6 +236,7 @@ impl PackageManager for HomebrewManager {
     }
 
     async fn is_installed(&self, packages: &[String]) -> Result<HashMap<String, bool>> {
+        validate_package_arguments(packages, false)?;
         let installed_packages = self.list_installed().await?;
         let installed_names: std::collections::HashSet<String> =
             installed_packages.into_iter().map(|p| p.name).collect();

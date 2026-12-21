@@ -23,7 +23,7 @@ BINDIR ?= $(PROJECT_TMP_DIR)/rust/bin
 RELDIR ?= $(PROJECT_TMP_DIR)/rust/release
 
 TARGET ?= x86_64-unknown-linux-musl
-TARGETS ?= x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin
+TARGETS ?= x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin
 MACOS_SDKROOT ?= $(shell xcrun --sdk macosx --show-sdk-path 2>/dev/null)
 MACOS_SDK_DOCKER_ARGS = $(if $(strip $(MACOS_SDKROOT)),-v "$(MACOS_SDKROOT)":/opt/MacOSX.sdk:ro -e SDKROOT=/opt/MacOSX.sdk)
 DOCKER_MEM ?= 8g
@@ -138,17 +138,23 @@ release: prepare-caches
 	@mkdir -p "$(RELDIR)"
 	$(CARGO_DOCKER) sh -c 'set -eu; \
 	case " $(TARGETS) " in *-apple-darwin*) if [ ! -d "$${SDKROOT:-}" ]; then echo "macOS release targets need an Apple SDK; set MACOS_SDKROOT to a mounted MacOSX.sdk directory" >&2; exit 1; fi ;; esac; \
+	case " $(TARGETS) " in *-unknown-freebsd*) rustup target add --toolchain "$(RUST_TOOLCHAIN)" x86_64-unknown-freebsd; rustup component add --toolchain "$(RUST_TOOLCHAIN)" llvm-tools-preview ;; esac; \
+	freebsd_sysroot="$(PROJECT_TMP_DIR)/freebsd/14.5"; freebsd_archive="$(PROJECT_TMP_DIR)/freebsd/14.5/base.txz"; \
+	case " $(TARGETS) " in *-unknown-freebsd*) mkdir -p "$$freebsd_sysroot"; if [ ! -s "$$freebsd_archive" ]; then curl -fL --retry 3 https://download.freebsd.org/releases/amd64/14.5-RELEASE/base.txz -o "$$freebsd_archive"; fi; printf "%s  %s\\n" d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a4 "$$freebsd_archive" | sha256sum -c -; tar -xJf "$$freebsd_archive" -C "$$freebsd_sysroot" ./lib ./usr/include ./usr/lib ./usr/libdata ;; esac; \
 	export CC_aarch64_pc_windows_gnullvm="/app/packaging/toolchains/zig-clang.sh"; \
 	export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"; \
 	for target in $(TARGETS); do \
 	  case "$$target" in \
 	    *-unknown-linux-musl|*-pc-windows-gnu|aarch64-pc-windows-gnullvm) \
 	      cargo --config .cargo/release-paths.toml --config "target.$$target.rustflags=[\"-C\",\"target-feature=+crt-static\"]" zigbuild --release --target "$$target" ;; \
+	    *-unknown-freebsd) \
+	      CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$$freebsd_sysroot" VERSION="$(VERSION)" COMMIT_ID="$(COMMIT_ID)" BUILD_EPOCH="$(BUILD_EPOCH)" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$$freebsd_sysroot\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target "$$target" ;; \
 	    *) cargo --config .cargo/release-paths.toml zigbuild --release --target "$$target" ;; \
 	  esac; \
 	  case "$$target" in \
 	    x86_64-unknown-linux-musl) artifact="$(PROJECT_NAME)-linux-amd64" ;; \
 	    aarch64-unknown-linux-musl) artifact="$(PROJECT_NAME)-linux-arm64" ;; \
+	    x86_64-unknown-freebsd) artifact="$(PROJECT_NAME)-freebsd-amd64" ;; \
 	    x86_64-pc-windows-gnu) artifact="$(PROJECT_NAME)-windows-amd64.exe" ;; \
 	    aarch64-pc-windows-gnullvm) artifact="$(PROJECT_NAME)-windows-arm64.exe" ;; \
 	    x86_64-apple-darwin) artifact="$(PROJECT_NAME)-darwin-amd64" ;; \
@@ -162,6 +168,10 @@ release: prepare-caches
 	    *-unknown-linux-musl) \
 	      linkage=$$(ldd "$$binary_path" 2>&1) || true; printf '%s\n' "$$linkage"; \
 	      printf '%s\n' "$$linkage" | grep -qiE "not a dynamic executable|statically linked|not a valid dynamic program" ;; \
+	    *-unknown-freebsd) \
+	      llvm_objdump="$$(rustc --print sysroot)/lib/rustlib/$$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; \
+	      test -x "$$llvm_objdump"; freebsd_headers=$$("$$llvm_objdump" -p "$$binary_path" | grep -E "^[[:space:]]*(NEEDED|INTERP)([[:space:]]|$$)" || true); \
+	      if [ -n "$$freebsd_headers" ]; then echo "Unexpected dynamic ELF metadata in FreeBSD binary: $$freebsd_headers" >&2; exit 1; fi ;; \
 	    *-apple-darwin) \
 	      llvm_objdump="$$(rustc --print sysroot)/lib/rustlib/$$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; \
 	      test -x "$$llvm_objdump"; linkage=$$("$$llvm_objdump" --macho --dylibs-used "$$binary_path"); \

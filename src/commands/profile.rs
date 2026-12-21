@@ -210,7 +210,7 @@ fn show_templates(output: &Output) -> Result<()> {
 
 fn profile_apply_warning(name: &str) -> String {
     format!(
-        "This will apply all settings and packages from profile '{name}', including any pre-install or post-install shell scripts."
+        "This will apply all supported settings and packages from profile '{name}'. Shell commands stored in a profile are not executed."
     )
 }
 
@@ -219,10 +219,10 @@ mod tests {
     use super::profile_apply_warning;
 
     #[test]
-    fn profile_apply_confirmation_discloses_script_execution() {
+    fn profile_apply_confirmation_discloses_that_profile_scripts_do_not_run() {
         assert_eq!(
             profile_apply_warning("developer"),
-            "This will apply all settings and packages from profile 'developer', including any pre-install or post-install shell scripts."
+            "This will apply all supported settings and packages from profile 'developer'. Shell commands stored in a profile are not executed."
         );
     }
 }

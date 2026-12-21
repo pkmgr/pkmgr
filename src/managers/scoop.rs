@@ -1,3 +1,4 @@
+use super::{validate_package_argument, validate_package_arguments};
 use crate::core::process::Command;
 use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
 use crate::ui::output::Output;
@@ -118,6 +119,7 @@ impl PackageManager for ScoopManager {
     }
 
     async fn search(&self, query: &str) -> Result<SearchResult> {
+        validate_package_argument(query, true)?;
         if !self.ensure_available().await? {
             return Err(anyhow::anyhow!("Scoop is not available"));
         }
@@ -140,6 +142,7 @@ impl PackageManager for ScoopManager {
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         if !self.ensure_available().await? {
             return Err(anyhow::anyhow!("Scoop is not available"));
         }
@@ -173,6 +176,7 @@ impl PackageManager for ScoopManager {
     }
 
     async fn remove(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         if !self.ensure_available().await? {
             return Err(anyhow::anyhow!("Scoop is not available"));
         }
@@ -221,6 +225,9 @@ impl PackageManager for ScoopManager {
     }
 
     async fn upgrade(&self, packages: Option<&[String]>) -> Result<InstallResult> {
+        if let Some(packages) = packages {
+            validate_package_arguments(packages, false)?;
+        }
         if !self.ensure_available().await? {
             return Err(anyhow::anyhow!("Scoop is not available"));
         }
@@ -269,6 +276,7 @@ impl PackageManager for ScoopManager {
     }
 
     async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
+        validate_package_argument(package, false)?;
         if !self.ensure_available().await? {
             return Ok(None);
         }
@@ -305,6 +313,7 @@ impl PackageManager for ScoopManager {
     }
 
     async fn is_installed(&self, packages: &[String]) -> Result<HashMap<String, bool>> {
+        validate_package_arguments(packages, false)?;
         let installed_packages = self.list_installed().await?;
         let installed_names: std::collections::HashSet<String> =
             installed_packages.into_iter().map(|p| p.name).collect();

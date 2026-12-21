@@ -464,14 +464,6 @@ impl ProfileManager {
 
         self.output.section(&format!("Applying profile: {}", name));
 
-        // Run pre-install scripts
-        if !profile.scripts.pre_install.is_empty() {
-            self.output.progress("Running pre-install scripts...");
-            for script in &profile.scripts.pre_install {
-                self.run_script(script)?;
-            }
-        }
-
         // Install system packages
         if !profile.packages.system.is_empty() {
             self.output.section("Installing system packages");
@@ -496,32 +488,7 @@ impl ProfileManager {
             }
         }
 
-        // Run post-install scripts
-        if !profile.scripts.post_install.is_empty() {
-            self.output.progress("Running post-install scripts...");
-            for script in &profile.scripts.post_install {
-                self.run_script(script)?;
-            }
-        }
-
         self.output.success("Profile applied successfully");
-
-        Ok(())
-    }
-
-    /// Run a script command
-    fn run_script(&self, script: &str) -> Result<()> {
-        self.output.info(&format!("Running: {}", script));
-
-        let status = std::process::Command::new("sh")
-            .arg("-c")
-            .arg(script)
-            .status()
-            .context("Failed to run script")?;
-
-        if !status.success() {
-            bail!("Script failed: {}", script);
-        }
 
         Ok(())
     }
@@ -570,9 +537,9 @@ fn validate_profile_for_apply(profile: &Profile, native_manager: Option<&str>) -
     if !profile.environment.is_empty() {
         unsupported.push("environment variables (apply them in your shell before continuing)");
     }
-    if !profile.scripts.pre_update.is_empty() || !profile.scripts.post_update.is_empty() {
+    if profile.scripts.has_commands() {
         unsupported
-            .push("pre-update and post-update scripts (profile apply does not perform updates)");
+            .push("profile shell scripts (pkmgr does not execute commands stored in profiles)");
     }
 
     if unsupported.is_empty() {
@@ -636,8 +603,6 @@ mod tests {
             source: None,
             options: HashMap::new(),
         });
-        profile.scripts.pre_install.push("echo pre".into());
-        profile.scripts.post_install.push("echo post".into());
         assert!(validate_profile_for_apply(&profile, Some("apt")).is_ok());
     }
 
@@ -685,7 +650,7 @@ mod tests {
             "system package source constraints",
             "system package options",
             "environment variables",
-            "pre-update and post-update scripts",
+            "profile shell scripts",
             "No profile changes were applied",
         ] {
             assert!(
@@ -856,9 +821,21 @@ mod tests {
     }
 
     #[test]
-    fn profile_scripts_propagate_success_and_failure_without_hidden_recovery() {
-        let manager = manager();
-        assert!(manager.run_script("true").is_ok());
-        assert!(manager.run_script("false").is_err());
+    fn profile_apply_rejects_shell_scripts_before_applying_packages() {
+        let mut profile = Profile::new("unsafe".into());
+        profile
+            .scripts
+            .pre_install
+            .push("touch /tmp/profile-ran".into());
+
+        let error = validate_profile_for_apply(&profile, None)
+            .expect_err("profile commands must not be executed");
+
+        assert!(error.to_string().contains("profile shell scripts"));
+        assert!(
+            error
+                .to_string()
+                .contains("No profile changes were applied")
+        );
     }
 }

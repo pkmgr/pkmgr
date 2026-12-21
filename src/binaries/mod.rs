@@ -1,6 +1,6 @@
-use crate::utils::download::{safe_http_client, validate_public_url};
+use crate::utils::download::{SafeHttpClient, safe_http_client};
 use anyhow::{Context, Result, bail};
-use reqwest::{Client, Url};
+use reqwest::Url;
 use serde_json::Value;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -234,7 +234,7 @@ impl SearchSource {
 }
 
 pub struct ReleaseClient {
-    client: Client,
+    client: SafeHttpClient,
 }
 
 impl ReleaseClient {
@@ -246,10 +246,9 @@ impl ReleaseClient {
 
     pub async fn releases(&self, repository: &Repository) -> Result<Vec<Release>> {
         let url = repository.release_api_url();
-        validate_public_url(&url).await?;
         let response = self
             .client
-            .get(url)
+            .get(&url)
             .header("Accept", "application/json")
             .send()
             .await
@@ -374,7 +373,6 @@ impl ReleaseClient {
     }
 
     async fn request_json(&self, url: &str) -> Result<Value> {
-        validate_public_url(url).await?;
         let response = self
             .client
             .get(url)

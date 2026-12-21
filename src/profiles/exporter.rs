@@ -1,6 +1,6 @@
 use super::Profile;
 use crate::ui::output::Output;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use serde_json;
 use std::fs;
 use std::path::Path;
@@ -67,6 +67,12 @@ impl ProfileExporter {
 
     /// Export as shell script
     fn export_shell(&self, profile: &Profile, output_path: &Path) -> Result<()> {
+        if profile.scripts.has_commands() {
+            bail!(
+                "Cannot export profile shell commands; pkmgr does not execute commands stored in profiles"
+            );
+        }
+
         let mut script = String::new();
 
         script.push_str("#!/bin/bash\n");
@@ -91,15 +97,6 @@ impl ProfileExporter {
                     anyhow::bail!("Invalid environment variable name in profile: {key}");
                 }
                 script.push_str(&format!("export {key}={}\n", shell_quote(value)));
-            }
-            script.push('\n');
-        }
-
-        // Pre-install scripts
-        if !profile.scripts.pre_install.is_empty() {
-            script.push_str("# Pre-install scripts\n");
-            for cmd in &profile.scripts.pre_install {
-                script.push_str(&format!("{}\n", cmd));
             }
             script.push('\n');
         }
@@ -155,15 +152,6 @@ impl ProfileExporter {
                     shell_quote(&repository)
                 ));
                 script.push('\n');
-            }
-            script.push('\n');
-        }
-
-        // Post-install scripts
-        if !profile.scripts.post_install.is_empty() {
-            script.push_str("# Post-install scripts\n");
-            for cmd in &profile.scripts.post_install {
-                script.push_str(&format!("{}\n", cmd));
             }
             script.push('\n');
         }
@@ -472,9 +460,6 @@ mod tests {
             version: Some("v1.2.3".to_string()),
             asset_pattern: None,
         });
-        profile.scripts.pre_install.push("echo pre".to_string());
-        profile.scripts.post_install.push("echo post".to_string());
-
         let shell_path = temp.path().join("profile.sh");
         ProfileExporter::new(output())
             .export_shell(&profile, &shell_path)
@@ -486,8 +471,6 @@ mod tests {
             "pkmgr repos add 'https://repo.example/packages'",
             "pkmgr 'python' install 'pytest@8.0'",
             "pkmgr binary install 'example/tool@v1.2.3'",
-            "echo pre",
-            "echo post",
         ] {
             assert!(
                 shell.contains(expected),
@@ -506,6 +489,24 @@ mod tests {
         assert!(docker.contains("pkmgr 'python' install 'pytest@8.0'"));
         assert!(docker.contains("pkmgr binary install 'example/tool@v1.2.3'"));
         assert!(docker.ends_with("CMD [\"/bin/bash\"]\n"));
+    }
+
+    #[test]
+    fn shell_export_rejects_profile_commands() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let mut profile = sample_profile();
+        profile
+            .scripts
+            .pre_install
+            .push("touch /tmp/profile-ran".into());
+        let shell_path = temp.path().join("profile.sh");
+
+        let error = ProfileExporter::new(output())
+            .export_shell(&profile, &shell_path)
+            .expect_err("profile commands must not be exported as shell code");
+
+        assert!(error.to_string().contains("does not execute commands"));
+        assert!(!shell_path.exists());
     }
 
     #[test]

@@ -1,3 +1,4 @@
+use super::{validate_package_argument, validate_package_arguments};
 use crate::core::platform::PackageManager as PlatformPackageManager;
 use crate::core::process::Command;
 use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
@@ -61,21 +62,8 @@ impl NativeManager {
         }
     }
 
-    fn validate_arguments(values: &[String], allow_whitespace: bool) -> Result<()> {
-        for value in values {
-            if value.trim().is_empty()
-                || value.starts_with('-')
-                || value.chars().any(char::is_control)
-                || (!allow_whitespace && value.chars().any(char::is_whitespace))
-            {
-                bail!("Invalid package or query argument: {value:?}");
-            }
-        }
-        Ok(())
-    }
-
     fn plan(&self, operation: Operation, values: &[String]) -> Result<CommandPlan> {
-        Self::validate_arguments(values, matches!(operation, Operation::Search))?;
+        validate_package_arguments(values, matches!(operation, Operation::Search))?;
         if matches!(operation, Operation::Search) && values.is_empty() {
             bail!("A package search query is required");
         }
@@ -481,7 +469,8 @@ impl PackageManager for NativeManager {
         Ok(self.parse_output(&output, true))
     }
 
-    async fn info(&self, _package: &str) -> Result<Option<PackageInfo>> {
+    async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
+        validate_package_argument(package, false)?;
         bail!(
             "Package detail lookup is not supported reliably for {}",
             self.manager
@@ -489,6 +478,7 @@ impl PackageManager for NativeManager {
     }
 
     async fn is_installed(&self, packages: &[String]) -> Result<HashMap<String, bool>> {
+        validate_package_arguments(packages, false)?;
         let installed = self
             .list_installed()
             .await?

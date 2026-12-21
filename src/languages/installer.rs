@@ -1,7 +1,7 @@
 use crate::core::config::Config;
 use crate::core::process::Command;
 use crate::ui::output::Output;
-use crate::utils::download::Downloader;
+use crate::utils::download::{Downloader, safe_http_client};
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use tokio::fs;
@@ -684,10 +684,7 @@ impl LanguageInstaller {
 }
 
 async fn fetch_text(url: &str) -> Result<String> {
-    reqwest::Client::builder()
-        .user_agent("pkmgr/1.0.0")
-        .timeout(std::time::Duration::from_secs(30))
-        .build()?
+    safe_http_client("pkmgr/1.0.0", std::time::Duration::from_secs(30))?
         .get(url)
         .send()
         .await

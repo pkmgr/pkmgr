@@ -52,6 +52,8 @@ jobs:
             artifact: linux-amd64
           - target: aarch64-unknown-linux-musl
             artifact: linux-arm64
+          - target: x86_64-unknown-freebsd
+            artifact: freebsd-amd64
           - target: x86_64-pc-windows-gnu
             artifact: windows-amd64.exe
           - target: aarch64-pc-windows-gnullvm
@@ -68,8 +70,20 @@ jobs:
           COMMIT_ID="${{ needs.metadata.outputs.commit_id }}"
           export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
           export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+          FREEBSD_SYSROOT="$RUNNER_TEMP/pkmgr-freebsd/14.5"
+          prepare_freebsd_sysroot() {
+            mkdir -p "$FREEBSD_SYSROOT"
+            FREEBSD_ARCHIVE="$FREEBSD_SYSROOT/base.txz"
+            curl -fL --retry 3 https://download.freebsd.org/releases/amd64/14.5-RELEASE/base.txz -o "$FREEBSD_ARCHIVE"
+            printf '%s  %s\n' d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a4 "$FREEBSD_ARCHIVE" | sha256sum -c -
+            tar -xJf "$FREEBSD_ARCHIVE" -C "$FREEBSD_SYSROOT" ./lib ./usr/include ./usr/lib ./usr/libdata
+            rustup target add --toolchain "$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" x86_64-unknown-freebsd
+            rustup component add --toolchain "$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" llvm-tools-preview
+          }
+          if [ '${{ matrix.target }}' = x86_64-unknown-freebsd ]; then prepare_freebsd_sysroot; fi
           case "${{ matrix.target }}" in
             *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.${{ matrix.target }}.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target '${{ matrix.target }}' ;;
+            *-unknown-freebsd) CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$FREEBSD_SYSROOT" VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$FREEBSD_SYSROOT\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target x86_64-unknown-freebsd ;;
             *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target '${{ matrix.target }}' ;;
           esac
           mkdir -p binaries
@@ -80,6 +94,13 @@ jobs:
               LINKAGE="$(ldd "target/${{ matrix.target }}/release/$BIN" 2>&1 || true)"
               printf '%s\n' "$LINKAGE"
               grep -qiE 'not a dynamic executable|statically linked|not a valid dynamic program' <<< "$LINKAGE"
+              ;;
+            *-unknown-freebsd)
+              LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
+              test -x "$LLVM_OBJDUMP"
+              "$LLVM_OBJDUMP" -p "target/${{ matrix.target }}/release/$BIN" | tee binaries/linkage.txt
+              if grep -Eq '^[[:space:]]*(NEEDED|INTERP)([[:space:]]|$)' binaries/linkage.txt; then echo '::error::Unexpected dynamic ELF metadata in FreeBSD binary'; exit 1; fi
+              rm -- binaries/linkage.txt
               ;;
             *-pc-windows-*)
               LLVM_OBJDUMP="$(rustc +stable --print sysroot)/lib/rustlib/$(rustc +stable -vV | sed -n 's/^host: //p')/bin/llvm-objdump"

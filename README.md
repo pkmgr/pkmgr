@@ -153,6 +153,13 @@ saved settings. `pkmgr config theme` opens a selector for dark, light, or
 automatic mode and saves the choice for future runs. Theme defaults to dark;
 automatic mode follows the operating-system preference when available.
 
+Profiles can be imported from local JSON or TOML files and applied with
+`pkmgr profile apply`. pkmgr does not execute shell commands stored in a
+profile; applying one with commands or exporting it as a shell script fails
+before changes are made or a script is written. JSON and TOML exports preserve
+profile data without executing it. Review profile contents before applying
+package selections.
+
 Environment variables that affect runtime behavior:
 
 - `PKMGR_CONFIG__<SECTION>__<KEY>`: override an existing TOML setting by its
@@ -168,10 +175,30 @@ Environment variables that affect runtime behavior:
 - `NO_COLOR`: any non-empty value disables ANSI color and emoji output.
 - `TERM=dumb` and `CI=true`: prevent automatic selection of color-dependent
   interactive terminal behavior.
+- `GITHUB_ACTIONS`, `GITLAB_CI`, `CIRCLECI`, `BUILDKITE`, `TF_BUILD`,
+  `APPVEYOR`, `TRAVIS`, `JENKINS_URL`, and `TEAMCITY_VERSION`: identify
+  automated runs and keep automatic UI selection non-interactive.
+- `SSH_CONNECTION`, `SSH_CLIENT`, `SSH_TTY`, `MOSH_IP`, and `MOSH_KEY`: mark
+  remote sessions so automatic mode does not select a local GUI.
 - `SHELL`: used to detect the shell for `pkmgr --shell init` and
   `pkmgr --shell completions` when no shell is specified.
+- `PSModulePath`, `ComSpec`, `BASH_VERSION`, `ZSH_VERSION`, `FISH_VERSION`,
+  and `NU_VERSION`: fallback shell detection markers used by shell integration.
 - `EDITOR`: selects the editor used by `pkmgr profile edit`; defaults to
   `nano` when unset.
+- `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_CACHE_HOME`: select
+  per-user configuration, data, and cache directories; `XDG_STATE_HOME`
+  selects the log directory on Linux and BSD.
+- `TMPDIR`: selects the root for temporary operation data.
+- `PATH`: locates native package tools and commands used by shell integration.
+- `USER` or `USERNAME`: fallback username lookup for shell detection;
+  `ProgramFiles`: Windows system-scope binary installation directory.
+- `LANG`, `LC_ALL`, and `LC_NUMERIC`: select the locale used for human-readable
+  number grouping.
+- `COLORTERM=truecolor` or `COLORTERM=24bit`: enables true-color TUI output
+  when ANSI color is otherwise allowed.
+- `VIRTUAL_ENV`: when set, Python package installs use the active environment;
+  otherwise pkmgr requests a user-level pip install.
 - `PKMGR_TORRENT_CLIENT`: optional path to an aria2c-compatible torrent client
   for ISO downloads when direct download fails and torrent metadata is
   available.

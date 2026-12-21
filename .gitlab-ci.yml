@@ -167,14 +167,27 @@ release:
       set -euo pipefail
       export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
       export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
-      for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
+      FREEBSD_SYSROOT="${RUNNER_TEMP:-${TMPDIR:-$HOME/.local/tmp}/casjay/pkmgr}/freebsd/14.5"
+      prepare_freebsd_sysroot() {
+        mkdir -p "$FREEBSD_SYSROOT"
+        FREEBSD_ARCHIVE="$FREEBSD_SYSROOT/base.txz"
+        curl -fL --retry 3 https://download.freebsd.org/releases/amd64/14.5-RELEASE/base.txz -o "$FREEBSD_ARCHIVE"
+        printf '%s  %s\n' d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a4 "$FREEBSD_ARCHIVE" | sha256sum -c -
+        tar -xJf "$FREEBSD_ARCHIVE" -C "$FREEBSD_SYSROOT" ./lib ./usr/include ./usr/lib ./usr/libdata
+        rustup target add --toolchain "$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" x86_64-unknown-freebsd
+        rustup component add --toolchain "$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" llvm-tools-preview
+      }
+      prepare_freebsd_sysroot
+      for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
         case "$TARGET" in
           *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
+          *-unknown-freebsd) CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$FREEBSD_SYSROOT" VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$FREEBSD_SYSROOT\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target x86_64-unknown-freebsd ;;
           *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
         esac
         case "$TARGET" in
         x86_64-unknown-linux-musl) ARTIFACT="$CI_PROJECT_NAME-linux-amd64"; BIN=pkmgr ;;
         aarch64-unknown-linux-musl) ARTIFACT="$CI_PROJECT_NAME-linux-arm64"; BIN=pkmgr ;;
+        x86_64-unknown-freebsd) ARTIFACT="$CI_PROJECT_NAME-freebsd-amd64"; BIN=pkmgr ;;
         x86_64-pc-windows-gnu) ARTIFACT="$CI_PROJECT_NAME-windows-amd64.exe"; BIN=pkmgr.exe ;;
         aarch64-pc-windows-gnullvm) ARTIFACT="$CI_PROJECT_NAME-windows-arm64.exe"; BIN=pkmgr.exe ;;
         x86_64-apple-darwin) ARTIFACT="$CI_PROJECT_NAME-darwin-amd64"; BIN=pkmgr ;;
@@ -183,6 +196,7 @@ release:
         cp "target/$TARGET/release/$BIN" "binaries/$ARTIFACT"
         case "$TARGET" in
           *-unknown-linux-musl) LINKAGE="$(ldd "target/$TARGET/release/$BIN" 2>&1)"; printf '%s\n' "$LINKAGE"; grep -qE 'not a dynamic executable|statically linked' <<< "$LINKAGE" ;;
+          *-unknown-freebsd) LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"; test -x "$LLVM_OBJDUMP"; "$LLVM_OBJDUMP" -p "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; if grep -Eq '^[[:space:]]*(NEEDED|INTERP)([[:space:]]|$)' binaries/linkage.txt; then echo '::error::Unexpected dynamic ELF metadata in FreeBSD binary'; exit 1; fi; rm -- binaries/linkage.txt ;;
           *-apple-darwin) LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"; test -x "$LLVM_OBJDUMP"; LINKAGE="$("$LLVM_OBJDUMP" --macho --dylibs-used "target/$TARGET/release/$BIN")"; printf '%s\n' "$LINKAGE"; if sed -n '2,$p' <<< "$LINKAGE" | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\.B\.dylib|libSystem\.B\.dylib([[:space:]]|$))'; then echo '::error::Unexpected non-Apple dynamic library dependency'; exit 1; fi ;;
           *-pc-windows-*) LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"; test -x "$LLVM_OBJDUMP"; "$LLVM_OBJDUMP" --private-headers "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"; test -n "$dependencies"; if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\.dll$' <<< "$dependencies"; then echo '::error::Unexpected non-Windows system DLL dependency'; exit 1; fi; rm -- binaries/linkage.txt ;;
         esac
@@ -222,6 +236,8 @@ release:
           url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-linux-amd64
         - name: Linux arm64
           url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-linux-arm64
+        - name: FreeBSD amd64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-freebsd-amd64
         - name: Windows amd64
           url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-windows-amd64.exe
         - name: Windows arm64

@@ -65,14 +65,6 @@ pub async fn execute(package: String, _cli: &Cli, _config: &Config, output: &Out
         }
     }
 
-    // Check if it's a command and get help text
-    output.info("🔍 Checking command help...");
-    if let Some(help_text) = get_command_help(&package) {
-        found_info = true;
-        output.success("✅ Found command help:");
-        output.info(&format!("💡 {}", help_text));
-    }
-
     // Check language-specific package managers
     output.info("🔍 Checking language package managers...");
     check_language_packages(&package, output, &mut found_info).await;
@@ -130,34 +122,6 @@ fn get_man_description(package: &str) -> Option<String> {
             let first_line = result.lines().next().unwrap_or("").trim();
             if !first_line.is_empty() {
                 return Some(first_line.to_string());
-            }
-        }
-    }
-
-    None
-}
-
-fn get_command_help(package: &str) -> Option<String> {
-    // Try common help flags
-    let help_flags = ["--help", "-h", "help", "/help", "/?"];
-
-    for flag in &help_flags {
-        if let Ok(output) = Command::new(package).arg(flag).output()
-            && output.status.success()
-            && let Ok(help_text) = String::from_utf8(output.stdout)
-        {
-            // Get first meaningful line (usually a description)
-            for line in help_text.lines() {
-                let trimmed = line.trim();
-                if !trimmed.is_empty()
-                    && !trimmed.starts_with("Usage:")
-                    && !trimmed.starts_with("usage:")
-                    && !trimmed.starts_with(&package.to_uppercase())
-                    && !trimmed.starts_with(package)
-                    && trimmed.len() > 10
-                {
-                    return Some(trimmed.to_string());
-                }
             }
         }
     }

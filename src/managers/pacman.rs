@@ -1,3 +1,4 @@
+use super::{validate_package_argument, validate_package_arguments};
 use crate::core::process::Command;
 use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
 use anyhow::{Context, Result, bail};
@@ -167,6 +168,7 @@ impl PackageManager for PacmanManager {
     }
 
     async fn search(&self, query: &str) -> Result<SearchResult> {
+        validate_package_argument(query, true)?;
         let output = self.run_command(&["-Ss", query], false).await?;
         let packages = self.parse_search_results(&output);
         let total_count = packages.len();
@@ -178,6 +180,7 @@ impl PackageManager for PacmanManager {
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         let mut args = vec!["-S"];
         for package in packages {
             args.push(package);
@@ -193,6 +196,7 @@ impl PackageManager for PacmanManager {
     }
 
     async fn remove(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         let mut args = vec!["-R"];
         for package in packages {
             args.push(package);
@@ -213,6 +217,9 @@ impl PackageManager for PacmanManager {
     }
 
     async fn upgrade(&self, packages: Option<&[String]>) -> Result<InstallResult> {
+        if let Some(packages) = packages {
+            validate_package_arguments(packages, false)?;
+        }
         let args = if let Some(pkgs) = packages {
             let mut args = vec!["-S"];
             for package in pkgs {
@@ -238,6 +245,7 @@ impl PackageManager for PacmanManager {
     }
 
     async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
+        validate_package_argument(package, false)?;
         // Try local package first
         if let Ok(output) = self.run_command(&["-Qi", package], false).await {
             return Ok(self.parse_package_info(&output));
@@ -251,6 +259,7 @@ impl PackageManager for PacmanManager {
     }
 
     async fn is_installed(&self, packages: &[String]) -> Result<HashMap<String, bool>> {
+        validate_package_arguments(packages, false)?;
         let mut result = HashMap::new();
 
         for package in packages {

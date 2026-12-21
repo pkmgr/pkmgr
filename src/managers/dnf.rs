@@ -1,3 +1,4 @@
+use super::{validate_package_argument, validate_package_arguments};
 use crate::core::process::Command;
 use crate::core::{InstallResult, PackageInfo, PackageManager, SearchResult};
 use anyhow::{Context, Result, bail};
@@ -152,6 +153,7 @@ impl PackageManager for DnfManager {
     }
 
     async fn search(&self, query: &str) -> Result<SearchResult> {
+        validate_package_argument(query, true)?;
         let output = self.run_command(&["search", query], false).await?;
         let packages = self.parse_search_results(&output);
         let total_count = packages.len();
@@ -163,6 +165,7 @@ impl PackageManager for DnfManager {
     }
 
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         let mut args = vec!["install"];
         for package in packages {
             args.push(package);
@@ -178,6 +181,7 @@ impl PackageManager for DnfManager {
     }
 
     async fn remove(&self, packages: &[String]) -> Result<InstallResult> {
+        validate_package_arguments(packages, false)?;
         let mut args = vec!["remove"];
         for package in packages {
             args.push(package);
@@ -198,6 +202,9 @@ impl PackageManager for DnfManager {
     }
 
     async fn upgrade(&self, packages: Option<&[String]>) -> Result<InstallResult> {
+        if let Some(packages) = packages {
+            validate_package_arguments(packages, false)?;
+        }
         let mut args = vec!["upgrade"];
 
         if let Some(pkgs) = packages {
@@ -222,6 +229,7 @@ impl PackageManager for DnfManager {
     }
 
     async fn info(&self, package: &str) -> Result<Option<PackageInfo>> {
+        validate_package_argument(package, false)?;
         match self.run_command(&["info", package], false).await {
             Ok(output) => Ok(self.parse_package_info(&output)),
             Err(_) => Ok(None), // Package not found
@@ -229,6 +237,7 @@ impl PackageManager for DnfManager {
     }
 
     async fn is_installed(&self, packages: &[String]) -> Result<HashMap<String, bool>> {
+        validate_package_arguments(packages, false)?;
         let mut result = HashMap::new();
 
         for package in packages {

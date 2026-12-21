@@ -2,7 +2,7 @@ use crate::core::{
     platform::{PackageManager as PlatformPackageManager, PlatformInfo},
     traits::PackageManager,
 };
-use anyhow::Result;
+use anyhow::{Result, bail};
 
 pub mod apt;
 pub mod chocolatey;
@@ -12,6 +12,24 @@ pub mod native;
 pub mod pacman;
 pub mod scoop;
 pub mod winget;
+
+pub(crate) fn validate_package_argument(value: &str, allow_whitespace: bool) -> Result<()> {
+    if value.trim().is_empty()
+        || value.trim_start().starts_with('-')
+        || value.chars().any(char::is_control)
+        || (!allow_whitespace && value.chars().any(char::is_whitespace))
+    {
+        bail!("Invalid package or query argument: {value:?}");
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_package_arguments(values: &[String], allow_whitespace: bool) -> Result<()> {
+    for value in values {
+        validate_package_argument(value, allow_whitespace)?;
+    }
+    Ok(())
+}
 
 pub struct PackageManagerFactory;
 
@@ -50,6 +68,14 @@ impl PackageManagerFactory {
 mod tests {
     use super::*;
     use crate::core::platform::{Architecture, Platform};
+
+    fn is_validation_error<T>(result: Result<T>) -> bool {
+        result.err().is_some_and(|error| {
+            error
+                .to_string()
+                .contains("Invalid package or query argument")
+        })
+    }
 
     fn platform_info(manager: PlatformPackageManager) -> PlatformInfo {
         PlatformInfo {
@@ -98,5 +124,41 @@ mod tests {
                 .to_string()
                 .contains("No package manager")
         );
+    }
+
+    #[test]
+    fn package_arguments_reject_options_and_control_characters() {
+        for value in ["--allow-unauthenticated", " -force", "pkg\nname", "\t"] {
+            assert!(validate_package_argument(value, true).is_err(), "{value:?}");
+        }
+        assert!(validate_package_argument("search terms", true).is_ok());
+        assert!(validate_package_argument("package name", false).is_err());
+    }
+
+    #[tokio::test]
+    async fn every_adapter_rejects_option_inputs_before_running_tools() {
+        let managers: Vec<Box<dyn PackageManager>> = vec![
+            Box::new(apt::AptManager::new()),
+            Box::new(dnf::DnfManager::new()),
+            Box::new(pacman::PacmanManager::new()),
+            Box::new(homebrew::HomebrewManager::new()),
+            Box::new(chocolatey::ChocolateyManager::new()),
+            Box::new(scoop::ScoopManager::new()),
+            Box::new(winget::WingetManager::new()),
+            Box::new(
+                native::NativeManager::new(PlatformPackageManager::Yum)
+                    .expect("native package manager"),
+            ),
+        ];
+        let packages = vec!["--allow-unauthenticated".to_owned()];
+
+        for manager in managers {
+            assert!(is_validation_error(manager.search(" --help").await));
+            assert!(is_validation_error(manager.install(&packages).await));
+            assert!(is_validation_error(manager.remove(&packages).await));
+            assert!(is_validation_error(manager.upgrade(Some(&packages)).await));
+            assert!(is_validation_error(manager.info("--help").await));
+            assert!(is_validation_error(manager.is_installed(&packages).await));
+        }
     }
 }

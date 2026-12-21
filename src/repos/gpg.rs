@@ -1,6 +1,6 @@
 use crate::core::process::Command as AsyncCommand;
 use crate::ui::output::Output;
-use crate::utils::download::{safe_http_client, validate_public_url};
+use crate::utils::download::safe_http_client;
 use anyhow::{Context, Result, bail};
 use std::path::Path;
 
@@ -15,8 +15,6 @@ impl GpgManager {
 
     /// Import a GPG key from a URL
     pub(super) async fn import_key_from_url(&self, url: &str) -> Result<String> {
-        validate_public_url(url).await?;
-
         // Download the key
         let client = safe_http_client("pkmgr/1.0.0", std::time::Duration::from_secs(30))?;
         let key_data = self
@@ -201,7 +199,7 @@ mod tests {
             .import_key_from_url("http://127.0.0.1/key.asc")
             .await
             .expect_err("private hosts must be rejected before fetching a key");
-        assert!(error.to_string().contains("private or reserved"));
+        assert!(format!("{error:#}").contains("private or reserved"));
     }
 
     #[test]

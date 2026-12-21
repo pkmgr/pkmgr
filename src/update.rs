@@ -1,4 +1,5 @@
 use crate::ui::{output::Output, progress::ProgressManager};
+use crate::utils::download::{SafeHttpClient, safe_http_client};
 use anyhow::{Context, Result};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
@@ -175,10 +176,7 @@ impl UpdateManager {
             }
         };
 
-        let client = reqwest::ClientBuilder::new()
-            .user_agent("pkmgr")
-            .timeout(std::time::Duration::from_secs(30))
-            .build()?;
+        let client = safe_http_client("pkmgr/1.0.0", std::time::Duration::from_secs(30))?;
 
         let response = client.get(&url).send().await?;
 
@@ -240,10 +238,7 @@ impl UpdateManager {
             self.repo_owner, self.repo_name, tag
         );
 
-        let client = reqwest::ClientBuilder::new()
-            .user_agent("pkmgr")
-            .timeout(std::time::Duration::from_secs(300))
-            .build()?;
+        let client = safe_http_client("pkmgr/1.0.0", std::time::Duration::from_secs(300))?;
 
         let expected_sha256 = fetch_asset_sha256(&client, &checksum_url, &binary_name).await?;
         let response = client.get(&download_url).send().await?.error_for_status()?;
@@ -370,11 +365,13 @@ fn release_asset_name(project_name: &str, os: &str, arch: &str) -> Result<String
         "linux" => "linux",
         "windows" => "windows",
         "macos" => "darwin",
+        "freebsd" => "freebsd",
         _ => anyhow::bail!("Self-updates are unavailable for operating system '{os}'"),
     };
-    let architecture = match arch {
-        "x86_64" => "amd64",
-        "aarch64" => "arm64",
+    let architecture = match (platform, arch) {
+        ("linux" | "windows" | "darwin", "x86_64") => "amd64",
+        ("linux" | "windows" | "darwin", "aarch64") => "arm64",
+        ("freebsd", "x86_64") => "amd64",
         _ => anyhow::bail!("Self-updates are unavailable for architecture '{arch}'"),
     };
     let extension = if platform == "windows" { ".exe" } else { "" };
@@ -384,7 +381,7 @@ fn release_asset_name(project_name: &str, os: &str, arch: &str) -> Result<String
 }
 
 async fn fetch_asset_sha256(
-    client: &reqwest::Client,
+    client: &SafeHttpClient,
     manifest_url: &str,
     asset_name: &str,
 ) -> Result<String> {
@@ -619,6 +616,7 @@ mod tests {
             ("windows", "aarch64", "pkmgr-windows-arm64.exe"),
             ("macos", "x86_64", "pkmgr-darwin-amd64"),
             ("macos", "aarch64", "pkmgr-darwin-arm64"),
+            ("freebsd", "x86_64", "pkmgr-freebsd-amd64"),
         ] {
             assert_eq!(
                 release_asset_name("pkmgr", os, arch).expect("supported artifact"),
@@ -629,7 +627,7 @@ mod tests {
 
     #[test]
     fn release_asset_names_reject_unpublished_targets() {
-        assert!(release_asset_name("pkmgr", "freebsd", "x86_64").is_err());
+        assert!(release_asset_name("pkmgr", "freebsd", "aarch64").is_err());
         assert!(release_asset_name("pkmgr", "linux", "x86").is_err());
     }
 
