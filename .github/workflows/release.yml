@@ -70,7 +70,7 @@ jobs:
           COMMIT_ID="${{ needs.metadata.outputs.commit_id }}"
           export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
           export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
-          FREEBSD_SYSROOT="$RUNNER_TEMP/pkmgr-freebsd/14.5"
+          FREEBSD_SYSROOT="$RUNNER_TEMP/freebsd/14.5"
           prepare_freebsd_sysroot() {
             mkdir -p "$FREEBSD_SYSROOT"
             FREEBSD_ARCHIVE="$FREEBSD_SYSROOT/base.txz"
@@ -131,11 +131,11 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE=1 brew install colima docker
       - name: Configure isolated Colima profile
         run: |
-          export COLIMA_HOME="$RUNNER_TEMP/pkmgr-colima"
-          export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
+          export COLIMA_HOME="$RUNNER_TEMP/colima"
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
           SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
           test -d "$SDKROOT"
-          mkdir -p "$COLIMA_HOME/default" "$DOCKER_CONFIG" "$RUNNER_TEMP/pkmgr-macos-artifacts"
+          mkdir -p "$COLIMA_HOME/default" "$DOCKER_CONFIG" "$RUNNER_TEMP/macos-artifacts"
           cat > "$COLIMA_HOME/default/colima.yaml" <<EOF
           cpu: 4
           disk: 100
@@ -147,7 +147,7 @@ jobs:
           mounts:
             - location: ${RUNNER_WORKSPACE}
               writable: true
-            - location: ${RUNNER_TEMP}/pkmgr-macos-artifacts
+            - location: ${RUNNER_TEMP}/macos-artifacts
               writable: true
             - location: ${SDKROOT}
               writable: false
@@ -155,8 +155,8 @@ jobs:
       - name: Start isolated Docker VM
         timeout-minutes: 30
         run: |
-          export COLIMA_HOME="$RUNNER_TEMP/pkmgr-colima"
-          export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
+          export COLIMA_HOME="$RUNNER_TEMP/colima"
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
           colima start --profile default --verbose
           docker info
       - name: Build and verify both macOS targets
@@ -166,20 +166,20 @@ jobs:
           COMMIT_ID: ${{ needs.metadata.outputs.commit_id }}
         run: |
           set -euo pipefail
-          export COLIMA_HOME="$RUNNER_TEMP/pkmgr-colima"
-          export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
+          export COLIMA_HOME="$RUNNER_TEMP/colima"
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
           SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
           test -d "$SDKROOT"
-          mkdir -p "$RUNNER_TEMP/pkmgr-macos-artifacts"
+          mkdir -p "$RUNNER_TEMP/macos-artifacts"
           docker run --rm --no-healthcheck \
             --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8)" \
             --memory=10g --cpus=4 \
             -v "$GITHUB_WORKSPACE:/app" \
             -v "$SDKROOT:/opt/MacOSX.sdk:ro" \
-            -v "$RUNNER_TEMP/pkmgr-macos-artifacts:/output" \
+            -v "$RUNNER_TEMP/macos-artifacts:/output" \
             -w /app \
             -e SDKROOT=/opt/MacOSX.sdk \
-            -e CARGO_TARGET_DIR=/tmp/pkmgr-target \
+            -e CARGO_TARGET_DIR=/tmp/pkmgr/pkmgr/rust/target \
             -e PROJECT_NAME \
             -e VERSION \
             -e COMMIT_ID \
@@ -198,7 +198,7 @@ jobs:
               done
             '
           for artifact in darwin-amd64 darwin-arm64; do
-            binary="$RUNNER_TEMP/pkmgr-macos-artifacts/$PROJECT_NAME-$artifact"
+            binary="$RUNNER_TEMP/macos-artifacts/$PROJECT_NAME-$artifact"
             case "$artifact" in
               darwin-amd64) lipo "$binary" -verify_arch x86_64 ;;
               darwin-arm64) lipo "$binary" -verify_arch arm64 ;;
@@ -213,13 +213,13 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
           name: ${{ github.event.repository.name }}-darwin
-          path: ${{ runner.temp }}/pkmgr-macos-artifacts/${{ github.event.repository.name }}-darwin-*
+          path: ${{ runner.temp }}/macos-artifacts/${{ github.event.repository.name }}-darwin-*
           retention-days: 7
       - name: Remove isolated Docker VM
         if: always()
         run: |
-          export COLIMA_HOME="$RUNNER_TEMP/pkmgr-colima"
-          export DOCKER_CONFIG="$RUNNER_TEMP/pkmgr-docker"
+          export COLIMA_HOME="$RUNNER_TEMP/colima"
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
           if command -v colima >/dev/null 2>&1 && [ -d "$COLIMA_HOME" ]; then
             colima delete --profile default --force
           fi

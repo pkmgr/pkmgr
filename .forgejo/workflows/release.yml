@@ -49,7 +49,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
           export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
-          FREEBSD_SYSROOT="${RUNNER_TEMP:-${TMPDIR:-$HOME/.local/tmp}/casjay/pkmgr}/freebsd/14.5"
+          FREEBSD_SYSROOT="${RUNNER_TEMP:-${TMPDIR:-$HOME/.local/tmp}/pkmgr/pkmgr}/freebsd/14.5"
           prepare_freebsd_sysroot() {
             mkdir -p "$FREEBSD_SYSROOT"
             FREEBSD_ARCHIVE="$FREEBSD_SYSROOT/base.txz"
@@ -134,7 +134,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
           export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
-          FREEBSD_SYSROOT="${RUNNER_TEMP:-${TMPDIR:-$HOME/.local/tmp}/casjay/pkmgr}/freebsd/14.5"
+          FREEBSD_SYSROOT="${RUNNER_TEMP:-${TMPDIR:-$HOME/.local/tmp}/pkmgr/pkmgr}/freebsd/14.5"
           prepare_freebsd_sysroot() {
             mkdir -p "$FREEBSD_SYSROOT"
             FREEBSD_ARCHIVE="$FREEBSD_SYSROOT/base.txz"

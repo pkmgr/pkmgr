@@ -167,7 +167,7 @@ release:
       set -euo pipefail
       export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
       export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
-      FREEBSD_SYSROOT="${RUNNER_TEMP:-${TMPDIR:-$HOME/.local/tmp}/casjay/pkmgr}/freebsd/14.5"
+      FREEBSD_SYSROOT="${RUNNER_TEMP:-${TMPDIR:-$HOME/.local/tmp}/pkmgr/pkmgr}/freebsd/14.5"
       prepare_freebsd_sysroot() {
         mkdir -p "$FREEBSD_SYSROOT"
         FREEBSD_ARCHIVE="$FREEBSD_SYSROOT/base.txz"
@@ -208,7 +208,9 @@ release:
     - git log -n 50 --format='%h %s' > binaries/release-notes.txt
     - if grep -nE -- '\$\{|\$\{\{|\{(project_name|project_org|version)\}' binaries/release-notes.txt; then echo 'ERROR: release notes contain an unexpanded placeholder'; exit 1; fi
     - |
-      file_list="$(mktemp "${TMPDIR:-/tmp}/${CI_PROJECT_PATH_SLUG}-${CI_COMMIT_SHA}-release-files.XXXXXX")"
+      project_tmp_root="${TMPDIR:-$HOME/.local/tmp}/pkmgr/pkmgr"
+      mkdir -p "$project_tmp_root/runs"
+      file_list="$(mktemp "$project_tmp_root/runs/release-files.XXXXXX")"
       trap 'rm -- "$file_list"' EXIT
       (cd binaries && find . -maxdepth 1 -type f ! -name sha256.txt ! -name sha512.txt -printf '%f\n' | sort > "$file_list" && sha256sum $(cat "$file_list") > sha256.txt && sha512sum $(cat "$file_list") > sha512.txt)
     - |

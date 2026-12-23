@@ -62,61 +62,61 @@ pub trait PackageManager: Send + Sync {
     async fn is_installed(&self, packages: &[String]) -> Result<HashMap<String, bool>>;
 }
 
-/// Trait for language version managers
+/// Trait for language version managers.
 #[async_trait]
 pub trait LanguageManager: Send + Sync {
-    /// Get the language name
+    /// Get the language name.
     fn language(&self) -> &str;
 
-    /// List available versions for installation
+    /// List available versions for installation.
     async fn list_available(&self) -> Result<Vec<String>>;
 
-    /// List installed versions
+    /// List installed versions.
     async fn list_installed(&self) -> Result<Vec<String>>;
 
-    /// Install a specific version
+    /// Install a specific version.
     async fn install_version(&self, version: &str) -> Result<()>;
 
-    /// Remove a version
+    /// Remove a version.
     async fn remove_version(&self, version: &str) -> Result<()>;
 
-    /// Set the current/default version
+    /// Set the current/default version.
     async fn set_current(&self, version: &str) -> Result<()>;
 
-    /// Get the current version
+    /// Get the current version.
     async fn get_current(&self) -> Result<Option<String>>;
 
-    /// Install packages for the current version
+    /// Install packages for the current version.
     async fn install_packages(&self, packages: &[String]) -> Result<InstallResult>;
 
-    /// Remove packages for the current version
+    /// Remove packages for the current version.
     async fn remove_packages(&self, packages: &[String]) -> Result<InstallResult>;
 
-    /// Search for packages in the language ecosystem
+    /// Search for packages in the language ecosystem.
     async fn search_packages(&self, query: &str) -> Result<SearchResult>;
 }
 
-/// Trait for binary managers (GitHub releases, etc.)
+/// Trait for binary managers (GitHub releases, etc.).
 #[async_trait]
 pub trait BinaryManager: Send + Sync {
-    /// Search for binary releases
+    /// Search for binary releases.
     async fn search(&self, query: &str) -> Result<SearchResult>;
 
-    /// Install binary from repository
+    /// Install binary from repository.
     async fn install_from_repo(&self, repo: &str, version: Option<&str>) -> Result<InstallResult>;
 
-    /// Install binary from URL
+    /// Install binary from URL.
     async fn install_from_url(&self, url: &str, name: &str) -> Result<InstallResult>;
 
-    /// List installed binaries
+    /// List installed binaries.
     async fn list_installed(&self) -> Result<Vec<PackageInfo>>;
 
-    /// Remove binary
+    /// Remove binary.
     async fn remove(&self, name: &str) -> Result<InstallResult>;
 
-    /// Update binaries
+    /// Update binaries.
     async fn update(&self, names: Option<&[String]>) -> Result<InstallResult>;
 
-    /// Get info about a repository
+    /// Get info about a repository.
     async fn repo_info(&self, repo: &str) -> Result<Option<PackageInfo>>;
 }
