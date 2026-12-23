@@ -50,7 +50,7 @@ Updated: 2026-12-23
 - [x] Profile apply rejects stored shell commands before package changes, shell export refuses profiles containing commands, and apply confirmation explains that stored commands are not executed. Regression tests pass in the full test gate.
 - [x] PART 0/5/9 TLS stack uses `reqwest` without an implicit provider, initializes AWS-LC at application startup, and negotiates `X25519MLKEM768`; classical X25519 interoperability and provider initialization in binary tests are covered.
 - [x] PART 5 Makefile exposes exactly `build`, `test`, `release`, `docker`, `clean`, and `help`; internal cache preparation is a helper macro, and debug/Incus scripts call the supported workflow.
-- [x] PART 5 Docker builds select the correct static Linux target from BuildKit `TARGETARCH`, cross-build from the native builder platform, and export version/latest tagged multi-platform OCI archives; both amd64 and arm64 builds completed.
+- [x] PART 5 local Docker builds use `docker buildx build --load` for the local platform and load version/latest tags into the local image store; CI owns multi-platform image publishing.
 - [x] PART 11 adds the `CDLA-Permissive-2.0` attribution allowlist entry required by `webpki-roots`; `cargo-about` output matches the committed generated region after CRLF normalization.
 - [x] Full `make test` gate passed on 2026-12-23: formatting, Clippy, audit, deny, license drift, all workspace tests, 60% coverage, docs, version/help, and license CLI smoke checks.
 - [x] IDEA.md defines this as a local CLI/TUI application with no hosted network service; there are no server pages to implement. Existing documentation was checked against that product scope and the supported Make targets.
