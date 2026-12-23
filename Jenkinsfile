@@ -72,10 +72,9 @@ pipeline {
                         "$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo deny check licenses advisories bans sources
                         "$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -v "$run_dir:/ci-tmp" -w /work "$TOOLCHAIN_IMAGE" cargo about generate --locked about.hbs --output-file /ci-tmp/licenses.generated.md
                         cr="$(printf '\\r')"
-                        sed "s/$cr$//" "$run_dir/licenses.generated.md" > "$run_dir/licenses.normalized.md"
+                        tr -d "$cr" < "$run_dir/licenses.generated.md" > "$run_dir/licenses.normalized.md"
                         mv "$run_dir/licenses.normalized.md" "$run_dir/licenses.generated.md"
-                        sed -n '/^## Apache License 2.0$/,/END GENERATED/p' LICENSE.md | head -n -1 > "$run_dir/licenses.committed.md"
-                        echo >> "$run_dir/licenses.committed.md"
+                        sed -n '/^## Apache License 2.0$/,/END GENERATED/p' LICENSE.md | head -n -1 | tr -d "$cr" > "$run_dir/licenses.committed.md"
                         diff -u "$run_dir/licenses.generated.md" "$run_dir/licenses.committed.md"'''
                     }
                 }

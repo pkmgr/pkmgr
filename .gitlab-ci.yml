@@ -37,10 +37,9 @@ lint:
       trap 'rm -r -- "$run_dir"' EXIT
       cargo about generate --locked about.hbs --output-file "$run_dir/licenses.generated.md"
       cr=$(printf '\r')
-      sed "s/${cr}$//" "$run_dir/licenses.generated.md" > "$run_dir/licenses.normalized.md"
+      tr -d "$cr" < "$run_dir/licenses.generated.md" > "$run_dir/licenses.normalized.md"
       mv "$run_dir/licenses.normalized.md" "$run_dir/licenses.generated.md"
-      sed -n '/^## Apache License 2.0$/,/END GENERATED/p' LICENSE.md | head -n -1 > "$run_dir/licenses.committed.md"
-      echo >> "$run_dir/licenses.committed.md"
+      sed -n '/^## Apache License 2.0$/,/END GENERATED/p' LICENSE.md | head -n -1 | tr -d "$cr" > "$run_dir/licenses.committed.md"
       diff -u "$run_dir/licenses.generated.md" "$run_dir/licenses.committed.md"
   rules:
     - if: '$CI_PIPELINE_SOURCE != "schedule"'

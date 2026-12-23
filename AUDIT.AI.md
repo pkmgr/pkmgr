@@ -54,6 +54,7 @@ Updated: 2026-12-23
 - [x] PART 11 adds the `CDLA-Permissive-2.0` attribution allowlist entry required by `webpki-roots`; `cargo-about` output matches the committed generated region after CRLF normalization.
 - [x] Full `make test` gate passed on 2026-12-23: formatting, Clippy, audit, deny, license drift, all workspace tests, 60% coverage, docs, version/help, and license CLI smoke checks.
 - [x] IDEA.md defines this as a local CLI/TUI application with no hosted network service; there are no server pages to implement. Existing documentation was checked against that product scope and the supported Make targets.
+- [x] PART 10 license drift checks across GitHub, Gitea, Forgejo, GitLab, and Jenkins normalize carriage returns on both generated and committed attribution and compare without adding a blank line; `act --list -W .github/workflows/ci.yml` passed.
 
 ## Pass 6: Code Flow Trace
 - [x] Parts 0–14 are mapped to implementation owners; the current spec has no later PART headings. Pass 5 checked the required behavior and cross-references before this trace. The security, manager-input, README environment, profile, and FreeBSD findings in this audit are implemented and verified.
