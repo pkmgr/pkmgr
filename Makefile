@@ -24,6 +24,7 @@ RELDIR ?= $(PROJECT_TMP_DIR)/rust/release
 
 TARGET ?= x86_64-unknown-linux-musl
 TARGETS ?= x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin
+DOCKER_PLATFORMS ?= linux/amd64,linux/arm64
 MACOS_SDKROOT ?= $(shell xcrun --sdk macosx --show-sdk-path 2>/dev/null)
 MACOS_SDK_DOCKER_ARGS = $(if $(strip $(MACOS_SDKROOT)),-v "$(MACOS_SDKROOT)":/opt/MacOSX.sdk:ro -e SDKROOT=/opt/MacOSX.sdk)
 DOCKER_MEM ?= 8g
@@ -84,29 +85,23 @@ RUSTUP_SEED_DOCKER = timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-health
 	$(PROJECT_IMAGE)
 
 .DEFAULT_GOAL := help
-.PHONY: build fmt lint test test-incus release docker dev clean help prepare-caches
-
-prepare-caches:
+define PREPARE_CACHES
 	@mkdir -p "$(CARGO_CACHE)" "$(RUSTUP_CACHE)" "$(SCCACHE_CACHE)" "$(CARGO_TARGET)"
 	@if [ ! -d "$(RUSTUP_CACHE)/toolchains" ] || [ -z "$$(find "$(RUSTUP_CACHE)/toolchains" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]; then \
 	  $(RUSTUP_SEED_DOCKER) sh -c 'cp -a /usr/local/share/rustup/. /tmp/rustup-cache/'; \
 	fi
+endef
 
-build: prepare-caches
+.PHONY: build test release docker clean help
+
+build:
+	$(PREPARE_CACHES)
 	@mkdir -p "$(BINDIR)"
 	$(CARGO_DOCKER) cargo build --target "$(TARGET)"
 	@cp "$(CARGO_TARGET)/$(TARGET)/debug/$(PROJECT_NAME)" "$(BINDIR)/$(PROJECT_NAME)"
 
-fmt: prepare-caches
-	$(CARGO_DOCKER) cargo fmt --all
-
-lint: prepare-caches
-	$(CARGO_DOCKER) sh -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets --all-features -- -D warnings'
-
-dev: prepare-caches
-	$(CARGO_DOCKER) cargo run -- $(ARGS)
-
-test: prepare-caches
+test:
+	$(PREPARE_CACHES)
 	@mkdir -p "$(PROJECT_TMP_DIR)/runs"
 	$(CARGO_DOCKER) sh -c 'set -eu; \
 	run_dir=$$(mktemp -d "$(PROJECT_TMP_DIR)/runs/run-XXXXXX"); \
@@ -116,11 +111,9 @@ test: prepare-caches
 	cargo audit; \
 	cargo deny check licenses advisories bans sources; \
 	cargo about generate --locked about.hbs --output-file "$$run_dir/licenses.generated.md"; \
-	cr=$$(printf "\\r"); \
-	sed "s/$${cr}$$//" "$$run_dir/licenses.generated.md" > "$$run_dir/licenses.normalized.md"; \
+	tr -d '\\r' < "$$run_dir/licenses.generated.md" > "$$run_dir/licenses.normalized.md"; \
 	mv "$$run_dir/licenses.normalized.md" "$$run_dir/licenses.generated.md"; \
-	sed -n "/^## Apache License 2.0$$/,/END GENERATED/p" LICENSE.md | head -n -1 > "$$run_dir/licenses.committed.md"; \
-	echo >> "$$run_dir/licenses.committed.md"; \
+	sed -n "/^## Apache License 2.0$$/,/END GENERATED/p" LICENSE.md | head -n -1 | tr -d '\\r' > "$$run_dir/licenses.committed.md"; \
 	diff -u "$$run_dir/licenses.generated.md" "$$run_dir/licenses.committed.md"; \
 	cargo test --workspace --all-features; \
 	cargo tarpaulin --workspace --all-features --engine Llvm --out Xml --output-dir "$$run_dir" --fail-under 60; \
@@ -130,11 +123,8 @@ test: prepare-caches
 	cargo run -- --licenses > "$$run_dir/licenses.smoke.md"; \
 	test -s "$$run_dir/licenses.smoke.md"'
 
-test-incus:
-	$(MAKE) release TARGETS=x86_64-unknown-linux-musl
-	$(MAKE) test PKMGR_INCUS_TESTS=1 PKMGR_INCUS_BINARY="$(RELDIR)/$(PROJECT_NAME)-linux-amd64"
-
-release: prepare-caches
+release:
+	$(PREPARE_CACHES)
 	@mkdir -p "$(RELDIR)"
 	$(CARGO_DOCKER) sh -c 'set -eu; \
 	case " $(TARGETS) " in *-apple-darwin*) if [ ! -d "$${SDKROOT:-}" ]; then echo "macOS release targets need an Apple SDK; set MACOS_SDKROOT to a mounted MacOSX.sdk directory" >&2; exit 1; fi ;; esac; \
@@ -200,7 +190,8 @@ release: prepare-caches
 	xargs -0 -r sha512sum < "$$release_file_list" > sha512.txt'
 
 docker:
-	docker buildx build --platform linux/amd64 --load \
+	@mkdir -p "$(RELDIR)"
+	docker buildx build --platform $(DOCKER_PLATFORMS) \
 		--annotation "manifest:maintainer=$(MAINTAINER_ANNOTATION)" \
 		--annotation "manifest:org.opencontainers.image.vendor=$(PROJECT_ORG)" \
 		--annotation "manifest:org.opencontainers.image.authors=$(PROJECT_ORG)" \
@@ -223,7 +214,9 @@ docker:
 		--build-arg COMMIT_ID="$(COMMIT_ID)" \
 		--build-arg BUILD_EPOCH="$(BUILD_EPOCH)" \
 		--build-arg BUILD_DATE="$(BUILD_DATE)" \
-		--tag "$(REGISTRY):local" \
+		--output "type=oci,dest=$(RELDIR)/$(PROJECT_NAME)-$(VERSION).oci.tar" \
+		--tag "$(REGISTRY):$(VERSION)" \
+		--tag "$(REGISTRY):latest" \
 		--file docker/Dockerfile .
 
 clean:
@@ -233,11 +226,8 @@ clean:
 help:
 	@printf '%s\n' \
 		'build    Build the debug binary in Docker' \
-		'fmt      Format Rust source in Docker' \
-		'lint     Check formatting and Clippy in Docker' \
 		'test     Run formatting, lint, security, license, test, coverage, docs, and CLI gates in Docker' \
 		'release  Build release artifacts and checksums in Docker' \
-		'docker   Build the local runtime image' \
-		'dev      Run the application in the Rust toolchain container' \
+		'docker   Build the multi-platform runtime image' \
 		'clean    Remove generated project binaries and release artifacts' \
 		'help     Show available targets'

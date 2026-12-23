@@ -1,6 +1,7 @@
 # Project Audit
 
 Started: 2026-12-13
+Updated: 2026-12-23
 
 ## Pass 1: Security
 - [x] `src/repos/gpg.rs`: repository GPG-key imports now use the safe HTTP client, and the pacman local-sign path checks failure and signs the imported fingerprint.
@@ -40,13 +41,19 @@ Started: 2026-12-13
 - [x] Updated AI.md release matrix: added `aarch64-pc-windows-gnullvm` to the pinned Rust target list, Makefile matrix, artifact mapping, and release provider workflows.
 - [x] AI.md Part 10 workflow temp paths: self-hosted runner fallbacks and Jenkins release file lists use the stable project temp root; hosted runner artifacts and Colima state use the ephemeral runner temp directory; the macOS container target uses a project-specific temp path.
 - [x] Updated AI.md completion matrix: integration coverage now exercises candidate generation through the real runtime adapter for bash, zsh, fish, PowerShell, and pwsh, including both argument orders and flag values.
-- [x] Windows ARM64 cross-release: `aarch64-pc-windows-gnullvm` builds through a Zig-backed Clang wrapper, including the `ring` C build.
+- [x] Windows ARM64 cross-release: `aarch64-pc-windows-gnullvm` builds through a Zig-backed Clang wrapper, including the AWS-LC C build.
 - [x] The full Docker quality gate and direct Clippy gate passed after count formatting and the macOS-only import fix.
 - [x] Non-publishing release workflow dispatch `50721849039` on `main` completed successfully for Linux amd64/arm64, Windows amd64/arm64, macOS amd64/arm64, and FreeBSD amd64. The tag-guarded release job did not publish from `main`.
 - [x] GitHub CI run `49472932369` passed on 2026-12-15: lint, workflow-policy, vulnerability scan, secret scan, image scan, tests, and build.
 - [x] Release publication, SBOM, aggregate checksum, and attestation checks remain release-tag-only; no release tag was requested or created. The successful build-only matrix verified build/linkage jobs without publishing release materials.
 - [x] FreeBSD amd64 release support maps `x86_64-unknown-freebsd` to `pkmgr-freebsd-amd64` across the Makefile and all five provider release workflows, installs the pinned Rust target and LLVM inspection tool, uses a SHA-256-pinned FreeBSD 14.5 sysroot with clang/LLD and static-link flags, and enables the matching self-update asset. `make release TARGETS=x86_64-unknown-freebsd` completed; the artifact is statically linked and its generated checksum manifest verifies.
 - [x] Profile apply rejects stored shell commands before package changes, shell export refuses profiles containing commands, and apply confirmation explains that stored commands are not executed. Regression tests pass in the full test gate.
+- [x] PART 0/5/9 TLS stack uses `reqwest` without an implicit provider, initializes AWS-LC at application startup, and negotiates `X25519MLKEM768`; classical X25519 interoperability and provider initialization in binary tests are covered.
+- [x] PART 5 Makefile exposes exactly `build`, `test`, `release`, `docker`, `clean`, and `help`; internal cache preparation is a helper macro, and debug/Incus scripts call the supported workflow.
+- [x] PART 5 Docker builds select the correct static Linux target from BuildKit `TARGETARCH`, cross-build from the native builder platform, and export version/latest tagged multi-platform OCI archives; both amd64 and arm64 builds completed.
+- [x] PART 11 adds the `CDLA-Permissive-2.0` attribution allowlist entry required by `webpki-roots`; `cargo-about` output matches the committed generated region after CRLF normalization.
+- [x] Full `make test` gate passed on 2026-12-23: formatting, Clippy, audit, deny, license drift, all workspace tests, 60% coverage, docs, version/help, and license CLI smoke checks.
+- [x] IDEA.md defines this as a local CLI/TUI application with no hosted network service; there are no server pages to implement. Existing documentation was checked against that product scope and the supported Make targets.
 
 ## Pass 6: Code Flow Trace
 - [x] Parts 0–14 are mapped to implementation owners; the current spec has no later PART headings. Pass 5 checked the required behavior and cross-references before this trace. The security, manager-input, README environment, profile, and FreeBSD findings in this audit are implemented and verified.

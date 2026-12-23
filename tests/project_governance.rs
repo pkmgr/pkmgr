@@ -43,6 +43,28 @@ fn runtime_images_upgrade_vulnerable_busybox_packages() {
 }
 
 #[test]
+fn runtime_images_build_binaries_for_the_requested_architecture() {
+    for (file, dockerfile) in [
+        ("Dockerfile", include_str!("../docker/Dockerfile")),
+        ("Dockerfile.dev", include_str!("../docker/Dockerfile.dev")),
+    ] {
+        assert!(
+            dockerfile.contains("FROM --platform=$BUILDPLATFORM casjaysdev/rust:latest AS builder"),
+            "{file} must run host build tools on BuildKit's native architecture"
+        );
+        assert!(
+            dockerfile.contains("ARG TARGETARCH"),
+            "{file} must read BuildKit's target architecture"
+        );
+        assert!(dockerfile.contains("amd64) TARGET=x86_64-unknown-linux-musl"));
+        assert!(dockerfile.contains("arm64) TARGET=aarch64-unknown-linux-musl"));
+        assert!(dockerfile.contains("--target \"$TARGET\""));
+        assert!(dockerfile.contains("cp \"target/$TARGET/"));
+        assert!(dockerfile.contains("zigbuild"));
+    }
+}
+
+#[test]
 fn renovate_tracks_dependencies_across_project_providers() {
     let config: Value =
         serde_json::from_str(include_str!("../renovate.json")).expect("valid Renovate JSON");
@@ -151,4 +173,56 @@ fn renovate_tracks_dependencies_across_project_providers() {
                     && pattern.contains("currentDigest")
             }))
     );
+}
+
+#[test]
+fn makefile_exposes_only_the_specified_targets() {
+    let makefile = include_str!("../Makefile");
+    let targets = makefile
+        .lines()
+        .filter(|line| !line.starts_with([' ', '\t', '#']))
+        .filter_map(|line| {
+            let (target, _) = line.split_once(':')?;
+            if target.starts_with('.') || target.chars().any(char::is_whitespace) {
+                return None;
+            }
+            Some(target)
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+
+    assert_eq!(
+        targets,
+        ["build", "clean", "docker", "help", "release", "test"]
+            .into_iter()
+            .collect(),
+        "the Makefile target set must match AI.md PART 5"
+    );
+}
+
+#[test]
+fn docker_target_builds_both_linux_architectures_to_an_oci_archive() {
+    let makefile = include_str!("../Makefile");
+    let docker_readme = include_str!("../docker/README.md");
+
+    assert!(makefile.contains("DOCKER_PLATFORMS ?= linux/amd64,linux/arm64"));
+    assert!(makefile.contains("--platform $(DOCKER_PLATFORMS)"));
+    assert!(
+        makefile
+            .contains("--output \"type=oci,dest=$(RELDIR)/$(PROJECT_NAME)-$(VERSION).oci.tar\"")
+    );
+    assert!(docker_readme.contains("multi-platform OCI"));
+}
+
+#[test]
+fn outbound_tls_uses_only_aws_lc_with_post_quantum_preference() {
+    let manifest = include_str!("../Cargo.toml");
+    let main = include_str!("../src/main.rs");
+
+    assert!(manifest.contains("rustls-tls-webpki-roots-no-provider"));
+    assert!(!manifest.contains("rustls-tls-native-roots"));
+    assert!(manifest.contains("aws_lc_rs"));
+    assert!(manifest.contains("prefer-post-quantum"));
+    assert!(!manifest.contains("ring"));
+    assert!(main.contains("aws_lc_rs::default_provider()"));
+    assert!(main.contains("install_default()"));
 }

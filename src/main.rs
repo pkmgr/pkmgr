@@ -19,6 +19,14 @@ use pkmgr::ui::output::Output;
 
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
+    if rustls::crypto::aws_lc_rs::default_provider()
+        .install_default()
+        .is_err()
+    {
+        eprintln!("error: failed to install the TLS cryptography provider");
+        return std::process::ExitCode::from(69);
+    }
+
     // Initialize logging and error handling
     std::panic::set_hook(Box::new(|panic_info| {
         log::error!("Fatal panic occurred");
@@ -324,6 +332,15 @@ mod tests {
 
     use super::{application_exit_code, select_operation};
 
+    fn install_tls_provider() {
+        static INSTALL: std::sync::Once = std::sync::Once::new();
+        INSTALL.call_once(|| {
+            rustls::crypto::aws_lc_rs::default_provider()
+                .install_default()
+                .expect("install AWS-LC TLS provider for binary tests");
+        });
+    }
+
     #[test]
     fn runtime_errors_map_to_the_documented_exit_codes() {
         let cases = [
@@ -360,6 +377,7 @@ mod tests {
 
     #[test]
     fn malformed_http_request_maps_to_exit_code_65() {
+        install_tls_provider();
         let error = reqwest::Client::new()
             .get("not a valid URL")
             .build()
@@ -370,6 +388,7 @@ mod tests {
 
     #[tokio::test]
     async fn temporary_http_failure_maps_to_exit_code_75() {
+        install_tls_provider();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind local HTTP test server");
@@ -389,6 +408,7 @@ mod tests {
 
     #[tokio::test]
     async fn not_found_http_response_maps_to_exit_code_66() {
+        install_tls_provider();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind local HTTP test server");
@@ -419,6 +439,7 @@ mod tests {
 
     #[tokio::test]
     async fn http_authentication_failure_maps_to_exit_code_77() {
+        install_tls_provider();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind local HTTP test server");
@@ -449,6 +470,7 @@ mod tests {
 
     #[tokio::test]
     async fn server_error_http_response_maps_to_exit_code_75() {
+        install_tls_provider();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind local HTTP test server");

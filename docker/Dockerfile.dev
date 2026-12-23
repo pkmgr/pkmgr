@@ -1,20 +1,26 @@
-FROM casjaysdev/rust:latest AS builder
+FROM --platform=$BUILDPLATFORM casjaysdev/rust:latest AS builder
 
 ARG PROJECT_ORG
 ARG PROJECT_NAME
 ARG VERSION=devel
 ARG COMMIT_ID=N/A
 ARG BUILD_EPOCH=0
+ARG TARGETARCH
 
 WORKDIR /app
 COPY . .
 
 RUN test -n "$PROJECT_ORG" && test -n "$PROJECT_NAME" && \
+    case "$TARGETARCH" in \
+      amd64) TARGET=x86_64-unknown-linux-musl ;; \
+      arm64) TARGET=aarch64-unknown-linux-musl ;; \
+      *) echo "Unsupported Docker target architecture: $TARGETARCH" >&2; exit 64 ;; \
+    esac && \
     unset RUSTUP_TOOLCHAIN && \
     VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" \
-      cargo build --target x86_64-unknown-linux-musl && \
+      cargo zigbuild --target "$TARGET" && \
     mkdir -p /out && \
-    cp "target/x86_64-unknown-linux-musl/debug/$PROJECT_NAME" "/out/$PROJECT_NAME"
+    cp "target/$TARGET/debug/$PROJECT_NAME" "/out/$PROJECT_NAME"
 
 FROM alpine:latest
 
