@@ -37,9 +37,10 @@ for the implementation specification.
 Download the release artifact for your operating system and architecture from
 the [GitHub releases page](https://github.com/pkmgr/pkmgr/releases). Verify the
 artifact with the published `sha256.txt` or `sha512.txt` before installing it.
-The release matrix provides Linux amd64/arm64, Windows amd64/arm64, and macOS
-amd64/arm64 binaries. Artifact names use `pkmgr-{platform}-{architecture}`
-with `darwin` for macOS; Windows artifacts use the `.exe` extension.
+The release matrix provides Linux amd64/arm64, Windows amd64/arm64, macOS
+amd64/arm64, and FreeBSD amd64 binaries. Artifact names use
+`pkmgr-{platform}-{architecture}` with `darwin` for macOS and `freebsd` for
+FreeBSD; Windows artifacts use the `.exe` extension.
 
 The repository also includes release installers in `packaging/installers/`.
 Run `install.sh --user` from a checkout on Linux, macOS, or FreeBSD amd64, or

@@ -1,4 +1,4 @@
-# {PROJECT_NAME} Specification
+# {PROJECT_NAME} RUST APPLICATION Specification
 
 **Name**: {project_name}
 
@@ -121,7 +121,7 @@ security assumptions, and any exceptions.)
 - A prohibition or a closed list in this spec ("never", "only", "the complete list") governs how something is done; on its own it is never a reason to remove a feature. Removing one needs an explicit instruction from the user, or `IDEA.md` / `SPEC.md` naming it as a non-goal
 - When the form cannot change without losing the function, stop and record the conflict in `TODO.AI.md` and report it as a spec defect instead of choosing
 - An existing test is never deleted, skipped or weakened to make a change pass; a removed or weakened test is a regression
-- **Search and read before every change:** find the code, the tests and the spec rule the change touches (search the codebase and this file), read them, then change them; never write from memory or assumption
+- **Search and read before every change:** find the code, the tests and the spec rule the change touches (search the codebase and this file), read them, then change them; never write from memory or assumption; then inventory the WHOLE topic before the first edit: list its terms (the name, synonyms, file names and paths, numbers and limits, and the wording that states it such as "only", "all", "one", "never more than"), grep each across the project (code, tests, docs, config, i18n catalogs, templates, examples, directory trees, checklists, CI and Makefile steps, `.claude/rules/*.md`, `IDEA.md`, `TODO.AI.md`) and this file, read every hit in its section and classify it as change, keep (with the reason) or reference, change every place that states the rule, then grep again so that each remaining hit is a deliberate keep; state the inventory (terms, counts, places kept and why) in the report. Then verify every claim of the text you write against its owner: for each table, file, key, route, section, role, command or ordering the text names or relies on, grep its definition and confirm the property you assert (the store or file it lives in, who owns it, its type, which rows share a transaction, which step runs first, what happens on a crash between two steps), never assume that two things named in one sentence live together, and do not write a claim the definitions do not confirm; list each named entity with the line that confirms it. A change that edits only the place the task names while other places of the same topic remain is not finished
 
 ## ⚠️ CRITICAL: Spec-Driven and Test-Driven ⚠️
 
@@ -239,7 +239,7 @@ This project's source code is **exclusively Rust**.
 - No C, C++, Objective-C, Swift, Go, Python, JavaScript, TypeScript, or shell-script source files contribute to the produced binary
 - `Makefile` and `scripts/` are used for build automation — they orchestrate Docker invocations but MUST NOT contain application logic; Rust-side build logic lives in `build.rs` and the optional `xtask/` crate
 - Small `docker/rootfs/usr/local/bin/entrypoint.sh` and `docker/` shell helpers are tolerated because they orchestrate the container, not the application; they MUST NOT contain application logic
-- Third-party crates that internally vendor C code (e.g., compression, crypto, SQLite, GUI) are allowed only when (a) no pure-Rust equivalent is viable, (b) the C code is statically linked into the final binary, (c) it does NOT require a system C lib at runtime (no `*-sys`-style dynamic linkage to system-installed `.so`/`.dylib`/`.dll`), and (d) the dependency is documented in `IDEA.md` and `LICENSE.md`. The Pure-Rust Library Stack in PART 5 pre-grants this exception for `ring` only — small, audited, ubiquitous, and effectively unavoidable for crypto performance — which still requires LICENSE.md attribution but does not need a per-project IDEA.md write-up. Larger vendored-C dependencies like `rusqlite` with `bundled` remain a per-project IDEA.md exception.
+- Third-party crates that internally vendor C code (e.g., compression, crypto, SQLite, GUI) are allowed only when (a) no pure-Rust equivalent is viable, (b) the C code is statically linked into the final binary, (c) it does NOT require a system C lib at runtime (no `*-sys`-style dynamic linkage to system-installed `.so`/`.dylib`/`.dll`), and (d) the dependency is documented in `IDEA.md` and `LICENSE.md`. The Pure-Rust Library Stack in PART 5 pre-grants this exception for the `rustls` crypto provider `aws-lc-rs` only — small, audited, ubiquitous, effectively unavoidable for crypto performance, and the one with ML-KEM (`ring` is deprecated by `rustls`, has no ML-KEM and is not used (`cargo tree -i ring` prints nothing)) — which still requires LICENSE.md attribution but does not need a per-project IDEA.md write-up. Larger vendored-C dependencies like `rusqlite` with `bundled` remain a per-project IDEA.md exception.
 - **Prefer pure-Rust crates whenever a viable one exists.** Pure-Rust crates are what make the single-static-binary rule and cross-platform GUI (Windows / macOS / Linux / BSD) achievable in practice — every `*-sys` crate dragged in becomes a portability and build-system tax. See PART 5 → "Pure-Rust Library Stack" for the recommended crate-by-capability list.
 - Never introduce a build that requires a system C/C++ toolchain on the user's machine — the project Docker image is the only required build environment
 
@@ -261,8 +261,9 @@ The deliverable for each supported target is **one statically linked binary** th
 **Rules:**
 - No `glibc` runtime dependency on Linux release artifacts — musl by default. BSD release artifacts use the platform's native libc and are statically linked where the platform allows.
 - No third-party `.so` / `.dylib` / `.dll` shipped alongside the binary
+- The static check, for every release target: On Linux musl, `readelf -d` shows no `NEEDED` entry and `readelf -l` shows no interpreter (a `static-pie` or statically linked ELF). A Windows executable imports only system DLLs (`KERNEL32`, `ADVAPI32`, `bcrypt`, `ntdll` and the `api-ms-win-*` Universal CRT forwarders), never a mingw runtime DLL or a third-party DLL. macOS and BSD follow the platform lines of the single-static-binary rule. A crate that vendors C is allowed when the release binary of every target passes this check; it was verified in `casjaysdev/rust:latest` for `rustls` with `aws-lc-rs` and `prefer-post-quantum` (`x86_64-unknown-linux-musl` static-pie, `aarch64-unknown-linux-musl` statically linked through `cargo zigbuild`, `x86_64-pc-windows-gnu` with system DLLs only; `aarch64-pc-windows-gnullvm` with system DLLs only).
 - No `LD_LIBRARY_PATH`, `DYLD_LIBRARY_PATH`, or wrapper-script tricks to find runtime libs
-- `cargo --config .cargo/release-paths.toml build --release` inside the Docker image MUST produce a binary that passes a "no unexpected dynamic deps" check (`ldd`, `otool -L`, `dumpbin /dependents`) appropriate to the target
+- `cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl` inside the Docker image MUST produce a binary that passes a "no unexpected dynamic deps" check (`ldd`, `otool -L`, `dumpbin /dependents`) appropriate to the target
 - X11 and Wayland are runtime-discovered display sockets, not link-time dependencies — see "X11 AND Wayland Are Both Required"
 - Plugin systems, `dlopen` of arbitrary user code, and runtime extension loading from disk are forbidden unless IDEA.md explicitly defines a hardened plugin contract
 
@@ -375,7 +376,7 @@ Getting code correct on the first try is much harder than iterating with feedbac
 
 **AGENTS.md (REQUIRED, root):** Many non-Claude coding agents/tools read `AGENTS.md` at the project root instead of `CLAUDE.md`. Generate/reconcile `AGENTS.md` as an exact copy of root `CLAUDE.md`'s final content — same loader text, kept in sync whenever `CLAUDE.md` changes. Always a real file copy, never a symlink (symlinks are not portable across all platforms/filesystems).
 
-**Loader rule:** loader files stay short. Long-form product content belongs in `IDEA.md`; long-form implementation policy belongs in `AI.md`. The same loader content is also mirrored into `AGENTS.md` at the project root as a real file copy — never a symlink.
+**Loader rule:** loader files stay short. Long-form product content belongs in `IDEA.md`; long-form implementation policy belongs in `AI.md`. A loader and any `ai-rules.md` carry the topic-inventory rule of "Search and read before every change" as one line: before the first edit, grep every term, file name, number and limit of the topic across the project and change every place that states it. A loader is at most 150 lines and 16 KiB (hard ceiling 200 lines; `AGENTS.md` is the same text and Codex reads it under a 32 KiB combined cap) and each rule file at most 200 lines. The same loader content is also mirrored into `AGENTS.md` at the project root as a real file copy — never a symlink.
 
 ## Commit workflow (required on every commit)
 
@@ -394,6 +395,8 @@ Getting code correct on the first try is much harder than iterating with feedbac
 **Findings-based work:** before writing `COMMIT_MESS`, re-list every finding by its original number and confirm with a grep or diff that its fix is present in the working tree. A finding without a matching diff hunk is not fixed: do not list it as done, and either resolve it or say plainly that it is deferred.
 
 **Host execution (NEVER):** the project's own binary or app never runs on the host machine, not even for `--help`, `--version` or any other flag, and neither do its build and test toolchains. Everything runs in a container or a VM: builds and tests in the toolchain image, a desktop binary in a container with a virtual display (for example Xvfb) or in an Incus VM, an Android app in the emulator. The only commands run on the host are orchestration (`make`, `docker`, `incus`, `git`). A person installing the finished product on their own machine is the product's own install path, never AI or development work.
+
+**Host files are never written, replaced or deleted (NON-NEGOTIABLE).** No AI action, script, test or build step creates, overwrites, moves or deletes a file under a system path: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc`, `/var`, `/opt` or `/boot` (on current systems `/bin`, `/sbin` and `/lib` are symlinks into `/usr`, so a write to `/bin/x` replaces `/usr/bin/x`). Outside the project directory and the project temp tree (`${TMPDIR:-$HOME/.local/tmp}/{project_org}/{internal_name}/`) nothing is written unless the task names that path; the product's own install on a person's machine is its install path, never AI or development work. A test that needs a fake command (`uname`, `curl`, `git`, a mock server) writes it ONLY into a directory it created with `mktemp -d` under the project temp tree, puts that directory first on `PATH` for the child process alone, and removes it on exit. Every such script starts with `set -u` and checks the directory before its first write: it is non-empty, it is an existing directory, and its resolved path (`realpath`) lies under the project temp tree, never `/`, `/usr`, `/bin` or `/etc`; a failed check aborts before any write. A system file reported as modified (`rpm -V`, `dpkg -V`) is reported to the user at once and never repaired silently.
 
 **Definition of done:** a unit of work is done only when it is committed and pushed, never when files are merely edited. The main instance (an instance started as an agent included) reviews the full diff, runs all project-defined local test and lint/quality gates for every unit of work before any commit, regardless of task type or files changed (CI filters and `[skip ci]` only affect provider workflows and never waive local gates), makes `TODO.AI.md` true, writes and re-reads `COMMIT_MESS`, runs `gitcommit` after the branch gate passes, and checks that the push succeeded and, if CI ran, that it is green (a filtered or skipped workflow never replaces the local gates). A subagent's report is a hand-back: the main instance runs these steps right after it, without waiting for the user. It stops earlier ONLY for a failed branch gate, a gate or hook it cannot fix (reported with the check, its output and what was tried; a hook block is never bypassed automatically), a decision only the user can make (one specific question), an explicit wait or approval rule, or a destructive action needing confirmation, and it names the reason. It never ends at "edits finished" or with a message telling the user to commit.
 
@@ -780,13 +783,13 @@ Prefer platform-standard user directories:
 
 This is the recommended starting point for satisfying common application needs with crates that do **not** drag in `*-sys` C dependencies. Pure-Rust crates are what make a single static binary that works on Windows, macOS, Linux, and BSD achievable; every C-linked crate becomes a portability tax across that target matrix.
 
-**Rule:** when a capability below is needed, prefer the pure-Rust option. Only deviate when (a) the pure-Rust option is not viable for the project's actual requirements, AND (b) the deviation is documented per the Rust-Only Application rule (PART 0 → "Rust-Only Application"). Note: PART 0 pre-grants the vendored-C exception for `ring` only — it requires LICENSE.md attribution but no per-project IDEA.md write-up. All other deviations (e.g., `rusqlite + bundled`, `zstd` / `zstd-safe`) require both an IDEA.md exception and LICENSE.md attribution.
+**Rule:** when a capability below is needed, prefer the pure-Rust option. Only deviate when (a) the pure-Rust option is not viable for the project's actual requirements, AND (b) the deviation is documented per the Rust-Only Application rule (PART 0 → "Rust-Only Application"). Note: PART 0 pre-grants the vendored-C exception for `aws-lc-rs` only — it requires LICENSE.md attribution but no per-project IDEA.md write-up. All other deviations (e.g., `rusqlite + bundled`, `zstd` / `zstd-safe`) require both an IDEA.md exception and LICENSE.md attribution.
 
 | Capability | Preferred (pure Rust) | Avoid (drags in C) |
 |------------|-----------------------|--------------------|
 | TLS | `rustls` | `openssl`, `native-tls` (when it picks OpenSSL) |
-| HTTP client | `reqwest` with `rustls-tls` (no `default-features`), `ureq` with `rustls` | anything pulling `openssl-sys` |
-| Crypto | `RustCrypto/*` (`sha2`, `aes-gcm`, `ed25519-dalek`, …); `ring` is acceptable (asm + small C, statically linked, widely audited) | system OpenSSL via `openssl-sys` |
+| HTTP client | `reqwest` with `rustls-tls-webpki-roots-no-provider` (no `default-features`; the app installs the `aws-lc-rs` provider once at start), `ureq` 3 or newer with `rustls` (`ureq` 2 pulls `ring` back in) | anything pulling `openssl-sys` |
+| Crypto | `RustCrypto/*` (`sha2`, `aes-gcm`, `ed25519-dalek`, …); `aws-lc-rs` is acceptable (asm + C, statically linked, widely audited); `ring` is deprecated by `rustls` and is not used | system OpenSSL via `openssl-sys` |
 | Compression | `flate2` with `rust_backend` feature, `miniz_oxide`, `zune-inflate`; for zstd decode, `ruzstd` (pure Rust). For zstd encode there is no pure-Rust option today — `zstd` / `zstd-safe` (vendors C) requires an IDEA.md exception per PART 0 → "Rust-Only Application", same as `rusqlite + bundled` | `flate2` default backend with `libz-sys`, system zlib |
 | Serialization | `serde` + `serde_json` / `toml` / `ron` / `postcard` / `bincode` | — |
 | Async runtime | `tokio` (pure Rust), `smol`, `async-std` | — |
@@ -831,7 +834,7 @@ This list is not exhaustive; treat it as the starting point. When introducing a 
 | `cargo clippy -- -D warnings` | Lint enforcement |
 | `cargo test --lib --no-fail-fast` | Test suite |
 | `cargo build` | Debug build |
-| `cargo --config .cargo/release-paths.toml build --release` | Release build |
+| `cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl` | Release build |
 | `cargo doc --workspace --no-deps` | Documentation build |
 | `cargo run -- [args]` | Execution (in container; with X11/Wayland forwarding if GUI) |
 | `cargo install --path .` | In-container install for packaging/CLI testing |
@@ -870,11 +873,11 @@ Bare `cargo …` invocations on the host are forbidden by PART 0 → "No Host To
 
 Use the stable project root `${TMPDIR:-$HOME/.local/tmp}/{project_org}/{internal_name}/`; do not add a random suffix to the root. The Makefile sets `PROJECT_TMP_DIR` to this path, reuses `$PROJECT_TMP_DIR/rust/cargo` and `$PROJECT_TMP_DIR/rust/target` for Cargo state, and writes local binaries and release outputs to `$PROJECT_TMP_DIR/rust/bin/` and `$PROJECT_TMP_DIR/rust/release/`. Put disposable test data and coverage under `$PROJECT_TMP_DIR/runs/{run-id}/`, then remove that run directory when the command ends. At least weekly, prune only run directories older than 7 days after confirming no process or container uses them; at least monthly, inspect cache/output sizes. `cargo clean` removes this project's target artifacts; Cargo manages its registry cache automatically on supported versions. Never create per-run cache copies or generated output in the checkout. CI may use its ephemeral workspace for uploaded release artifacts.
 
-- **Pure Rust by default** — every dependency is pure Rust unless a specific exception is documented in `IDEA.md` and the C code is statically linked into the final binary (PART 0 → "Rust-Only Application")
+- **Pure Rust by default** — every dependency is pure Rust unless a specific exception is documented in `IDEA.md` (`aws-lc-rs` is pre-granted) and the C code is statically linked into the final binary (PART 0 → "Rust-Only Application")
 - Release builds use `cargo --config .cargo/release-paths.toml build --release` against a static target (e.g., `--target x86_64-unknown-linux-musl`) inside the Docker image
 - Every release, Dockerfile, and CI artifact build MUST pass the release-only path-remapping config before `build` or `zigbuild`; it remaps absolute and relative source paths while Cargo merges matching target-specific rustflags. Debug and test builds omit this config. Do not use the `RUSTFLAGS` environment variable for release remapping because it overrides configured target flags.
 
-Required `.cargo/release-paths.toml` (release builds only):
+Required `.cargo/release-paths.toml` (release builds only; the path remapping for every target and the static-link flags of the four statically linked targets):
 
 ```toml
 [target.'cfg(all())']
@@ -884,9 +887,22 @@ rustflags = [
   "--remap-path-prefix=src/=/workspace/project/src",
   "--remap-path-prefix=./=/workspace/project/",
 ]
+
+# Static linking: only the statically linked targets, only in release commands
+[target.x86_64-unknown-linux-musl]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-unknown-linux-musl]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-gnullvm]
+rustflags = ["-C", "target-feature=+crt-static"]
 ```
 - The final artifact MUST be a single statically linked binary per target (PART 0 → "Single Static Binary")
-- Keep static-link rustflags in `.cargo/config.toml`; Cargo `--config` release path remapping is merged with those target-specific entries. Do not set `RUSTFLAGS` because it overrides configured rustflags. The image has no MSVC toolchain, so `*-pc-windows-msvc` is not an option; use musl targets for Linux; for BSDs, use the platform's native target triple and statically link where the platform allows
+- Keep the static-link rustflags in `.cargo/release-paths.toml`, which only release commands load, and name `--target` on every one of them; never put `+crt-static` in `.cargo/config.toml`, `[build] rustflags` or `RUSTFLAGS`, because a command without `--target` (`cargo test`, `cargo clippy`, a coverage run) would apply it to proc-macros and build scripts on the musl image host, which cannot build them statically. Do not set `RUSTFLAGS` because it overrides configured rustflags. The image has no MSVC toolchain, so `*-pc-windows-msvc` is not an option; use musl targets for Linux; for BSDs, use the platform's native target triple and statically link where the platform allows
 - All runtime assets are embedded at compile time; the repo's `assets/` directory is build-time input only (PART 0 → "Self-Contained Assets")
 - A static-binary self-check runs as part of CI (`ldd` on Linux musl artifacts must show "not a dynamic executable" or only kernel-vDSO; `otool -L` on macOS must show only Apple-provided frameworks; `dumpbin /dependents` on Windows GNU/static-CRT builds must show no MinGW runtime DLLs)
 - If a workspace is used, keep one top-level `Cargo.toml` as the build entry point
@@ -901,28 +917,10 @@ strip         = true
 panic         = "abort"
 ```
 
-- Required `.cargo/config.toml` snippets for static linking (Bootstrap Checklist enforces presence):
-
-```toml
-[target.x86_64-unknown-linux-musl]
-rustflags = ["-C", "target-feature=+crt-static"]
-
-[target.aarch64-unknown-linux-musl]
-rustflags = ["-C", "target-feature=+crt-static"]
-
-[target.x86_64-pc-windows-gnu]
-rustflags = ["-C", "target-feature=+crt-static"]
-
-[target.aarch64-pc-windows-gnullvm]
-rustflags = ["-C", "target-feature=+crt-static"]
-```
-
-**Release command pattern:** load `.cargo/release-paths.toml` with Cargo `--config` before `build` or `zigbuild`. Pass the static-link flag on that same release command as a second `--config "target.{triple}.rustflags=['-C','target-feature=+crt-static']"`, NEVER in `.cargo/config.toml`: on the musl toolchain host a `[target.x86_64-unknown-linux-musl]` entry there would also reach `cargo test`, `cargo clippy` and `cargo llvm-cov`, which run without `--target`; Cargo merges the release remapping with that target flag.
+**Release command pattern:** load `.cargo/release-paths.toml` with Cargo `--config` before `build` or `zigbuild`, and name the target with `--target`. That one release-only file holds both the path remapping and the static-link flags, so a command that does not load it (`cargo test`, `cargo clippy`, `cargo llvm-cov`, a debug build) gets neither. `+crt-static` is NEVER set in `.cargo/config.toml`, `[build] rustflags` or `RUSTFLAGS`: on the musl toolchain host a `[target.x86_64-unknown-linux-musl]` entry there would also reach every command that runs without `--target` ("Test host and static linking"), and a release command always names `--target` for the same reason. Cargo joins the remapping with the target's static flag. Do not use the `RUSTFLAGS` environment variable for remapping because it overrides configured target flags.
 
 ```bash
-cargo --config .cargo/release-paths.toml \
-  --config "target.x86_64-unknown-linux-musl.rustflags=['-C','target-feature=+crt-static']" \
-  build --release --target x86_64-unknown-linux-musl
+cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl
 ```
 
 Use the same `--config` argument with `zigbuild` for cross-target release builds. Debug and test builds omit it.
@@ -936,7 +934,7 @@ Build metadata (version, commit ID, build epoch, official site) is embedded at c
 # BUILD_EPOCH is the single captured time source - captured once per build
 BUILD_EPOCH="$(date -u +%s)"
 
-# VERSION comes from the version rule (CI release = pushed tag with leading v stripped; local = Makefile)
+# VERSION comes from the version rule (CI release = pushed tag with a leading v or V stripped; local = Makefile)
 VERSION="${VERSION}" \
 COMMIT_ID="$(git rev-parse --short=7 HEAD)" \
 BUILD_EPOCH="${BUILD_EPOCH}" \
@@ -957,8 +955,7 @@ deny.toml               # cargo-deny license/advisory/bans/sources policy
 about.toml              # cargo-about config (accepted-licenses allowlist)
 about.hbs               # cargo-about Handlebars template for the generated attribution section
 .cargo/
-├── config.toml         # static-linking rustflags per target
-└── release-paths.toml   # release-only source path remapping
+└── release-paths.toml   # release-only source path remapping and static-linking rustflags per target
 src/
 ├── main.rs
 ├── app/
@@ -999,7 +996,7 @@ The `assets/` directory in the repo holds source files (fonts, icons, default th
 | Cargo package name (`[package].name`) | lowercase, hyphenated | `notes-app` |
 | Rust crate identifier (used in `use`, `extern crate`) | lowercase, underscored — Cargo auto-converts hyphens | `notes_app` |
 
-**Operator-side install (the fourth exception).** `--service --install` (PART 23) and the packages and installers (PART 24) place the binary at the service path (`/usr/local/bin/{project_name}`) on the machine that will run it. That is the operator's action on their own system: AI sessions and development workflows never run it on the development machine, and the rules above stay in force there.
+**Operator-side install (the fourth exception).** `--service --install` (PART 4) and the packages and installers (PART 5) place the binary at the service path (`/usr/local/bin/{project_name}`) on the machine that will run it. That is the operator's action on their own system: AI sessions and development workflows never run it on the development machine, and the rules above stay in force there.
 
 ## Release Artifacts
 
@@ -1122,19 +1119,21 @@ docker run --rm \
 - `--rm` — self-remove on exit (no orphaned containers, and the container's anonymous volumes go with it)
 - `--no-healthcheck` — on toolchain and one-shot runs, so the image's service `HEALTHCHECK` never polls them
 - `-it` — ONLY for an interactive run with a real TTY (log streaming, signal handling); batch, script and CI runs never use it, because `docker run -it` fails without a TTY
-- `--name "${PROJECT_NAME}-XXXX"` — traceable name; `XXXX` is the 8-char lowercase-alphanumeric random suffix produced by `head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8` (Makefile form: `$$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8)`)
+- `--name "${PROJECT_NAME}-XXXX"` — traceable name; `XXXX` is EXACTLY 8 lowercase hex characters produced by `head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8` (Makefile form: `$$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8)`)
 
-There is no opt-out. Unnamed or persistent build/test containers are a spec violation.
+
+There is no opt-out. Unnamed or persistent build/test containers, and containers without memory and CPU caps, are a spec violation.
 
 **Container discipline (keep usage low):**
 
 - Steps that belong together run in ONE container (`sh -c "a && b && c"`), never a container per step (format, then lint, then one package's tests)
 - The bounded routine test gate (`make test`) runs ONCE per finished change set and excludes load, stress and soak tests; `INCUS_TESTS=1` is read only by `tests/incus.sh` (it selects that script's Incus checks and never enables a soak); `make test` does not read it. A failure is fixed, then the full gate runs again
-- At most ONE toolchain container for this project at a time; coordinate only within this repository. Independent repositories may run concurrently and must not wait on a host-wide make/container lock. Sub-agents and forks never start containers
+- At most ONE run for this project at a time: one toolchain or test container plus the sidecars it declares, started after it and removed before it ends; a second toolchain container, or one kept alive with `sleep infinity` to be entered later, is a violation; coordinate only within this repository. Independent repositories may run concurrently and must not wait on a host-wide make/container lock. Sub-agents and forks never start containers
 - Every routine container run is bounded: the Makefile prefix wraps `docker run` in `timeout -k 30 $(DOCKER_TIMEOUT)`. Long performance, stress and soak checks are explicit, manually started runs with their own documented resource and time limits; they are excluded from `make test` and its container
 - Any script that starts a container, sidecar, network or volume removes it in a `trap cleanup EXIT INT TERM` handler registered before the first one starts, so a failed or interrupted run leaves nothing behind
 - A leftover container is found with `docker ps -a --filter "name=^${PROJECT_NAME}-"` and removed by its exact name with `docker rm -v` (the `-v` removes its anonymous volumes; a plain `docker rm` leaks them, and an image with a `VOLUME` line, such as the toolchain images, creates one per `docker run`), never by pattern and never with `prune`
-- Before reporting a task done, that listing is empty
+- A test network is created as `${PROJECT_NAME}-XXXX` (8 lowercase hex characters, never a fixed name such as `${PROJECT_NAME}-test-net`) and removed by exact name in the trap, after its containers
+- Before reporting a task done, that listing is empty, and so are `docker network ls --filter "name=^${PROJECT_NAME}-"` and `docker volume ls --filter "name=^${PROJECT_NAME}-"`
 
 ### Portability Rule
 
@@ -1180,7 +1179,7 @@ jobs:
           # Captured ONCE per job - every other time value derives from this
           BUILD_EPOCH=$(date -u +%s)
           echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-      - run: cargo --config .cargo/release-paths.toml build --release
+      - run: cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl
         env:
           BUILD_EPOCH: ${{ env.BUILD_EPOCH }}
 ```
@@ -1247,7 +1246,7 @@ docker run --rm \
 - `release.txt` is a single-line version for local Makefile builds when present and non-empty
 - It overrides the devel rule for local builds and should stay in sync with package metadata
 - Use semantic versions unless the project intentionally uses another documented scheme
-- Only the Makefile reads it, for local builds; CI/CD workflows derive VERSION from the pushed tag (leading `v` stripped) and never read it
+- Only the Makefile reads it, for local builds; CI/CD workflows derive VERSION from the pushed tag (a leading `v` or `V` stripped) and never read it
 - If missing or empty, the Makefile uses the devel rule (short commit id)
 
 ## `site.txt` (Optional Official Site)
@@ -1261,7 +1260,7 @@ docker run --rm \
 ## Metadata Priority Rules
 
 ### Version
-1. CI release: pushed tag with leading `v` stripped (CI never reads `release.txt`)
+1. CI release: pushed tag with a leading `v` or `V` stripped (CI never reads `release.txt`)
 2. Local builds: `VERSION` environment variable (user override only; AI never sets it)
 3. `release.txt` (Makefile only, when present and non-empty)
 4. explicit documented fallback (`devel`)
@@ -1319,6 +1318,7 @@ DOCKER_CPU_SHARES ?= 256
 
 # Hard ceiling in seconds for ONE container run, so a hung step can never hold a container for hours (raise it for a very long cross-compile)
 DOCKER_TIMEOUT ?= 3600
+
 
 # COMMIT_ID and BUILD_EPOCH are exported into the build environment so build.rs embeds them
 # Only Cargo's registry/ and git/ are cached: CARGO_HOME and RUSTUP_HOME hold the image's cargo, subcommands and toolchains, so a mount over them hides the toolchain
@@ -1893,6 +1893,7 @@ Note the process still terminates via the platform's abort signal (exit code `13
 - Validate all untrusted input
 - Prefer safe Rust and audited crates
 - Use `rustls` for TLS. On macOS and Windows, the platform-native TLS APIs (`security-framework` on Apple, Schannel via `windows`/`windows-sys` on Windows) are also acceptable since they reach the OS through Apple frameworks / Windows system DLLs that are already in our allowed runtime set. On Linux/BSD, do **not** fall back to GnuTLS or system OpenSSL — they would require a `*-sys` exception per PART 0, and `rustls` covers the use case
+- **Post-quantum key exchange:** enable `rustls` with the `aws-lc-rs` provider and its `prefer-post-quantum` feature (`X25519MLKEM768` first, classical groups after it) on every listener and every outbound client. The `ring` provider has no ML-KEM and `rustls` has deprecated it; `aws-lc-rs` (pre-granted above) vendors C, which is allowed because every release target still passes the static check. Every crate that brings its own TLS uses the same provider (`reqwest` with `rustls-tls-webpki-roots-no-provider`, the app installing the provider once at start with `rustls::crypto::aws_lc_rs::default_provider().install_default()`), so `cargo tree -i ring` prints nothing. The project never removes the hybrid group from a configuration that has it. Symmetric keys and hash outputs are 256-bit (AES-256-GCM, SHA-256), which keeps about 128 bits against a quantum attacker, so they stay and no 128-bit key is used for anything that must last. A stored or signed object names its algorithm so it can change later, and a post-quantum algorithm is used as a hybrid with the classical one. A test starts a listener, connects with a client that offers `X25519MLKEM768` and asserts that group is negotiated, a client offering only classical groups still connects, and the static check runs on the release binary (the "Post-Quantum Readiness" section of the server templates).
 - Use `secrecy` for in-memory secret handling
 - For OS-level secret storage, use pure-Rust crates that speak the platform protocol directly: `secret-service` (Linux/BSD freedesktop Secret Service over D-Bus), the `security-framework` Rust binding to Apple frameworks (counts as an Apple-frameworks dependency, not third-party C), and the `windows` / `windows-sys` crates for Windows DPAPI / Credential Manager. Do **not** link to `libsecret` / `libgnome-keyring` / `kwallet` directly — those would be `*-sys` C deps and would need an IDEA.md exception per PART 0 → "Rust-Only Application"
 
@@ -1942,7 +1943,7 @@ No hidden telemetry. Any analytics, crash reporting, or update pings must be doc
 | Pinned actions | Third-party actions pinned to full commit SHAs; verify runtime and maintenance status on every SHA update |
 | No unsafe fork secrets | Fork PRs do not receive secrets or publish permissions |
 | Secret scanning | truffleHog on push, PR and weekly: `verified` and `unknown` block range scans, `verified` blocks full-history scans; exclusions only in `.github/trufflehog-exclude.txt`; doc examples use `{user}:{password}` placeholders (see Secret Scan Job) |
-| Version precedence | CI release = pushed tag with `v` stripped; CI never reads `release.txt`; local Makefile builds = `VERSION` env (user override, AI never sets it) > non-empty `release.txt` > devel rule (short commit id, `devel` outside git) |
+| Version precedence | CI release = pushed tag with a leading `v` or `V` stripped; CI never reads `release.txt`; local Makefile builds = `VERSION` env (user override, AI never sets it) > non-empty `release.txt` > devel rule (short commit id, `devel` outside git) |
 | **Generated text is fully expanded** | Release notes, release names and descriptions, asset names and links, labels and any other text a workflow generates MUST contain real values, never a literal `${VAR}`, `${{ … }}` or a spec placeholder such as `{project_name}`. Shell: build a file with an unquoted heredoc or `printf` (a quoted heredoc is only for text that must stay literal). GitHub/Gitea/Forgejo YAML values use `${{ env.X }}`; shell `${X}` is not expanded there. GitLab keywords outside `script:` (`release:` name, description and assets, `artifacts:paths`) expand only `$VAR` / `${VAR}`, never `${VAR:0:7}` or `${VAR#v}`: compute the value in an upstream job and pass it with a dotenv report. Jenkins: Groovy `"…"` strings interpolate, `'…'` strings do not. Any workflow that builds its own notes or description file runs the guard step below before publishing |
 | Site precedence | `site.txt` wins when present |
 | Verifiable outputs | Releases publish aggregate `sha256.txt` / `sha512.txt` checksum files and an SBOM (always); provenance/attestation when the platform supports it |
@@ -2050,8 +2051,8 @@ Rust projects never have `build-toolchain.yml` — `casjaysdev/rust:latest` is m
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
-| `ci.yml` | push + pull_request + weekly schedule (security jobs only on schedule) | `cargo fmt --check`, `cargo clippy`, `cargo test`, coverage gate, `cargo --config .cargo/release-paths.toml build --release`, truffleHog secret scan, workflow-policy SHA check, `cargo audit`, Trivy image scan |
-| `release.yml` | tag push (`v*`) + workflow_dispatch | Build statically linked artifacts for the supported target matrix, sign, upload to GitHub Releases, publish SBOM and checksums |
+| `ci.yml` | push + pull_request + weekly schedule (security jobs only on schedule) | `cargo fmt --check`, `cargo clippy`, `cargo test`, coverage gate, `cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl`, truffleHog secret scan, workflow-policy SHA check, `cargo audit`, Trivy image scan |
+| `release.yml` | tag push (a stable tag, with or without a leading `v` or `V`) + workflow_dispatch | Build statically linked artifacts for the supported target matrix, sign, upload to GitHub Releases, publish SBOM and checksums |
 
 In addition to the workflows, every repository ships:
 
@@ -2073,13 +2074,13 @@ In addition to the workflows, every repository ships:
 
 **GitLab CI**: security jobs run in the `security` stage (parallel by default). Release stage triggered by `$CI_COMMIT_TAG`.
 
-**Jenkins**: `Security` stage uses `parallel {}`. `Release` stage uses `when { tag 'v*' }`.
+**Jenkins**: `Security` stage uses `parallel {}`. `Release` stage uses `when { tag pattern: '^[vV]?[0-9]+\\.[0-9]+\\.[0-9]+$', comparator: 'REGEXP' }`.
 
 CI MUST fail on all providers when tests, coverage gates, secret scans, dependency checks, or release validation fail. Never accept a weaker gate on one provider than another.
 
 ### Security Jobs in `ci.yml` Example (GitHub / Gitea / Forgejo)
 
-truffleHog is the mandatory secret scanner — **never** `gitleaks` (requires a commercial license for org repos). Trivy is the mandatory image scanner. Both pin to full commit SHAs. These jobs live in `ci.yml` and also run on the weekly schedule trigger.
+truffleHog is the mandatory secret scanner — **never** `gitleaks` for this repository scan (its action requires a commercial license for org repos); a feature that scans SUBMITTED source inside a build uses the scanner its SPEC.md pins, as a project component and never as this CI job. Trivy is the mandatory image scanner. Both pin to full commit SHAs. These jobs live in `ci.yml` and also run on the weekly schedule trigger.
 
 ```yaml
 name: CI
@@ -2205,12 +2206,19 @@ jobs:
 `act --list` and a local `cargo test` pass only prove the workflow's syntax/job graph is valid and the code works in the local environment — they are not the real CI build. Every push to `main` triggers a real CI run on the provider's infrastructure with real secrets, real matrix jobs, and the real `casjaysdev/rust:latest` toolchain image; any of those can fail even when every local check passed. Treating "local checks passed" as equivalent to "the build is green" is itself a bug.
 
 After every push, check the triggered run's status:
-- **GitHub**: `gh run list --branch {branch} --commit {sha} --limit 1` then `gh run watch {run-id}` (or `gh run view {run-id} --json status,conclusion`)
+- **GitHub**: `gh run list --branch {branch} --commit {sha} --limit 1` then `gh run watch {run-id} --interval 60 --exit-status` (or one `gh run view {run-id} --json status,conclusion`)
 - **GitLab**: `curl -qsSf -H "PRIVATE-TOKEN: $GITLAB_TOKEN" ".../repository/commits/{sha}/statuses"`
 - **Gitea / Forgejo**: `curl -qsSf -H "Authorization: token $TOKEN" ".../commits/{sha}/status"`
-- **Jenkins**: poll the job's `lastBuild/api/json` for `result`
+- **Jenkins**: read the job's `lastBuild/api/json` for `result` (no faster than every 60 seconds)
 
-Build failed → this is a bug, not a note for later; diagnose the root cause and fix it with a follow-up commit — never leave the default branch red. Build pending/running → the task is not done yet; wait and re-check. No CI config in the project → this step is a no-op.
+Build failed → this is a bug, not a note for later; diagnose the root cause and fix it with a follow-up commit — never leave the default branch red. Build pending/running → the task is not done yet; wait as "Waiting for CI" below says (never a tight polling loop). No CI config in the project → this step is a no-op.
+
+**Waiting for CI (rate-limit safe).** A run takes minutes to tens of minutes, and every status call counts against the provider's API limit (GitHub allows 5,000 authenticated requests an hour, and `gh run watch` polls every 3 seconds by default), so the wait is ONE bounded wait, never a loop of status calls:
+- **Find the run once:** `gh run list --branch {branch} --commit {sha} --limit 1`; the run normally appears within seconds, so retry that lookup at most 3 times, 15 seconds apart, and then stop and report "no run was triggered".
+- **Then one long wait, in the background:** `gh run watch {run-id} --interval 60 --exit-status` started as a tracked background task whose exit wakes the work (its exit code is the result), or, with no `gh`, one `curl` status call every 60 seconds or slower. Never `gh run view` or `curl` in a loop shorter than 60 seconds, never several waits for one push, and never a wait for a run that cannot exist (a `[skip ci]` commit, a documentation-only push, a project with no CI config).
+- **Budget:** at most about 30 status calls for one run. If the run is still going after the budget, report it as running with its URL and stop; do not keep polling.
+- **Rate limit hit:** a `403` or `429` (or `gh api rate_limit` showing `remaining` near 0) ends the wait immediately: report the reset time and do not retry before it. Several repositories pushed in one task are checked one after another, once each, and only the latest push of a repository is checked.
+- **Result:** one final `gh run view {run-id} --json status,conclusion,url` after the watch returns (or the last status call); a failure is then diagnosed from that run's failed-job log, fetched once.
 
 ## Suggested CI Steps
 
@@ -2266,7 +2274,7 @@ docker run --rm --name "${PROJECT_NAME}-$(head -c6 /dev/urandom | od -An -tx1 | 
 sed -n '/<!-- GENERATED:/,$p' LICENSE.md > LICENSE.committed-generated.md
 diff LICENSE.committed-generated.md LICENSE.generated.md
 
-# VERSION comes from the CI version rule (release = pushed tag with leading v stripped); never from release.txt
+# VERSION comes from the CI version rule (release = pushed tag with a leading v or V stripped); never from release.txt
 # Build statically linked release binaries (one per supported target).
 # `cargo --target` keeps the full Rust target triple. The published artifact
 # is renamed to {project_name}-{platform}-{arch}{.ext} with -musl / vendor / ABI
@@ -2377,10 +2385,14 @@ The `release` job already has `contents: write` to push assets — this covers t
   run: |
     ref="${{ github.ref }}"
     if [[ "$ref" != refs/tags/* ]]; then
-      echo "::error::release.yml triggered on non-tag ref '$ref'. Releases require a tag push (refs/tags/v...)."
+      echo "::error::release.yml triggered on non-tag ref '$ref'. Releases require a tag push (refs/tags/{tag})."
       exit 1
     fi
     tag="${ref#refs/tags/}"
+    if ! [[ "$tag" =~ ^[vV]?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      echo "::error::Tag '$tag' is not a stable release tag (MAJOR.MINOR.PATCH, optional leading v or V)."
+      exit 1
+    fi
     if printf '%s' "$tag" | grep -qP '[[:space:][:cntrl:]]'; then
       echo "::error::Tag '$tag' contains whitespace or control characters and is not a valid GitHub tag name."
       exit 1
@@ -2499,7 +2511,7 @@ Never use a GitHub Actions badge for a GitLab or Gitea project — the CI badge 
 
 1. **Project license text** — verbatim copy of the MIT license (or whatever IDEA.md declares), with the project's copyright line
 2. **Third-party dependency attributions** — for every direct and transitive crate in `Cargo.lock` whose license requires attribution (MIT, BSD-2/3-Clause, Apache-2.0, ISC, MPL-2.0, Zlib, BSL-1.0, OpenSSL, Unicode-DFS-2016, etc. — i.e., everything except true public domain). Public-domain / CC0-1.0 crates SHOULD still be listed for transparency
-3. **Verbatim NOTICE / COPYING / LICENSE preservation** — preserve upstream notice files verbatim whenever the upstream license requires it. Two common triggers: (a) crates that vendor C code (e.g., `ring`, `rusqlite` with `bundled`) — preserve the upstream C project's NOTICE / COPYING / LICENSE alongside the crate's own license; (b) Apache-2.0 dependencies that ship a NOTICE file — preserve verbatim
+3. **Verbatim NOTICE / COPYING / LICENSE preservation** — preserve upstream notice files verbatim whenever the upstream license requires it. Two common triggers: (a) crates that vendor C code (e.g., `aws-lc-rs`, `rusqlite` with `bundled`) — preserve the upstream C project's NOTICE / COPYING / LICENSE alongside the crate's own license; (b) Apache-2.0 dependencies that ship a NOTICE file — preserve verbatim
 4. **Embedded asset notices** — fonts, icons, theme data, sample data, locale catalogs etc. that are embedded in the binary; each shipped asset's license/attribution as required by its source
 5. **Generation banner** — a header comment recording which tool generated the third-party section and from which `Cargo.lock` revision, so reviewers can tell at a glance whether the file is current
 
@@ -2545,7 +2557,7 @@ All three tools run inside `casjaysdev/rust:latest` — `rustfmt`, `clippy`, `ca
 | `MPL-2.0` | File-level copyleft only — compatible with static linking into MIT binaries |
 | `Zlib`, `BSL-1.0`, `Unicode-DFS-2016`, `Unicode-3.0` | Permissive |
 | `CC0-1.0`, `Unlicense` | Public-domain equivalents |
-| `OpenSSL` | For `ring` and similar |
+| `OpenSSL` | For `aws-lc-rs` and similar |
 
 Compound SPDX expressions like `MIT OR Apache-2.0` (the most common dual-license pattern in the Rust ecosystem) are accepted automatically: `cargo-deny` satisfies the allowlist if **any** alternative in the expression is allowed. No special handling required in `deny.toml`.
 
@@ -2668,7 +2680,7 @@ Drift between `Cargo.lock` and the generated section of `LICENSE.md` is a CI fai
 - [ ] If IDEA.md documents a `*-sys` exception requiring system dev libs at build time, only the minimum set needed by that crate is added to the image — by default the image carries no GUI-stack C dev libs (PART 0 → "Rust-Only Application")
 - [ ] X11 forwarding sample command is documented and works against a real Xorg/XWayland session
 - [ ] Wayland forwarding sample command is documented and works against a real Wayland compositor
-- [ ] `rust-toolchain.toml` pins the toolchain; `.cargo/config.toml` pins static-link rustflags; `.cargo/release-paths.toml` remaps paths for release builds
+- [ ] `rust-toolchain.toml` pins the toolchain; `.cargo/release-paths.toml` remaps paths and sets the static-link rustflags of the four statically linked targets for release builds; no `.cargo/config.toml` sets `+crt-static`
 - [ ] `Cargo.toml` release profile uses `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `strip = true`, `panic = "abort"`
 - [ ] Repo has `assets/` (build-time source) and a Rust embedding module (`include_bytes!` / `rust-embed`) wiring it into the binary
 - [ ] No source files in any language other than Rust contribute to the binary (small Docker shell helpers excepted)
@@ -2742,7 +2754,7 @@ rerun the lint gate until it passes.
 
 ## Release Checklist
 
-- [ ] CI version comes from the pushed tag (`v` stripped); only the Makefile reads `release.txt`
+- [ ] CI version comes from the pushed tag (a leading `v` or `V` stripped); only the Makefile reads `release.txt`
 - [ ] Official site comes from `site.txt` when present
 - [ ] Release notes match actual changes
 - [ ] Aggregate `sha256.txt` and `sha512.txt` manifests are published as release assets, covering every other artifact and excluding both manifests from their lists
