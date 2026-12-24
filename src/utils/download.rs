@@ -278,7 +278,7 @@ fn pinned_http_client(
     timeout: std::time::Duration,
 ) -> Result<Client> {
     let host = url.host_str().context("Download URL has no host")?;
-    let mut builder = Client::builder()
+    let mut builder = super::http_client::builder()?
         .user_agent(user_agent)
         .timeout(timeout)
         .redirect(redirect::Policy::none())

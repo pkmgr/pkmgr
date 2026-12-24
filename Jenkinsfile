@@ -157,6 +157,7 @@ pipeline {
                         printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY_HOST" -u "$PROJECT_ORG" --password-stdin
                         docker buildx create --name pkmgr-publish --use || docker buildx use pkmgr-publish
                         args=(--platform "linux/amd64,linux/arm64" --push --file docker/Dockerfile
+                          --build-arg PROJECT_ORG="$PROJECT_ORG" --build-arg PROJECT_NAME="$PROJECT_NAME"
                           --build-arg VERSION="$VERSION" --build-arg COMMIT_ID="$COMMIT_ID"
                           --build-arg BUILD_DATE="$BUILD_DATE" --build-arg BUILD_EPOCH="$BUILD_EPOCH")
                         for tag in "${TAGS[@]}"; do args+=(--tag "$tag"); done
@@ -170,6 +171,7 @@ pipeline {
                         fi
                         if [ "${BRANCH_NAME:-}" = main ] && [ -f docker/Dockerfile.dev ]; then
                           docker buildx build --platform "linux/amd64,linux/arm64" --push --file docker/Dockerfile.dev \
+                            --build-arg PROJECT_ORG="$PROJECT_ORG" --build-arg PROJECT_NAME="$PROJECT_NAME" \
                             --build-arg COMMIT_ID="$COMMIT_ID" --build-arg BUILD_DATE="$BUILD_DATE" \
                             --build-arg BUILD_EPOCH="$BUILD_EPOCH" --tag "$IMAGE:devel" .
                           if [ -n "${DOCKER_USERNAME:-}" ]; then

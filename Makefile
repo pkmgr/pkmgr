@@ -110,9 +110,10 @@ test:
 	cargo audit; \
 	cargo deny check licenses advisories bans sources; \
 	cargo about generate --locked about.hbs --output-file "$$run_dir/licenses.generated.md"; \
-	tr -d '\\r' < "$$run_dir/licenses.generated.md" > "$$run_dir/licenses.normalized.md"; \
+	cr=$$(printf "\\r"); \
+	tr -d "$$cr" < "$$run_dir/licenses.generated.md" > "$$run_dir/licenses.normalized.md"; \
 	mv "$$run_dir/licenses.normalized.md" "$$run_dir/licenses.generated.md"; \
-	sed -n "/^## Apache License 2.0$$/,/END GENERATED/p" LICENSE.md | head -n -1 | tr -d '\\r' > "$$run_dir/licenses.committed.md"; \
+	sed -n "/^## Apache License 2.0$$/,/END GENERATED/p" LICENSE.md | head -n -1 | tr -d "$$cr" > "$$run_dir/licenses.committed.md"; \
 	diff -u "$$run_dir/licenses.generated.md" "$$run_dir/licenses.committed.md"; \
 	cargo test --workspace --all-features --no-fail-fast; \
 	cargo tarpaulin --workspace --all-features --engine Llvm --out Xml --output-dir "$$run_dir" --fail-under 60; \

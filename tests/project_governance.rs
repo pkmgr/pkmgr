@@ -258,6 +258,11 @@ fn container_workflows_publish_multi_platform_images() {
             "{provider} must push its image"
         );
         assert!(
+            workflow.contains("PROJECT_ORG=${{ github.repository_owner }}")
+                && workflow.contains("PROJECT_NAME=${{ github.event.repository.name }}"),
+            "{provider} main and devel builds must pass required Docker identity arguments"
+        );
+        assert!(
             workflow.contains("type=raw,value=latest") || workflow.contains(":latest"),
             "{provider} stable releases must publish latest"
         );
@@ -283,6 +288,10 @@ fn container_workflows_publish_multi_platform_images() {
             && gitlab.contains("--platform \"linux/amd64,linux/arm64\" --push")
     );
     assert!(
+        gitlab.contains("--build-arg PROJECT_ORG=\"$CI_PROJECT_NAMESPACE\"")
+            && gitlab.contains("--build-arg PROJECT_NAME=\"$CI_PROJECT_NAME\"")
+    );
+    assert!(
         gitlab.contains("$CI_REGISTRY_IMAGE:$VERSION")
             || gitlab.contains("$CI_REGISTRY_IMAGE:$COMMIT_ID")
     );
@@ -291,6 +300,10 @@ fn container_workflows_publish_multi_platform_images() {
     assert!(
         jenkins.contains("docker buildx build")
             && jenkins.contains("--platform \"linux/amd64,linux/arm64\" --push")
+    );
+    assert!(
+        jenkins.contains("--build-arg PROJECT_ORG=\"$PROJECT_ORG\"")
+            && jenkins.contains("--build-arg PROJECT_NAME=\"$PROJECT_NAME\"")
     );
     assert!(jenkins.contains("REGISTRY"));
     assert!(jenkins.contains("GIT_CREDENTIALS_ID"));
@@ -325,8 +338,18 @@ fn every_provider_runs_the_complete_test_suite_without_fail_fast() {
 fn outbound_tls_uses_only_aws_lc_with_post_quantum_preference() {
     let manifest = include_str!("../Cargo.toml");
     let main = include_str!("../src/main.rs");
+    let client = include_str!("../src/utils/http_client.rs");
+    let download = include_str!("../src/utils/download.rs");
+    let binaries = include_str!("../src/binaries/mod.rs");
 
-    assert!(manifest.contains("rustls-tls-webpki-roots-no-provider"));
+    assert!(manifest.contains("rustls-no-provider"));
+    assert!(manifest.contains("webpki-root-certs"));
+    assert!(client.contains("TLS_SERVER_ROOT_CERTS"));
+    assert!(client.contains("tls_certs_only"));
+    for source in [main, download, binaries] {
+        assert!(!source.contains("Client::new"));
+        assert!(!source.contains("Client::builder"));
+    }
     assert!(!manifest.contains("rustls-tls-native-roots"));
     assert!(manifest.contains("aws_lc_rs"));
     assert!(manifest.contains("prefer-post-quantum"));

@@ -331,6 +331,7 @@ mod tests {
     };
 
     use super::{application_exit_code, select_operation};
+    use pkmgr::utils::http_client;
 
     fn install_tls_provider() {
         static INSTALL: std::sync::Once = std::sync::Once::new();
@@ -378,7 +379,10 @@ mod tests {
     #[test]
     fn malformed_http_request_maps_to_exit_code_65() {
         install_tls_provider();
-        let error = reqwest::Client::new()
+        let error = http_client::builder()
+            .expect("build embedded-root HTTP client")
+            .build()
+            .expect("build HTTP client")
             .get("not a valid URL")
             .build()
             .expect_err("malformed URL must fail request construction");
@@ -393,7 +397,8 @@ mod tests {
             .await
             .expect("bind local HTTP test server");
         let address = listener.local_addr().expect("read local HTTP address");
-        let client = reqwest::Client::builder()
+        let client = http_client::builder()
+            .expect("build embedded-root HTTP client")
             .timeout(std::time::Duration::from_millis(50))
             .build()
             .expect("build HTTP test client");
@@ -424,7 +429,10 @@ mod tests {
             .await
             .expect("send 404 response");
         });
-        let response = reqwest::Client::new()
+        let response = http_client::builder()
+            .expect("build embedded-root HTTP client")
+            .build()
+            .expect("build HTTP client")
             .get(format!("http://{address}"))
             .send()
             .await
@@ -455,7 +463,10 @@ mod tests {
             .await
             .expect("send 401 response");
         });
-        let response = reqwest::Client::new()
+        let response = http_client::builder()
+            .expect("build embedded-root HTTP client")
+            .build()
+            .expect("build HTTP client")
             .get(format!("http://{address}"))
             .send()
             .await
@@ -486,7 +497,10 @@ mod tests {
             .await
             .expect("send 503 response");
         });
-        let response = reqwest::Client::new()
+        let response = http_client::builder()
+            .expect("build embedded-root HTTP client")
+            .build()
+            .expect("build HTTP client")
             .get(format!("http://{address}"))
             .send()
             .await

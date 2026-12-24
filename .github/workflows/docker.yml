@@ -77,6 +77,8 @@ jobs:
           provenance: false
           tags: ${{ env.TAGS }}
           build-args: |
+            PROJECT_ORG=${{ github.repository_owner }}
+            PROJECT_NAME=${{ github.event.repository.name }}
             VERSION=${{ env.VERSION }}
             COMMIT_ID=${{ env.COMMIT_ID }}
             BUILD_DATE=${{ env.BUILD_DATE }}
@@ -118,6 +120,8 @@ jobs:
           provenance: false
           tags: ${{ env.IMAGE }}:devel
           build-args: |
+            PROJECT_ORG=${{ github.repository_owner }}
+            PROJECT_NAME=${{ github.event.repository.name }}
             COMMIT_ID=${{ env.COMMIT_ID }}
             BUILD_DATE=${{ env.BUILD_DATE }}
             BUILD_EPOCH=${{ env.BUILD_EPOCH }}
