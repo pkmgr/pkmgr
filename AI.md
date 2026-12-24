@@ -127,7 +127,7 @@ security assumptions, and any exceptions.)
 
 **Projects built on this spec are spec-driven and test-driven: the spec says how the project works, the tests prove it works that way, and the code is written to pass them.**
 
-- Order of work for every change: read the spec section, write or update the test that asserts what the spec says, see it fail, write the code, see it pass
+- Order of work: read the spec sections, make ALL the related changes together with the tests that assert what the spec says, then run the gate ONCE over the whole change set; never a test, build or lint run after each file or edit. A test asserts the new behavior, so it would fail on the old code
 - A test asserts the behavior the spec defines, never whatever the code currently does; a test copied from the code's current output freezes its bugs in place
 - When code and a test disagree, the spec decides: fix the code to match the spec; change a test only when the spec changed
 - Every ordered sequence, checklist item and MUST/NEVER rule in this spec with observable behavior has a test that fails when it is violated. Example: the spec orders the settings migration before the UI reads settings; a start that reads first fails the test
@@ -361,7 +361,8 @@ Getting code correct on the first try is much harder than iterating with feedbac
 | Type / lint / build correctness | The project's containerised check, clippy, and build targets — green across all |
 
 **Iteration rules:**
-- A failed check is data, not failure — adjust and re-run until green
+- Checks run once, after all related changes are made, never after each file or edit
+- A failed check is data, not failure — fix everything it reported, then run it again until green
 - Never report "done" while any verification is still red
 - If a check reveals the change is wrong in a way that can't be patched, revert and re-plan; do not paper over a failing check
 - When verification is genuinely impossible in this environment (no display, no DB, no network): say so explicitly. List what was checked and what could not be, so the user knows where to look
@@ -832,7 +833,7 @@ This list is not exhaustive; treat it as the starting point. When introducing a 
 | `cargo fmt --all` | Format code |
 | `cargo fmt --all --check` | Formatting verification |
 | `cargo clippy -- -D warnings` | Lint enforcement |
-| `cargo test --lib --no-fail-fast` | Test suite |
+| `cargo test --no-fail-fast` | Test suite |
 | `cargo build` | Debug build |
 | `cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl` | Release build |
 | `cargo doc --workspace --no-deps` | Documentation build |
@@ -1426,7 +1427,7 @@ fn main() {
 
     if Path::new("site.txt").exists() {
         let site = fs::read_to_string("site.txt").unwrap();
-        println!("cargo:rustc-env=APP_OFFICIAL_SITE={}", site.trim());
+        println!("cargo:rustc-env=APP_OFFICIAL_SITE={}", site.lines().next().unwrap_or("").trim());
     }
 
     // Map build-environment variables to the APP_* names option_env!() reads.
@@ -2097,9 +2098,13 @@ CI MUST fail on all providers when tests, coverage gates, secret scans, dependen
 | Gitea | `.gitea/workflows/docker.yml` | the server's own host | `secrets.PKG_REGISTRY_TOKEN`, a package-scoped token (the job token is not accepted by the registry) | the token's package write scope |
 | Forgejo | `.forgejo/workflows/docker.yml` | the server's own host | `secrets.PKG_REGISTRY_TOKEN`, as for Gitea | the token's package write scope |
 | GitLab | `docker` job of `.gitlab-ci.yml`, release stage | `$CI_REGISTRY_IMAGE` | `$CI_REGISTRY_USER` and `$CI_REGISTRY_PASSWORD` (set by GitLab) | none to declare |
-| Jenkins | `Docker` stage of the `Jenkinsfile` | the `REGISTRY` environment value | a registry token in the Jenkins credentials store, passed with `--password-stdin` | the token's package write scope |
+| Jenkins | `Docker` stage of the `Jenkinsfile` | the `REGISTRY` environment value | the Secret text credential named by `GIT_CREDENTIALS_ID`, username `PROJECT_ORG` | the token's package write scope |
 
-Every publishing workflow also pushes the same tags to a third-party registry when `DOCKER_USERNAME` is set: host `DOCKER_REGISTRY` (default `docker.io`), namespace `DOCKER_ORG` falling back to `DOCKER_USERNAME`, and the secret `DOCKER_TOKEN`. On GitHub, Gitea and Forgejo the names are repository or organization variables plus the secret; on GitLab they are CI/CD variables; on Jenkins they are environment values plus a `DOCKER_TOKEN` string credential. Without `DOCKER_USERNAME` these steps are skipped.
+Every publishing workflow also pushes the same tags to a third-party registry when `DOCKER_USERNAME` is set: host `DOCKER_REGISTRY` (default `docker.io`), namespace `DOCKER_ORG` falling back to `DOCKER_USERNAME`, and the secret `DOCKER_TOKEN`. On GitHub, Gitea and Forgejo the names are repository or organization variables plus the secret; on GitLab they are CI/CD variables; on Jenkins `DOCKER_USERNAME`, `DOCKER_REGISTRY` and `DOCKER_ORG` are environment values and the token is a Secret text credential whose ID in the credentials store is `DOCKER_TOKEN`, bound with `withCredentials` to the `DOCKER_TOKEN` variable. Without `DOCKER_USERNAME` these steps are skipped.
+
+The login chooses its token by server: `secrets.GITHUB_TOKEN` on `github.com` and `secrets.PKG_REGISTRY_TOKEN` everywhere else. There is no fallback between them: on Gitea or Forgejo a missing `PKG_REGISTRY_TOKEN` fails the login, and the job token is never sent in its place.
+
+On Jenkins the `Jenkinsfile` sets `GIT_CREDENTIALS_ID` in its `environment` block to the ID of a Secret text credential (`github-token`, `gitea-token`, `forgejo-token` or `gitlab-token`) holding a token with package write access. The `Docker` stage binds it with `withCredentials` and runs `docker login {registry host} -u ${PROJECT_ORG} --password-stdin`; the token alone authenticates, and the username is `PROJECT_ORG`.
 
 GitLab and Jenkins publish with `docker buildx build --platform linux/amd64,linux/arm64 --push` and the same tags. The GitHub, Gitea and Forgejo file is the same file:
 
@@ -2170,8 +2175,8 @@ jobs:
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
         with:
           registry: ${{ env.REGISTRY }}
-          username: ${{ vars.PKG_REGISTRY_USER || github.actor }}
-          password: ${{ secrets.PKG_REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
+          username: ${{ github.server_url != 'https://github.com' && vars.PKG_REGISTRY_USER || github.actor }}
+          password: ${{ github.server_url == 'https://github.com' && secrets.GITHUB_TOKEN || secrets.PKG_REGISTRY_TOKEN }}
 
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
@@ -2633,7 +2638,7 @@ Never use a GitHub Actions badge for a GitLab or Gitea project — the CI badge 
 [![Build](https://jenkins.example.com/buildStatus/icon?job={project_org}/{project_name})](https://jenkins.example.com/job/{project_org}/job/{project_name}/)
 ```
 
-**Release/License/Docs badges also adapt to platform (the Docs row is included only when the documentation is deployed, see the docs-badge rule below; otherwise omit it):**
+**Release/License/Docs badges also adapt to platform (the Docs row links to the docs host when one answers, else to the repository's `docs/`, see the docs-badge rule below):**
 
 ```markdown
 # GitHub
@@ -2667,14 +2672,15 @@ Never use a GitHub Actions badge for a GitLab or Gitea project — the CI badge 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 ```
 
-**Docs badge — only add when documentation is actually deployed:**
+**Docs badge — Read the Docs when it answers, else the repository's `docs/`:**
 
 | Docs Platform | Badge |
 |---------------|-------|
 | ReadTheDocs | `[![Docs](https://readthedocs.org/projects/{project_org}-{project_name}/badge/?version=latest)](https://{project_org}-{project_name}.readthedocs.io)` |
 | GitHub Pages | `[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://{project_org}.github.io/{project_name})` |
 | Self-hosted | `[![Docs](https://img.shields.io/badge/docs-online-blue)]({docs_url})` |
-| None | **Do not add docs badge** |
+| Repository | `[![Docs](https://img.shields.io/badge/docs-repository-blue)]({repo_url}/tree/{default_branch}/docs)` (the provider's own tree URL form) |
+| None | **Do not add docs badge** (private repository and no docs host) |
 
 ## LICENSE.md Requirements
 

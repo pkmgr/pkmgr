@@ -50,7 +50,7 @@ test:
   interruptible: true
   script:
     - unset RUSTUP_TOOLCHAIN
-    - cargo test --workspace --all-features
+    - cargo test --workspace --all-features --no-fail-fast
     - cargo llvm-cov --workspace --all-features --fail-under-lines 60
   rules:
     - if: '$CI_PIPELINE_SOURCE != "schedule"'
@@ -150,6 +150,65 @@ image-scan:
         --build-arg BUILD_DATE="$BUILD_DATE" \
         -t "$CI_REGISTRY_IMAGE:ci" -f docker/Dockerfile .
     - trivy image --exit-code 1 --severity CRITICAL,HIGH "$CI_REGISTRY_IMAGE:ci"
+
+docker:
+  stage: release
+  image: docker:27.5.1-dind@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce
+  services:
+    - name: docker:27.5.1-dind@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce
+      command: ["--tls=false"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_TAG =~ /-beta$/'
+    - if: '$CI_COMMIT_TAG =~ /^[vV]?[0-9].*$/'
+  script:
+    - |
+      set -euo pipefail
+      if [ "$CI_COMMIT_BRANCH" = main ] && [ -n "$CI_COMMIT_BEFORE_SHA" ] && [ "$CI_COMMIT_BEFORE_SHA" != 0000000000000000000000000000000000000000 ]; then
+        changed="$(git diff --name-only "$CI_COMMIT_BEFORE_SHA" "$CI_COMMIT_SHA")"
+        if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '(^docs/|\.md$)'; then
+          echo 'Only documentation changed; skipping image publication.'
+          exit 0
+        fi
+      fi
+      docker buildx create --name pkmgr-publish --use
+      docker login "$CI_REGISTRY" --username "$CI_REGISTRY_USER" --password-stdin <<< "$CI_REGISTRY_PASSWORD"
+      COMMIT_ID="$(git rev-parse --short=7 HEAD)"
+      VERSION="$COMMIT_ID"
+      TAGS=("$CI_REGISTRY_IMAGE:$COMMIT_ID")
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        VERSION="${CI_COMMIT_TAG#[vV]}"
+        if [[ "$CI_COMMIT_TAG" == *-beta ]]; then
+          TAGS+=("$CI_REGISTRY_IMAGE:beta")
+        else
+          TAGS+=("$CI_REGISTRY_IMAGE:$VERSION" "$CI_REGISTRY_IMAGE:latest" "$CI_REGISTRY_IMAGE:$(date -u +%y%m)")
+        fi
+      fi
+      BUILD_EPOCH="$(date -u +%s)"
+      BUILD_DATE="$(date -u -d "@$BUILD_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
+      args=(--platform "linux/amd64,linux/arm64" --push --file docker/Dockerfile
+        --build-arg VERSION="$VERSION" --build-arg COMMIT_ID="$COMMIT_ID"
+        --build-arg BUILD_DATE="$BUILD_DATE" --build-arg BUILD_EPOCH="$BUILD_EPOCH")
+      for tag in "${TAGS[@]}"; do args+=(--tag "$tag"); done
+      docker buildx build "${args[@]}" .
+      if [ -n "${DOCKER_USERNAME:-}" ]; then
+        registry="${DOCKER_REGISTRY:-docker.io}"
+        namespace="${DOCKER_ORG:-$DOCKER_USERNAME}"
+        third_party="$registry/$namespace/$CI_PROJECT_NAME"
+        echo "$DOCKER_TOKEN" | docker login "$registry" --username "$DOCKER_USERNAME" --password-stdin
+        for tag in "${TAGS[@]}"; do docker buildx imagetools create --tag "$third_party:${tag##*:}" "$tag"; done
+      fi
+      if [ "$CI_COMMIT_BRANCH" = main ] && [ -f docker/Dockerfile.dev ]; then
+        docker buildx build --platform linux/amd64,linux/arm64 --push --file docker/Dockerfile.dev \
+          --build-arg COMMIT_ID="$COMMIT_ID" --build-arg BUILD_DATE="$BUILD_DATE" \
+          --build-arg BUILD_EPOCH="$BUILD_EPOCH" --tag "$CI_REGISTRY_IMAGE:devel" .
+        if [ -n "${DOCKER_USERNAME:-}" ]; then
+          docker buildx imagetools create --tag "$third_party:devel" "$CI_REGISTRY_IMAGE:devel"
+        fi
+      fi
 
 release:
   stage: release

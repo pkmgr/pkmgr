@@ -24,7 +24,6 @@ RELDIR ?= $(PROJECT_TMP_DIR)/rust/release
 
 TARGET ?= x86_64-unknown-linux-musl
 TARGETS ?= x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin
-DOCKER_PLATFORMS ?= linux/amd64,linux/arm64
 MACOS_SDKROOT ?= $(shell xcrun --sdk macosx --show-sdk-path 2>/dev/null)
 MACOS_SDK_DOCKER_ARGS = $(if $(strip $(MACOS_SDKROOT)),-v "$(MACOS_SDKROOT)":/opt/MacOSX.sdk:ro -e SDKROOT=/opt/MacOSX.sdk)
 DOCKER_MEM ?= 8g
@@ -115,7 +114,7 @@ test:
 	mv "$$run_dir/licenses.normalized.md" "$$run_dir/licenses.generated.md"; \
 	sed -n "/^## Apache License 2.0$$/,/END GENERATED/p" LICENSE.md | head -n -1 | tr -d '\\r' > "$$run_dir/licenses.committed.md"; \
 	diff -u "$$run_dir/licenses.generated.md" "$$run_dir/licenses.committed.md"; \
-	cargo test --workspace --all-features; \
+	cargo test --workspace --all-features --no-fail-fast; \
 	cargo tarpaulin --workspace --all-features --engine Llvm --out Xml --output-dir "$$run_dir" --fail-under 60; \
 	cargo doc --workspace --no-deps; \
 	cargo run -- --version; \
@@ -190,8 +189,7 @@ release:
 	xargs -0 -r sha512sum < "$$release_file_list" > sha512.txt'
 
 docker:
-	@mkdir -p "$(RELDIR)"
-	docker buildx build --platform $(DOCKER_PLATFORMS) \
+	docker buildx build --load \
 		--annotation "manifest:maintainer=$(MAINTAINER_ANNOTATION)" \
 		--annotation "manifest:org.opencontainers.image.vendor=$(PROJECT_ORG)" \
 		--annotation "manifest:org.opencontainers.image.authors=$(PROJECT_ORG)" \
@@ -214,7 +212,6 @@ docker:
 		--build-arg COMMIT_ID="$(COMMIT_ID)" \
 		--build-arg BUILD_EPOCH="$(BUILD_EPOCH)" \
 		--build-arg BUILD_DATE="$(BUILD_DATE)" \
-		--output "type=oci,dest=$(RELDIR)/$(PROJECT_NAME)-$(VERSION).oci.tar" \
 		--tag "$(REGISTRY):$(VERSION)" \
 		--tag "$(REGISTRY):latest" \
 		--file docker/Dockerfile .
@@ -228,6 +225,6 @@ help:
 		'build    Build the debug binary in Docker' \
 		'test     Run formatting, lint, security, license, test, coverage, docs, and CLI gates in Docker' \
 		'release  Build release artifacts and checksums in Docker' \
-		'docker   Build the multi-platform runtime image' \
+		'docker   Build and load a local-platform runtime image' \
 		'clean    Remove generated project binaries and release artifacts' \
 		'help     Show available targets'

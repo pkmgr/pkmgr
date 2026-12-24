@@ -7,6 +7,9 @@ pipeline {
     environment {
         TOOLCHAIN_IMAGE = 'casjaysdev/rust:latest'
         PROJECT_IMAGE = 'casjaysdev/rust:latest'
+        REGISTRY = 'ghcr.io'
+        PROJECT_ORG = 'pkmgr'
+        GIT_CREDENTIALS_ID = 'github-token'
     }
     stages {
         stage('Lint') {
@@ -19,7 +22,7 @@ pipeline {
         stage('Test') {
             when { not { triggeredBy 'TimerTrigger' } }
             steps {
-                sh '"$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo test --workspace --all-features'
+                sh '"$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo test --workspace --all-features --no-fail-fast'
                 sh '"$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo llvm-cov --workspace --all-features --fail-under-lines 60'
             }
         }
@@ -111,6 +114,77 @@ pipeline {
                           --build-arg BUILD_DATE="$BUILD_DATE" \
                           -t "$IMAGE_NAME" -f docker/Dockerfile .
                         "$PWD/scripts/docker-run.sh" --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.70.0@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e image --exit-code 1 --severity CRITICAL,HIGH "$IMAGE_NAME"'''
+                    }
+                }
+            }
+        }
+        stage('Docker') {
+            when {
+                anyOf {
+                    branch 'main'
+                    expression { env.TAG_NAME ==~ /([vV]?[0-9].*|.*-beta)/ }
+                }
+            }
+            steps {
+                script {
+                    withCredentials([string(credentialsId: env.GIT_CREDENTIALS_ID, variable: 'REGISTRY_TOKEN')]) {
+                        def publish = {
+                            sh '''#!/usr/bin/env bash
+                        set -euo pipefail
+                        if [ "${BRANCH_NAME:-}" = main ] && [ -n "${GIT_PREVIOUS_COMMIT:-}" ]; then
+                          changed="$(git diff --name-only "$GIT_PREVIOUS_COMMIT" HEAD)"
+                          if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '(^docs/|\.md$)'; then
+                            echo 'Only documentation changed; skipping image publication.'
+                            exit 0
+                          fi
+                        fi
+                        REGISTRY_HOST="${REGISTRY:?REGISTRY must name the primary registry host}"
+                        PROJECT_NAME="$(git remote get-url origin | sed -E 's|.*[:/]([^/]+)(\\.git)?$|\\1|')"
+                        IMAGE="${REGISTRY_HOST}/${PROJECT_ORG}/${PROJECT_NAME,,}"
+                        COMMIT_ID="$(git rev-parse --short=7 HEAD)"
+                        VERSION="$COMMIT_ID"
+                        TAGS=("$IMAGE:$COMMIT_ID")
+                        if [ -n "${TAG_NAME:-}" ]; then
+                          VERSION="${TAG_NAME#[vV]}"
+                          if [[ "$TAG_NAME" == *-beta ]]; then
+                            TAGS+=("$IMAGE:beta")
+                          else
+                            TAGS+=("$IMAGE:$VERSION" "$IMAGE:latest" "$IMAGE:$(date -u +%y%m)")
+                          fi
+                        fi
+                        BUILD_EPOCH="$(date -u +%s)"
+                        BUILD_DATE="$(date -u -d "@$BUILD_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
+                        printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY_HOST" -u "$PROJECT_ORG" --password-stdin
+                        docker buildx create --name pkmgr-publish --use || docker buildx use pkmgr-publish
+                        args=(--platform "linux/amd64,linux/arm64" --push --file docker/Dockerfile
+                          --build-arg VERSION="$VERSION" --build-arg COMMIT_ID="$COMMIT_ID"
+                          --build-arg BUILD_DATE="$BUILD_DATE" --build-arg BUILD_EPOCH="$BUILD_EPOCH")
+                        for tag in "${TAGS[@]}"; do args+=(--tag "$tag"); done
+                        docker buildx build "${args[@]}" .
+                        if [ -n "${DOCKER_USERNAME:-}" ]; then
+                          registry="${DOCKER_REGISTRY:-docker.io}"
+                          namespace="${DOCKER_ORG:-$DOCKER_USERNAME}"
+                          third_party="$registry/$namespace/$PROJECT_NAME"
+                          printf '%s' "$DOCKER_TOKEN" | docker login "$registry" --username "$DOCKER_USERNAME" --password-stdin
+                          for tag in "${TAGS[@]}"; do docker buildx imagetools create --tag "$third_party:${tag##*:}" "$tag"; done
+                        fi
+                        if [ "${BRANCH_NAME:-}" = main ] && [ -f docker/Dockerfile.dev ]; then
+                          docker buildx build --platform "linux/amd64,linux/arm64" --push --file docker/Dockerfile.dev \
+                            --build-arg COMMIT_ID="$COMMIT_ID" --build-arg BUILD_DATE="$BUILD_DATE" \
+                            --build-arg BUILD_EPOCH="$BUILD_EPOCH" --tag "$IMAGE:devel" .
+                          if [ -n "${DOCKER_USERNAME:-}" ]; then
+                            docker buildx imagetools create --tag "$third_party:devel" "$IMAGE:devel"
+                          fi
+                        fi
+                            '''
+                        }
+                        if (env.DOCKER_USERNAME?.trim()) {
+                            withCredentials([string(credentialsId: 'DOCKER_TOKEN', variable: 'DOCKER_TOKEN')]) {
+                                publish()
+                            }
+                        } else {
+                            publish()
+                        }
                     }
                 }
             }

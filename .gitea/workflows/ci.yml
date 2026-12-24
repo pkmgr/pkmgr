@@ -60,7 +60,7 @@ jobs:
       - name: Test and enforce coverage
         run: |
           unset RUSTUP_TOOLCHAIN
-          cargo test --workspace --all-features
+          cargo test --workspace --all-features --no-fail-fast
           cargo llvm-cov --workspace --all-features --fail-under-lines 60
 
   build:

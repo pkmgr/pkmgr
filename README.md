@@ -3,6 +3,7 @@
 [![CI](https://github.com/pkmgr/pkmgr/actions/workflows/ci.yml/badge.svg)](https://github.com/pkmgr/pkmgr/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/pkmgr/pkmgr)](https://github.com/pkmgr/pkmgr/releases)
 [![License](https://img.shields.io/github/license/pkmgr/pkmgr)](LICENSE.md)
+[![Docs](https://img.shields.io/badge/docs-repository-blue)](https://github.com/pkmgr/pkmgr/tree/main/docs)
 
 ## About
 

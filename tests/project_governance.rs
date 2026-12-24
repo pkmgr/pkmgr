@@ -1,6 +1,15 @@
 use serde_json::Value;
 
 #[test]
+fn official_site_uses_only_the_first_site_file_line() {
+    let build_script = include_str!("../build.rs");
+    assert!(
+        build_script.contains("site.lines().next().unwrap_or(\"\").trim()"),
+        "site.txt metadata must use its first line, matching the project specification"
+    );
+}
+
+#[test]
 fn macos_release_docker_run_uses_project_container_convention() {
     let workflow = include_str!("../.github/workflows/release.yml");
     let invocation = workflow
@@ -200,17 +209,116 @@ fn makefile_exposes_only_the_specified_targets() {
 }
 
 #[test]
-fn docker_target_builds_both_linux_architectures_to_an_oci_archive() {
+fn docker_target_loads_the_local_platform_image() {
     let makefile = include_str!("../Makefile");
     let docker_readme = include_str!("../docker/README.md");
 
-    assert!(makefile.contains("DOCKER_PLATFORMS ?= linux/amd64,linux/arm64"));
-    assert!(makefile.contains("--platform $(DOCKER_PLATFORMS)"));
+    let docker_target = makefile
+        .split_once("\ndocker:\n")
+        .expect("Makefile must have a docker target")
+        .1
+        .split_once("\nclean:\n")
+        .expect("docker target ends before clean")
+        .0;
+    assert!(docker_target.contains("docker buildx build --load"));
+    assert!(!docker_target.contains("--platform"));
+    assert!(!docker_target.contains("--output"));
+    assert!(docker_readme.contains("builds the local platform and loads"));
+    assert!(!docker_readme.contains("multi-platform OCI"));
+}
+
+#[test]
+fn container_workflows_publish_multi_platform_images() {
+    let github = std::fs::read_to_string(".github/workflows/docker.yml");
+    let gitea = std::fs::read_to_string(".gitea/workflows/docker.yml");
+    let forgejo = std::fs::read_to_string(".forgejo/workflows/docker.yml");
+    let gitlab = include_str!("../.gitlab-ci.yml");
+    let jenkins = include_str!("../Jenkinsfile");
+
+    for (provider, workflow) in [("GitHub", github), ("Gitea", gitea), ("Forgejo", forgejo)] {
+        let workflow = workflow.unwrap_or_else(|_| panic!("{provider} Docker workflow must exist"));
+        assert!(
+            workflow.contains("branches: [main]"),
+            "{provider} must publish main images"
+        );
+        assert!(
+            workflow.contains("'[vV][0-9]*'"),
+            "{provider} must accept v/V version tags"
+        );
+        assert!(
+            workflow.contains("'*-beta'"),
+            "{provider} must accept beta tags"
+        );
+        assert!(
+            workflow.contains("platforms: linux/amd64,linux/arm64"),
+            "{provider} must publish both Linux architectures"
+        );
+        assert!(
+            workflow.contains("push: true"),
+            "{provider} must push its image"
+        );
+        assert!(
+            workflow.contains("type=raw,value=latest") || workflow.contains(":latest"),
+            "{provider} stable releases must publish latest"
+        );
+        assert!(
+            workflow.contains("DOCKER_USERNAME") && workflow.contains("DOCKER_TOKEN"),
+            "{provider} must support the optional third-party registry"
+        );
+        assert!(
+            workflow.contains("github.server_url == 'https://github.com' && secrets.GITHUB_TOKEN")
+                && workflow.contains(
+                    "github.server_url != 'https://github.com' && vars.PKG_REGISTRY_USER"
+                ),
+            "{provider} must select only the credential supported by its registry"
+        );
+        assert!(
+            !workflow.contains("secrets.PKG_REGISTRY_TOKEN || secrets.GITHUB_TOKEN"),
+            "{provider} must not fall back to the GitHub job token"
+        );
+    }
+
     assert!(
-        makefile
-            .contains("--output \"type=oci,dest=$(RELDIR)/$(PROJECT_NAME)-$(VERSION).oci.tar\"")
+        gitlab.contains("docker buildx build")
+            && gitlab.contains("--platform \"linux/amd64,linux/arm64\" --push")
     );
-    assert!(docker_readme.contains("multi-platform OCI"));
+    assert!(
+        gitlab.contains("$CI_REGISTRY_IMAGE:$VERSION")
+            || gitlab.contains("$CI_REGISTRY_IMAGE:$COMMIT_ID")
+    );
+    assert!(gitlab.contains("if: '$CI_COMMIT_TAG =~ /-beta$/'"));
+    assert!(gitlab.contains("Only documentation changed; skipping image publication."));
+    assert!(
+        jenkins.contains("docker buildx build")
+            && jenkins.contains("--platform \"linux/amd64,linux/arm64\" --push")
+    );
+    assert!(jenkins.contains("REGISTRY"));
+    assert!(jenkins.contains("GIT_CREDENTIALS_ID"));
+    assert!(jenkins.contains("credentialsId: 'DOCKER_TOKEN'"));
+    assert!(
+        jenkins.contains("docker login \"$REGISTRY_HOST\" -u \"$PROJECT_ORG\" --password-stdin")
+    );
+    assert!(jenkins.contains("GIT_PREVIOUS_COMMIT"));
+    assert!(jenkins.contains(".*-beta"));
+    assert!(jenkins.contains("Only documentation changed; skipping image publication."));
+    assert!(jenkins.contains("DOCKER_TOKEN"));
+}
+
+#[test]
+fn every_provider_runs_the_complete_test_suite_without_fail_fast() {
+    for (provider, config) in [
+        ("Makefile", include_str!("../Makefile")),
+        ("GitHub", include_str!("../.github/workflows/ci.yml")),
+        ("Gitea", include_str!("../.gitea/workflows/ci.yml")),
+        ("Forgejo", include_str!("../.forgejo/workflows/ci.yml")),
+        ("GitLab", include_str!("../.gitlab-ci.yml")),
+        ("Jenkins", include_str!("../Jenkinsfile")),
+    ] {
+        assert!(
+            config.contains("cargo test --workspace --all-features --no-fail-fast"),
+            "{provider} must run all workspace tests without fail-fast"
+        );
+    }
 }
 
 #[test]

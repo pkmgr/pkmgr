@@ -40,7 +40,7 @@ fn main() {
 fn official_site() -> String {
     let site_file = Path::new("site.txt");
     if let Ok(site) = fs::read_to_string(site_file) {
-        let site = site.trim();
+        let site = site.lines().next().unwrap_or("").trim();
         if !site.is_empty() {
             return site.to_owned();
         }

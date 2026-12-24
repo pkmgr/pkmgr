@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Test and enforce coverage
         run: |
-          cargo test --workspace --all-features
+          cargo test --workspace --all-features --no-fail-fast
           cargo llvm-cov --workspace --all-features --fail-under-lines 60
 
   build:

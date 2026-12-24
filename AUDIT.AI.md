@@ -55,6 +55,7 @@ Updated: 2026-12-23
 - [x] Full `make test` gate passed on 2026-12-23: formatting, Clippy, audit, deny, license drift, all workspace tests, 60% coverage, docs, version/help, and license CLI smoke checks.
 - [x] IDEA.md defines this as a local CLI/TUI application with no hosted network service; there are no server pages to implement. Existing documentation was checked against that product scope and the supported Make targets.
 - [x] PART 10 license drift checks across GitHub, Gitea, Forgejo, GitLab, and Jenkins normalize carriage returns on both generated and committed attribution and compare without adding a blank line; `act --list -W .github/workflows/ci.yml` passed.
+- [x] PART 10 Docker publishing now follows the live registry credential contract across GitHub, Gitea, Forgejo, GitLab, and Jenkins, including tag policy and optional third-party copies; CI test commands run the complete workspace suite without fail-fast. `site.txt` metadata uses its first line as specified, and README's docs badge links to the repository documentation landing page because both standard Read the Docs project URLs return 404. The full Docker test gate passed after these changes: 397 tests, 64.03% coverage, docs, and CLI smoke checks.
 
 ## Pass 6: Code Flow Trace
 - [x] Parts 0–14 are mapped to implementation owners; the current spec has no later PART headings. Pass 5 checked the required behavior and cross-references before this trace. The security, manager-input, README environment, profile, and FreeBSD findings in this audit are implemented and verified.
