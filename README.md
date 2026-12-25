@@ -111,8 +111,8 @@ The About menu includes a scrollable Licenses / Credits view that wraps full
 license text to the terminal width.
 Automatic selection uses TUI when both standard streams are terminals and the
 environment is not plain or automated. Select a mode with `--ui`, the
-`PKMGR_UI_MODE` environment setting, or `defaults.ui_mode` config setting, in
-that precedence order. `gui` is reserved but unavailable because IDEA.md
+`defaults.ui_mode` config setting, or the `PKMGR_UI_MODE` environment setting,
+in that precedence order. `gui` is reserved but unavailable because IDEA.md
 excludes GUI.
 
 ### CLI
@@ -171,7 +171,7 @@ Environment variables that affect runtime behavior:
   CLI flags take precedence over these overrides, which take precedence over
   the config file and built-in defaults.
 - `PKMGR_UI_MODE`: select `auto`, `gui`, `tui`, or `cli`; `--ui` takes
-  precedence, followed by this variable and then `defaults.ui_mode`.
+  precedence, followed by `defaults.ui_mode` and then this variable.
 - `PKMGR_COLOR`: compatibility alias for
   `PKMGR_CONFIG__DEFAULTS__COLOR_OUTPUT`; `--color` takes precedence.
 - `NO_COLOR`: any non-empty value disables ANSI color and emoji output.
