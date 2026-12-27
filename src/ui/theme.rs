@@ -301,12 +301,134 @@ pub fn terminal_palette_light() -> TerminalPalette {
     }
 }
 
+#[cfg(any(
+    target_os = "linux",
+    target_os = "freebsd",
+    target_os = "dragonfly",
+    target_os = "netbsd",
+    target_os = "openbsd"
+))]
+#[zbus::proxy(
+    interface = "org.freedesktop.portal.Settings",
+    default_service = "org.freedesktop.portal.Desktop",
+    default_path = "/org/freedesktop/portal/desktop"
+)]
+trait DesktopSettings {
+    async fn read_one(&self, namespace: &str, key: &str) -> zbus::Result<zbus::OwnedVariant>;
+}
+
+#[cfg(any(
+    target_os = "linux",
+    target_os = "freebsd",
+    target_os = "dragonfly",
+    target_os = "netbsd",
+    target_os = "openbsd"
+))]
 fn detect_system_theme() -> Option<SystemTheme> {
-    match dark_light::detect().ok()? {
-        dark_light::Mode::Dark => Some(SystemTheme::Dark),
-        dark_light::Mode::Light => Some(SystemTheme::Light),
-        dark_light::Mode::Unspecified => None,
+    std::thread::Builder::new()
+        .name("pkmgr-theme-detection".into())
+        .spawn(|| {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .ok()?
+                .block_on(async {
+                    let connection = zbus::Connection::session().await.ok()?;
+                    let portal = DesktopSettingsProxy::new(&connection).await.ok()?;
+                    let scheme: u32 = portal
+                        .read_one("org.freedesktop.appearance", "color-scheme")
+                        .await
+                        .ok()?
+                        .try_into()
+                        .ok()?;
+                    portal_theme(scheme)
+                })
+        })
+        .ok()?
+        .join()
+        .ok()?
+}
+
+#[cfg(any(
+    target_os = "linux",
+    target_os = "freebsd",
+    target_os = "dragonfly",
+    target_os = "netbsd",
+    target_os = "openbsd"
+))]
+fn portal_theme(color_scheme: u32) -> Option<SystemTheme> {
+    match color_scheme {
+        1 => Some(SystemTheme::Dark),
+        2 => Some(SystemTheme::Light),
+        _ => None,
     }
+}
+
+#[cfg(target_os = "windows")]
+fn detect_system_theme() -> Option<SystemTheme> {
+    use std::{mem::size_of, ptr::null_mut};
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
+
+    let subkey: Vec<u16> = "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let value_name: Vec<u16> = "AppsUseLightTheme"
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut value = 0u32;
+    let mut size = size_of::<u32>() as u32;
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            subkey.as_ptr(),
+            value_name.as_ptr(),
+            RRF_RT_REG_DWORD,
+            null_mut(),
+            (&mut value as *mut u32).cast(),
+            &mut size,
+        )
+    };
+    if status != 0 || size != size_of::<u32>() as u32 {
+        return None;
+    }
+    windows_theme(value)
+}
+
+#[cfg(target_os = "windows")]
+fn windows_theme(apps_use_light_theme: u32) -> Option<SystemTheme> {
+    match apps_use_light_theme {
+        0 => Some(SystemTheme::Dark),
+        1 => Some(SystemTheme::Light),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn detect_system_theme() -> Option<SystemTheme> {
+    let output = std::process::Command::new("defaults")
+        .args(["read", "-g", "AppleInterfaceStyle"])
+        .output()
+        .ok()?;
+    if output.status.success() && output.stdout.trim_ascii().eq_ignore_ascii_case(b"dark") {
+        Some(SystemTheme::Dark)
+    } else {
+        Some(SystemTheme::Light)
+    }
+}
+
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "freebsd",
+    target_os = "dragonfly",
+    target_os = "netbsd",
+    target_os = "openbsd",
+    target_os = "windows",
+    target_os = "macos"
+)))]
+fn detect_system_theme() -> Option<SystemTheme> {
+    None
 }
 
 fn rgb(red: u8, green: u8, blue: u8) -> Color {

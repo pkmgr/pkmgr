@@ -153,7 +153,8 @@ the defaults rotate weekly or at 50 MB and retain no rotated files. Use
 `pkmgr config list`, `get`, `set`, `remove`, and `reset` to inspect or manage
 saved settings. `pkmgr config theme` opens a selector for dark, light, or
 automatic mode and saves the choice for future runs. Theme defaults to dark;
-automatic mode follows the operating-system preference when available.
+automatic mode follows the freedesktop portal preference on Linux and BSD, the
+personalization setting on Windows, and the interface style on macOS.
 
 Profiles can be imported from local JSON or TOML files and applied with
 `pkmgr profile apply`. pkmgr does not execute shell commands stored in a

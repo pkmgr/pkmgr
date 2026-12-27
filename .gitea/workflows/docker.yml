@@ -45,6 +45,8 @@ jobs:
           COMMIT_ID="$(git rev-parse --short=7 HEAD)"
           VERSION="$COMMIT_ID"
           TAGS="$IMAGE:$COMMIT_ID"
+          DISTRIBUTION_LICENSE="$(sed -n 's/^distribution_license:[[:space:]]*//p' IDEA.md | head -n 1)"
+          if [ -z "$DISTRIBUTION_LICENSE" ]; then DISTRIBUTION_LICENSE=GPL-3.0-or-later; fi
           case "$GITHUB_REF" in
             refs/tags/*-beta) VERSION="${GITHUB_REF#refs/tags/}"; VERSION="${VERSION#[vV]}"; TAGS="$TAGS,$IMAGE:beta" ;;
             refs/tags/*) VERSION="${GITHUB_REF#refs/tags/}"; VERSION="${VERSION#[vV]}"; TAGS="$TAGS,$IMAGE:$VERSION,$IMAGE:latest,$IMAGE:$(date -u +%y%m)" ;;
@@ -55,6 +57,7 @@ jobs:
             echo "COMMIT_ID=$COMMIT_ID"
             echo "VERSION=$VERSION"
             echo "TAGS=$TAGS"
+            echo "DISTRIBUTION_LICENSE=$DISTRIBUTION_LICENSE"
             BUILD_EPOCH="$(date -u +%s)"
             echo "BUILD_EPOCH=$BUILD_EPOCH"
             echo "BUILD_DATE=$(date -u -d "@$BUILD_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
@@ -87,7 +90,7 @@ jobs:
             manifest:org.opencontainers.image.version=${{ env.VERSION }}
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.licenses=MIT
+            manifest:org.opencontainers.image.licenses=${{ env.DISTRIBUTION_LICENSE }}
 
       - name: Log in to third-party registry
         if: vars.DOCKER_USERNAME != ''
@@ -125,6 +128,8 @@ jobs:
             COMMIT_ID=${{ env.COMMIT_ID }}
             BUILD_DATE=${{ env.BUILD_DATE }}
             BUILD_EPOCH=${{ env.BUILD_EPOCH }}
+          annotations: |
+            manifest:org.opencontainers.image.licenses=${{ env.DISTRIBUTION_LICENSE }}
 
       - name: Log in to third-party registry
         if: (github.ref == 'refs/heads/main' && hashFiles('docker/Dockerfile.dev') != '') && vars.DOCKER_USERNAME != ''

@@ -15,5 +15,5 @@ accepted = [
     "Unlicense",
 ]
 
-[webpki-root-certs]
+[webpki-roots]
 accepted = ["CDLA-Permissive-2.0"]
