@@ -17,9 +17,7 @@ pub fn execute_about(output: &Output) -> Result<()> {
     let tui_available = io::stdin().is_terminal()
         && output.supports_interactive_ui()
         && output.color_enabled
-        && terminal::size().is_ok()
-        && !std::env::var("CI")
-            .is_ok_and(|value| !value.is_empty() && value != "0" && value != "false");
+        && terminal::size().is_ok();
     if tui_available && output.ui_mode == crate::core::ui_mode::DetectedUiMode::Tui {
         let choices = ["About pkmgr", "Licenses / Credits", "Quit"];
         let selected = Select::new()

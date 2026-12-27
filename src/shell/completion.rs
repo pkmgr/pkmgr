@@ -220,11 +220,29 @@ impl clap_complete::engine::ValueCompleter for ShellArgumentCompleter {
 }
 
 pub fn completion_command() -> clap::Command {
-    Cli::command().mut_arg("profile", |arg| {
-        arg.add(clap_complete::engine::ArgValueCompleter::new(
-            profile_completions,
-        ))
-    })
+    Cli::command()
+        .mut_arg("profile", |arg| {
+            arg.add(clap_complete::engine::ArgValueCompleter::new(
+                profile_completions,
+            ))
+        })
+        .mut_arg("color", |arg| {
+            arg.add(clap_complete::engine::ArgValueCompleter::new(
+                color_completions,
+            ))
+        })
+}
+
+fn color_completions(current: &std::ffi::OsStr) -> Vec<clap_complete::CompletionCandidate> {
+    let Some(current) = current.to_str() else {
+        return Vec::new();
+    };
+    std::iter::once("auto")
+        .chain(crate::core::boolean::TRUTHY_WORDS.iter().copied())
+        .chain(crate::core::boolean::FALSEY_WORDS.iter().copied())
+        .filter(|value| value.starts_with(&current.to_ascii_lowercase()))
+        .map(clap_complete::CompletionCandidate::new)
+        .collect()
 }
 
 fn profile_completions(current: &std::ffi::OsStr) -> Vec<clap_complete::CompletionCandidate> {
@@ -329,6 +347,8 @@ mod tests {
 
         let color_values = complete(&["pkmgr", "--color", "a"], 2);
         assert!(color_values.contains(&"auto".to_string()));
+        assert!(color_values.contains(&"allow".to_string()));
+        assert!(complete(&["pkmgr", "--color", "n"], 2).contains(&"none".to_string()));
     }
 
     #[test]

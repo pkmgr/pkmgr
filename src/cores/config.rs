@@ -572,10 +572,13 @@ fn apply_environment_overrides(
             .with_context(|| format!("Unknown configuration key in {name}"))?;
         let converted = match target {
             toml::Value::String(_) => toml::Value::String(raw_value),
-            toml::Value::Boolean(_) => match raw_value.to_ascii_lowercase().as_str() {
-                "true" | "yes" | "1" | "on" => toml::Value::Boolean(true),
-                "false" | "no" | "0" | "off" => toml::Value::Boolean(false),
-                _ => anyhow::bail!("Invalid boolean value for {name}"),
+            toml::Value::Boolean(_) if raw_value.trim().is_empty() => continue,
+            toml::Value::Boolean(_) => match crate::core::boolean::parse(&raw_value) {
+                Some(value) => toml::Value::Boolean(value),
+                None => {
+                    log::warn!("Ignoring unrecognized boolean value for {name}");
+                    continue;
+                }
             },
             toml::Value::Integer(_) => toml::Value::Integer(
                 raw_value
@@ -648,6 +651,30 @@ mod tests {
             config.binary_sources.asset_preference,
             ["archive", "static"]
         );
+    }
+
+    #[test]
+    fn environment_boolean_overrides_accept_shared_words_and_ignore_unknown_values() {
+        let mut value = toml::Value::try_from(Config::default()).expect("config serializes");
+        apply_environment_overrides(
+            &mut value,
+            [
+                (
+                    "PKMGR_CONFIG__DEFAULTS__ALLOW_PRERELEASE".to_owned(),
+                    "  OKAY  ".to_owned(),
+                ),
+                (
+                    "PKMGR_CONFIG__DEFAULTS__AUTO_UPDATE_CHECK".to_owned(),
+                    "maybe".to_owned(),
+                ),
+            ]
+            .into_iter(),
+        )
+        .expect("unknown boolean uses the default");
+        let config: Config = value.try_into().expect("overridden config parses");
+
+        assert!(config.defaults.allow_prerelease);
+        assert!(config.defaults.auto_update_check);
     }
 
     #[test]

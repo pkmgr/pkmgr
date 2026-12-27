@@ -7,7 +7,7 @@ network service.
 ## Guides
 
 - [Installation and usage](../README.md#installation)
-- [Commands and interface behavior](../README.md#gui-tui-and-cli-behavior)
+- [Commands and interface behavior](../README.md#tui-and-cli-behavior)
 - [Configuration](../README.md#configuration)
 - [Development and testing](../README.md#development)
 

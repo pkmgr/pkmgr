@@ -56,7 +56,7 @@ impl DeviceDetector {
             // Check if device is removable
             let removable_path = device_path.join("removable");
             if let Ok(removable) = fs::read_to_string(&removable_path) {
-                if removable.trim() != "1" {
+                if !is_removable_value(&removable) {
                     continue; // Not removable, skip
                 }
             } else {
@@ -247,7 +247,7 @@ impl DeviceDetector {
             let info_str = String::from_utf8_lossy(&info_output.stdout);
 
             // Check if removable and external
-            if !info_str.contains("Removable Media: Yes") {
+            if !diskutil_removable_media(&info_str) {
                 continue;
             }
 
@@ -351,6 +351,20 @@ impl Default for DeviceDetector {
     }
 }
 
+fn is_removable_value(value: &str) -> bool {
+    crate::core::boolean::is_truthy(value)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn diskutil_removable_media(output: &str) -> bool {
+    output.lines().any(|line| {
+        line.split_once(':').is_some_and(|(key, value)| {
+            key.trim().eq_ignore_ascii_case("Removable Media")
+                && crate::core::boolean::is_truthy(value)
+        })
+    })
+}
+
 #[cfg(any(target_os = "macos", test))]
 fn parse_diskutil_size(output: &str) -> Result<u64> {
     for line in output.lines() {
@@ -441,6 +455,16 @@ Disk Size: 32.0 GB (32010928128 Bytes)
             0
         );
         assert!(parse_diskutil_size("Disk Size: invalid (bad Bytes)").is_err());
+    }
+
+    #[test]
+    fn removable_device_sources_use_shared_boolean_words() {
+        assert!(is_removable_value("  YES  "));
+        assert!(!is_removable_value("none"));
+        assert!(!is_removable_value("unknown"));
+        assert!(diskutil_removable_media("Removable Media: aye\n"));
+        assert!(!diskutil_removable_media("Removable Media: no\n"));
+        assert!(!diskutil_removable_media("Removable Media: unknown\n"));
     }
 
     #[cfg(target_os = "linux")]

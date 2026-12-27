@@ -1,9 +1,9 @@
 use crate::core::ui_mode::DetectedUiMode;
 use crate::ui::theme::{PaletteRole, Theme, ThemeMode};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use console::{Color, Style, Term};
 use dialoguer::theme::ColorfulTheme;
-use dialoguer::{Confirm, Input, MultiSelect, Select};
+use dialoguer::{Input, MultiSelect, Select};
 
 pub struct Prompt {
     emoji_enabled: bool,
@@ -78,33 +78,35 @@ impl Prompt {
     }
 
     pub fn confirm(&self, message: &str) -> Result<bool> {
-        self.ensure_interactive("Confirmation")?;
         let prompt = if self.emoji_enabled {
             format!("❓ {}", message)
         } else {
             format!("[?] {}", message)
         };
-
-        let theme = self.dialoguer_theme();
-        Ok(Confirm::with_theme(&theme)
-            .with_prompt(prompt)
-            .default(false)
-            .interact()?)
+        self.boolean_prompt(&prompt, false)
     }
 
     pub fn confirm_default_yes(&self, message: &str) -> Result<bool> {
-        self.ensure_interactive("Confirmation")?;
         let prompt = if self.emoji_enabled {
             format!("❓ {}", message)
         } else {
             format!("[?] {}", message)
         };
+        self.boolean_prompt(&prompt, true)
+    }
 
+    fn boolean_prompt(&self, prompt: &str, default: bool) -> Result<bool> {
+        self.ensure_interactive("Confirmation")?;
         let theme = self.dialoguer_theme();
-        Ok(Confirm::with_theme(&theme)
-            .with_prompt(prompt)
-            .default(true)
-            .interact()?)
+        let default_text = if default { "yes" } else { "no" };
+        let reply = Input::<String>::with_theme(&theme)
+            .with_prompt(format!(
+                "{prompt} (enter a truthy/falsey value; default: {default_text})"
+            ))
+            .allow_empty(true)
+            .validate_with(|value: &String| validate_boolean_reply(value))
+            .interact()?;
+        parse_boolean_reply(&reply, default)
     }
 
     pub fn input(&self, message: &str) -> Result<String> {
@@ -330,10 +332,37 @@ impl Prompt {
     }
 }
 
+fn parse_boolean_reply(value: &str, default: bool) -> Result<bool> {
+    if value.trim().is_empty() {
+        return Ok(default);
+    }
+    crate::core::boolean::parse(value).context("Prompt returned an unrecognized boolean value")
+}
+
+fn validate_boolean_reply(value: &str) -> std::result::Result<(), &'static str> {
+    if value.trim().is_empty() || crate::core::boolean::parse(value).is_some() {
+        Ok(())
+    } else {
+        Err("Enter a recognized truthy or falsey value")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Prompt;
     use crate::core::ui_mode::DetectedUiMode;
+
+    #[test]
+    fn boolean_prompt_uses_shared_words_and_defaults_on_empty_reply() {
+        assert!(super::parse_boolean_reply("allow", false).expect("truthy reply"));
+        assert!(!super::parse_boolean_reply(" DISABLED ", true).expect("falsey reply"));
+        assert!(!super::parse_boolean_reply("", false).expect("false default"));
+        assert!(super::parse_boolean_reply("  ", true).expect("true default"));
+        assert!(super::parse_boolean_reply("maybe", false).is_err());
+        assert!(super::validate_boolean_reply("  ").is_ok());
+        assert!(super::validate_boolean_reply("aye").is_ok());
+        assert!(super::validate_boolean_reply("unknown").is_err());
+    }
 
     #[test]
     fn cli_mode_rejects_all_interactive_prompt_types_before_terminal_io() {

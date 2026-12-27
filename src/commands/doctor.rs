@@ -54,10 +54,40 @@ pub async fn execute(
         diagnostics.apply_fixes(&report).await?;
     }
 
-    // Export report if requested (could add --export flag)
-    if std::env::var("PKMGR_EXPORT_REPORT").is_ok() {
+    // Export when the optional environment setting is explicitly truthy.
+    if report_export_enabled(std::env::var("PKMGR_EXPORT_REPORT").ok().as_deref()) {
         formatter.export(&report, ExportFormat::Markdown, None)?;
     }
 
     Ok(())
+}
+
+fn report_export_enabled(value: Option<&str>) -> bool {
+    let Some(value) = value else {
+        return false;
+    };
+    if value.trim().is_empty() {
+        return false;
+    }
+    match crate::core::boolean::parse(value) {
+        Some(enabled) => enabled,
+        None => {
+            log::warn!("Ignoring unrecognized boolean value for PKMGR_EXPORT_REPORT");
+            false
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::report_export_enabled;
+
+    #[test]
+    fn report_export_environment_uses_shared_boolean_contract() {
+        assert!(!report_export_enabled(None));
+        assert!(!report_export_enabled(Some("  ")));
+        assert!(report_export_enabled(Some("  YeS ")));
+        assert!(!report_export_enabled(Some("disabled")));
+        assert!(!report_export_enabled(Some("maybe")));
+    }
 }

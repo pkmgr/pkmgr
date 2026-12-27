@@ -166,7 +166,16 @@ impl RepositoryManager {
                     if let Some(ref mut repo) = current_repo {
                         match key {
                             "baseurl" | "mirrorlist" => repo.url = value.to_string(),
-                            "enabled" => repo.enabled = value == "1",
+                            "enabled" => match crate::core::boolean::parse(value) {
+                                Some(enabled) => repo.enabled = enabled,
+                                None if !value.trim().is_empty() => {
+                                    log::warn!(
+                                        "Ignoring unrecognized enabled value for repo {}",
+                                        repo.name
+                                    );
+                                }
+                                None => {}
+                            },
                             "gpgkey" => {
                                 repo.gpg_key = Some(super::GpgKeyInfo {
                                     fingerprint: String::new(),
@@ -1116,6 +1125,21 @@ enabled=0
         );
         assert!(!repos[1].enabled);
         assert_eq!(repos[1].url, "https://mirror.example/list");
+    }
+
+    #[test]
+    fn yum_enabled_uses_shared_boolean_words_and_ignores_unknown_values() {
+        let manager = manager(Some(PackageManager::Dnf));
+        let repos = manager
+            .parse_yum_repo(
+                "[truthy]\nenabled=  YeS  \n[falsey]\nenabled=disabled\n[default]\nenabled=unknown\n[empty]\nenabled=   \n",
+            )
+            .expect("parse YUM enabled values");
+
+        assert!(repos[0].enabled);
+        assert!(!repos[1].enabled);
+        assert!(repos[2].enabled);
+        assert!(repos[3].enabled);
     }
 
     #[test]

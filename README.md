@@ -124,7 +124,9 @@ load them for the current shell:
 
 ```sh
 eval "$(pkmgr --shell init)"
-pkmgr --shell completions bash > ~/.local/share/bash-completion/completions/pkmgr
+completion_dir="$HOME/.local/share/bash-completion/completions"
+mkdir -p "$completion_dir"
+pkmgr --shell completions bash > "$completion_dir/pkmgr"
 ```
 
 Bash, Zsh, Fish, and PowerShell completions are supported. For `sh`, `dash`, and
@@ -161,8 +163,10 @@ Environment variables that affect runtime behavior:
 
 - `PKMGR_CONFIG__<SECTION>__<KEY>`: override an existing TOML setting by its
   section and key, written in uppercase (for example,
-  `PKMGR_CONFIG__NETWORK__TIMEOUT=60`). Booleans accept `true`/`false`,
-  `yes`/`no`, `on`/`off`, or `1`/`0`; arrays accept comma-separated values.
+  `PKMGR_CONFIG__NETWORK__TIMEOUT=60`). Boolean values are case-insensitive
+  and accept the truthy/falsey words defined in [AI.md](AI.md#boolean-handling);
+  empty values use the default and unrecognized values are warned about and
+  ignored. Arrays accept comma-separated values.
   CLI flags take precedence over these overrides, which take precedence over
   the config file and built-in defaults.
 - `PKMGR_UI_MODE`: select `auto`, `gui`, `tui`, or `cli`; `--ui` takes
@@ -170,8 +174,8 @@ Environment variables that affect runtime behavior:
 - `PKMGR_COLOR`: compatibility alias for
   `PKMGR_CONFIG__DEFAULTS__COLOR_OUTPUT`; `--color` takes precedence.
 - `NO_COLOR`: any non-empty value disables ANSI color and emoji output.
-- `TERM=dumb` and `CI=true`: prevent automatic selection of color-dependent
-  interactive terminal behavior.
+- `TERM=dumb` and truthy `CI` values: prevent automatic selection of
+  color-dependent interactive terminal behavior.
 - `GITHUB_ACTIONS`, `GITLAB_CI`, `CIRCLECI`, `BUILDKITE`, `TF_BUILD`,
   `APPVEYOR`, `TRAVIS`, `JENKINS_URL`, and `TEAMCITY_VERSION`: identify
   automated runs and keep automatic UI selection non-interactive.
@@ -184,8 +188,7 @@ Environment variables that affect runtime behavior:
 - `EDITOR`: selects the editor used by `pkmgr profile edit`; defaults to
   `nano` when unset.
 - `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_CACHE_HOME`: select
-  per-user configuration, data, and cache directories; `XDG_STATE_HOME`
-  selects the log directory on Linux and BSD.
+  per-user configuration, data, and cache directories.
 - `TMPDIR`: selects the root for temporary operation data.
 - `PATH`: locates native package tools and commands used by shell integration.
 - `USER` or `USERNAME`: fallback username lookup for shell detection;
@@ -202,8 +205,9 @@ Environment variables that affect runtime behavior:
 - `XDG_STATE_HOME`: when it is an absolute path, sets the root for application
   logs on Linux and BSD; otherwise the standard per-user state directory is
   used.
-- `PKMGR_EXPORT_REPORT`: when set, `pkmgr doctor` exports a Markdown report to
-  the current directory.
+- `PKMGR_EXPORT_REPORT`: a truthy value makes `pkmgr doctor` export a Markdown
+  report to the current directory. Empty or falsey values disable export;
+  unrecognized values are warned about and ignored.
 - `HTTP_PROXY` and `HTTPS_PROXY`: detected by `pkmgr doctor` when checking
   network configuration.
 

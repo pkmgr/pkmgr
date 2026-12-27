@@ -28,6 +28,20 @@ pub mod usb;
 pub mod whatis;
 pub mod where_pkg;
 
+fn parse_color_argument(value: &str) -> std::result::Result<String, String> {
+    let normalized = value.trim();
+    if normalized.eq_ignore_ascii_case("auto") {
+        return Ok("auto".to_owned());
+    }
+    match crate::core::boolean::parse(normalized) {
+        Some(true) => Ok("on".to_owned()),
+        Some(false) => Ok("off".to_owned()),
+        None => Err(format!(
+            "invalid color value `{value}`; expected auto or a boolean word"
+        )),
+    }
+}
+
 #[derive(clap::ValueEnum, Clone)]
 pub enum SelfUpdateCommand {
     /// Check for updates without installing
@@ -87,7 +101,7 @@ pub struct Cli {
         global = true,
         num_args = 0..=1,
         default_missing_value = "auto",
-        value_parser = ["auto", "on", "true", "yes", "1", "off", "false", "no", "0"]
+        value_parser = parse_color_argument
     )]
     pub color: Option<String>,
 
@@ -387,6 +401,16 @@ pub async fn execute(cli: Cli, config: Config, output: Output) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn color_flag_accepts_trimmed_boolean_words_and_auto() {
+        for (value, expected) in [("  OK ", "on"), ("nOnE", "off"), ("AUTO", "auto")] {
+            let cli =
+                Cli::try_parse_from(["pkmgr", "--color", value]).expect("parse color boolean word");
+            assert_eq!(cli.color.as_deref(), Some(expected));
+        }
+        assert!(Cli::try_parse_from(["pkmgr", "--color", "maybe"]).is_err());
+    }
 
     #[test]
     fn target_version_and_clap_version_flag_have_distinct_ids() {

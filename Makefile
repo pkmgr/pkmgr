@@ -30,17 +30,24 @@ DOCKER_MEM ?= 8g
 DOCKER_CPUS ?= 2
 DOCKER_CPU_SHARES ?= 256
 DOCKER_TIMEOUT ?= 3600
-PKMGR_INCUS_TESTS ?= 0
+PKMGR_TEST_MODE ?= standard
 PKMGR_INCUS_BINARY ?=
 INCUS_CLIENT ?= $(shell command -v incus 2>/dev/null)
 INCUS_SOCKET ?= $(if $(XDG_RUNTIME_DIR),$(XDG_RUNTIME_DIR)/incus/unix.socket,/var/lib/incus/unix.socket)
 
-ifeq ($(PKMGR_INCUS_TESTS),1)
+ifneq ($(words $(PKMGR_TEST_MODE)),1)
+$(error PKMGR_TEST_MODE must be standard or incus)
+endif
+ifeq ($(filter $(PKMGR_TEST_MODE),standard incus),)
+$(error PKMGR_TEST_MODE must be standard or incus)
+endif
+
+ifeq ($(PKMGR_TEST_MODE),incus)
 ifeq ($(strip $(INCUS_CLIENT)),)
-$(error INCUS_TESTS=1 requires the Incus client on the host)
+$(error PKMGR_TEST_MODE=incus requires the Incus client on the host)
 endif
 ifeq ($(wildcard $(INCUS_SOCKET)),)
-$(error INCUS_TESTS=1 requires a running Incus daemon socket at $(INCUS_SOCKET))
+$(error PKMGR_TEST_MODE=incus requires a running Incus daemon socket at $(INCUS_SOCKET))
 endif
 INCUS_DOCKER_ARGS = -v "$(INCUS_CLIENT):/usr/local/bin/incus:ro" -v "$(INCUS_SOCKET):$(INCUS_SOCKET)"
 endif
@@ -68,7 +75,7 @@ CARGO_DOCKER = timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthcheck 
 	-e CARGO_INCREMENTAL=0 \
 	-e RUSTC_WRAPPER=sccache \
 	-e CARGO_TARGET_DIR=/app/target \
-	-e PKMGR_INCUS_TESTS=$(PKMGR_INCUS_TESTS) \
+	-e PKMGR_INCUS_TESTS=$(if $(filter incus,$(PKMGR_TEST_MODE)),true,false) \
 	-e PKMGR_INCUS_BINARY=$(PKMGR_INCUS_BINARY) \
 	-e VERSION=$(VERSION) \
 	-e COMMIT_ID=$(COMMIT_ID) \

@@ -96,9 +96,25 @@ fn output_text(output: &Output) -> String {
     )
 }
 
+fn incus_test_mode_enabled(value: Option<&str>) -> bool {
+    let Some(value) = value else {
+        return false;
+    };
+    if value.trim().is_empty() {
+        return false;
+    }
+    match pkmgr::core::boolean::parse(value) {
+        Some(enabled) => enabled,
+        None => {
+            log::warn!("Ignoring unrecognized boolean value for PKMGR_INCUS_TESTS");
+            false
+        }
+    }
+}
+
 #[test]
 fn static_binary_smokes_across_linux_distributions_when_requested() {
-    if !matches!(std::env::var("PKMGR_INCUS_TESTS").as_deref(), Ok("1")) {
+    if !incus_test_mode_enabled(std::env::var("PKMGR_INCUS_TESTS").ok().as_deref()) {
         return;
     }
 
@@ -122,4 +138,13 @@ fn static_binary_smokes_across_linux_distributions_when_requested() {
         );
         drop(instance);
     }
+}
+
+#[test]
+fn incus_test_mode_boolean_gate_defaults_and_validates() {
+    assert!(!incus_test_mode_enabled(None));
+    assert!(!incus_test_mode_enabled(Some("  ")));
+    assert!(incus_test_mode_enabled(Some("  YES ")));
+    assert!(!incus_test_mode_enabled(Some("disabled")));
+    assert!(!incus_test_mode_enabled(Some("maybe")));
 }

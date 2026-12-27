@@ -73,7 +73,7 @@ pub fn detect_ui_mode(
         || capabilities.local_windows_session
         || capabilities.local_macos_session;
 
-    let automation_context = environment.get("CI").is_some_and(|value| is_truthy(value))
+    let automation_context = environment_truthy(environment, "CI")
         || [
             "GITHUB_ACTIONS",
             "GITLAB_CI",
@@ -84,7 +84,7 @@ pub fn detect_ui_mode(
             "TRAVIS",
         ]
         .iter()
-        .any(|key| environment.get(*key).is_some_and(|value| is_truthy(value)))
+        .any(|key| environment_truthy(environment, key))
         || ["JENKINS_URL", "TEAMCITY_VERSION"]
             .iter()
             .any(|key| environment.get(*key).is_some_and(|value| !value.is_empty()));
@@ -130,8 +130,20 @@ fn parse_mode(value: &str, source: &str) -> Result<Option<UiMode>> {
     }
 }
 
-fn is_truthy(value: &str) -> bool {
-    !value.is_empty() && !matches!(value.to_ascii_lowercase().as_str(), "0" | "false" | "no")
+fn environment_truthy(environment: &HashMap<String, String>, name: &str) -> bool {
+    let Some(value) = environment.get(name) else {
+        return false;
+    };
+    if value.trim().is_empty() {
+        return false;
+    }
+    match crate::core::boolean::parse(value) {
+        Some(enabled) => enabled,
+        None => {
+            log::warn!("Ignoring unrecognized boolean value for {name}");
+            false
+        }
+    }
 }
 
 #[cfg(test)]
@@ -271,6 +283,19 @@ mod tests {
                     .expect("automation selects CLI"),
                 DetectedUiMode::Cli,
                 "{key} selects the plain CLI mode"
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_or_falsey_ci_value_does_not_force_cli_mode() {
+        for value in ["", "false", "maybe"] {
+            let environment = HashMap::from([("CI".to_string(), value.to_string())]);
+            assert_eq!(
+                detect_ui_mode(None, "auto", &environment, capabilities())
+                    .expect("non-truthy CI value keeps interactive mode"),
+                DetectedUiMode::Tui,
+                "CI={value} is not truthy"
             );
         }
     }

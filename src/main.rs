@@ -275,7 +275,7 @@ async fn run() -> Result<()> {
         || cli
             .color
             .as_deref()
-            .is_some_and(|color| matches!(color, "off" | "false" | "no" | "0"));
+            .is_some_and(pkmgr::core::boolean::is_falsey);
     if machine_output_requested && matches!(cli.ui, Some(pkmgr::core::ui_mode::UiMode::Tui)) {
         anyhow::bail!("machine-readable or plain output cannot be combined with `--ui tui`");
     }

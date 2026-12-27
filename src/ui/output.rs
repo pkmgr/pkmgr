@@ -107,6 +107,13 @@ impl Output {
             .or(env_color.as_deref())
             .unwrap_or(configured_color);
         let force_color = cli_color.and_then(parse_color_override);
+        if cli_color.is_none()
+            && !selected_color.trim().is_empty()
+            && !selected_color.trim().eq_ignore_ascii_case("auto")
+            && parse_color_override(selected_color).is_none()
+        {
+            log::warn!("Ignoring unrecognized color setting");
+        }
         let configured_color = if cli_color.is_some() {
             None
         } else {
@@ -844,11 +851,7 @@ fn emoji_enabled(
 }
 
 fn parse_color_override(value: &str) -> Option<bool> {
-    match value {
-        "on" | "always" | "true" | "yes" | "1" => Some(true),
-        "off" | "never" | "false" | "no" | "0" => Some(false),
-        _ => None,
-    }
+    crate::core::boolean::parse(value)
 }
 
 #[derive(Clone, Copy)]
