@@ -95,13 +95,7 @@ available in the installed version. Global options include `--dry-run`,
 `--explain`, `--yes`, `--user`, `--global`, `--quiet`, `--verbose`,
 `--format table|json|plain`, and `--ui gui|tui|cli`.
 
-## GUI, TUI, and CLI behavior
-
-### GUI
-
-pkmgr has no graphical interface and does not require an X11 or Wayland display
-server. If a graphical interface is added, it must support both X11 and
-Wayland, as required by AI.md.
+## TUI and CLI behavior
 
 ### TUI
 
