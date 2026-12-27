@@ -1,7 +1,7 @@
 # Project Audit
 
 Started: 2026-12-13
-Updated: 2026-12-23
+Updated: 2026-12-27
 
 ## Pass 1: Security
 - [x] `src/repos/gpg.rs`: repository GPG-key imports now use the safe HTTP client, and the pacman local-sign path checks failure and signs the imported fingerprint.
@@ -48,13 +48,16 @@ Updated: 2026-12-23
 - [x] Release publication, SBOM, aggregate checksum, and attestation checks remain release-tag-only; no release tag was requested or created. The successful build-only matrix verified build/linkage jobs without publishing release materials.
 - [x] FreeBSD amd64 release support maps `x86_64-unknown-freebsd` to `pkmgr-freebsd-amd64` across the Makefile and all five provider release workflows, installs the pinned Rust target and LLVM inspection tool, uses a SHA-256-pinned FreeBSD 14.5 sysroot with clang/LLD and static-link flags, and enables the matching self-update asset. `make release TARGETS=x86_64-unknown-freebsd` completed; the artifact is statically linked and its generated checksum manifest verifies.
 - [x] Profile apply rejects stored shell commands before package changes, shell export refuses profiles containing commands, and apply confirmation explains that stored commands are not executed. Regression tests pass in the full test gate.
-- [x] PART 0/5/9 TLS stack uses reqwest 0.13 without an implicit provider, initializes AWS-LC at application startup, and configures every HTTP client with embedded `webpki-root-certs` only; `X25519MLKEM768` and classical X25519 interoperability are covered.
+- [x] PART 0/5/9 TLS stack uses reqwest 0.12 with `rustls-tls-webpki-roots-no-provider`, initializes AWS-LC at application startup, and uses the embedded Mozilla roots without a system trust store; `X25519MLKEM768` and classical X25519 interoperability are covered.
 - [x] PART 5 Makefile exposes exactly `build`, `test`, `release`, `docker`, `clean`, and `help`; internal cache preparation is a helper macro, and debug/Incus scripts call the supported workflow.
 - [x] PART 5 local Docker builds use `docker buildx build --load` for the local platform and load version/latest tags into the local image store; CI owns multi-platform image publishing.
-- [x] PART 11 scopes `CDLA-Permissive-2.0` to `webpki-root-certs`; `cargo-about` output matches the committed generated region after CRLF normalization.
-- [x] Full `make test` gate passed on 2026-12-24: formatting, Clippy, audit, deny, license drift, all workspace tests, the 60% coverage gate, docs, version/help, and license CLI smoke checks.
+- [x] PART 11 scopes `CDLA-Permissive-2.0` to `webpki-roots`; `cargo-about` output matches the committed generated region after CRLF normalization.
+- [x] PART 5 theme detection reads the freedesktop portal through zbus 6.9 on Linux/BSD, the Windows personalization registry, and macOS `defaults`; the vulnerable `dark-light` dependency is removed.
+- [x] Dependency updates remove the vulnerable zbus 5 graph, use the specified reqwest 0.12 root feature, and pass `cargo audit` plus `cargo deny`.
+- [x] Release builds in GitHub, Gitea, Forgejo, GitLab, and Jenkins name `x86_64-unknown-linux-musl` when applying release-path remapping; release notes and image annotations publish the binary distribution license.
+- [x] Full `make test` gate passed on 2026-12-27: formatting, Clippy, audit, deny, license drift, all workspace tests, the 60% coverage gate, docs, version/help, and license CLI smoke checks.
 - [x] IDEA.md defines this as a local CLI/TUI application with no hosted network service; there are no server pages to implement. Existing documentation was checked against that product scope and the supported Make targets.
-- [x] PART 10 license drift checks across GitHub, Gitea, Forgejo, GitLab, and Jenkins normalize carriage returns on both generated and committed attribution and compare without adding a blank line; `act --list -W .github/workflows/ci.yml` passed.
+- [x] PART 10 license drift checks across GitHub, Gitea, Forgejo, GitLab, and Jenkins normalize carriage returns on both generated and committed attribution; `act --list` passed for all changed GitHub, Gitea, and Forgejo workflows.
 - [x] PART 10 Docker publishing follows the live registry credential contract across GitHub, Gitea, Forgejo, GitLab, and Jenkins, including tag policy, optional third-party copies, and project identity build arguments on main and devel images; CI test commands run the complete workspace suite without fail-fast. `site.txt` metadata uses its first line as specified, and README's docs badge links to the repository documentation landing page because both standard Read the Docs project URLs return 404. The full Docker test gate passed after these changes.
 
 ## Pass 6: Code Flow Trace

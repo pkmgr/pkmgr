@@ -264,5 +264,6 @@ protocols.
 
 ## License
 
-pkmgr is distributed under the MIT License. The canonical project and
-third-party notices are in [LICENSE.md](LICENSE.md).
+pkmgr source code is available under the MIT License. Built binaries and
+packages are distributed under GPL-3.0-or-later. The canonical license texts
+and third-party notices are in [LICENSE.md](LICENSE.md).
