@@ -20,9 +20,10 @@ Updated: 2026-12-28
 - [x] `src/usbs/wizard.rs`: the quit key called `process::exit(0)` — return through normal cleanup instead.
 
 ## Pass 3: Logic
+- [ ] `src/isos/manager.rs`: SIGINT/SIGTERM could leave an ISO `.part` file behind. Added shutdown-only RAII cleanup that preserves partial data after ordinary retryable errors and a regression test; primary-session validation is pending.
 - [x] `src/cores/ui_mode.rs` and `src/ui/output.rs`: `NO_COLOR=0` was treated as unset — treat every non-empty `NO_COLOR` value as disabling color, emoji, and color-dependent automatic TUI selection.
 - [x] `src/usbs/device.rs`: external block counts were multiplied by 512 without overflow checking — skip devices whose byte size overflows.
-- [x] PART 7 count display: package summaries, ISO/cache output, doctor diagnostics, recovery, and symlink output use the shared locale-aware count formatter. Structured and machine-readable values remain numeric.
+- [ ] PART 7 count display: 29 counted catalog entries were moved under `plurals.*` with each locale's declared CLDR categories, and list/search/profile/repository/recovery/symlink/report call sites use the plural selector. Added validation rejecting flat `{count}` messages. A fresh `format_count()` inventory also found count+noun phrases in cache statistics/manager/cleaner output, ISO verification totals, and recovery summaries that remain to migrate; numeric-only totals and label values must be classified separately. Existing plural category text still needs locale grammar review. Primary-session tests are pending.
 
 ## Pass 4: Documentation
 - [x] `README.md`: release artifact documentation omitted the FreeBSD amd64 artifact; added FreeBSD amd64 and its `pkmgr-freebsd-amd64` naming convention after checking the release matrix across all providers.
@@ -31,6 +32,10 @@ Updated: 2026-12-28
 - [x] README documents the inventoried runtime environment variables and their effects; the full documentation and CLI smoke gate passes.
 
 ## Pass 5: Spec Compliance
+- [ ] `src/cores/logging.rs`: Part 7 required stable `event_id` fields for lifecycle, configuration, security, and persistence events. Added a closed shared ID catalog, JSON/text event fields, emissions for those categories, and registry/schema tests; primary-session validation is pending.
+- [ ] `src/cores/build_info.rs`: Part 8's required epoch values lacked parse/format/serialization tests. Added 64-bit round-trip coverage for 2147483647, 2147483648, 2208988800, and 253402300799 using current timestamp APIs; primary-session validation is pending.
+- [ ] Part 7 localization: ISO headers, table labels and operational errors, profile-template errors, recovery/symlink errors, config plain output, package-manager `InstallResult.message` values, and plain/Markdown/HTML doctor-report labels now use catalogs across all 17 locales. All range prompts use `{last}`. A source literal scan found no remaining raw fixed strings in the searched output/error/prompt call forms; surviving error macros pass catalog lookups, and report literals are Markdown structure or dynamic diagnostic data. Cache statistics/manager/cleaner output, ISO verification totals, and recovery summaries still have count+noun phrases needing CLDR migration. Read-only catalog key/placeholder/category parity passed for 17 catalogs; added locale interpolation/flat-count tests remain unrun.
+- [ ] Part 7 date/time implementation contract: added `SPEC.md` recording Jiff and its `strftime` syntax, as required by the current AI.md. Primary-session formatting and documentation checks are pending.
 - [x] AI.md directory naming: unlisted singular Rust source directories were renamed to plural names while preserving the public module names through explicit `#[path]` attributes. Exact paths listed in PART 5 remain as specified.
 - [x] Current AI.md Part 5 contains no references to undefined Parts 23/24; the part inventory ends at Part 14 and the operator-side install rule is stated directly.
 - [x] Installers were moved to `packaging/installers/`; default scope is user-local, global scope is explicit and never escalates privileges, release downloads require HTTPS including redirects, and SHA-256 is verified before installation.
