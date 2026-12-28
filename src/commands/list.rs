@@ -1,4 +1,5 @@
 use crate::commands::Cli;
+use crate::common::i18n::{text, text_with};
 use crate::core::config::Config;
 use crate::core::platform::PlatformInfo;
 use crate::managers::PackageManagerFactory;
@@ -22,42 +23,49 @@ pub async fn execute(
 
     // Detect platform and get package manager
     let platform_info = PlatformInfo::detect_async().await?;
-    let package_manager = PackageManagerFactory::create(&platform_info)
-        .context("Failed to create package manager")?;
+    let package_manager = PackageManagerFactory::create(&platform_info).context(
+        crate::common::i18n::text("commands.list.manager_create_failed"),
+    )?;
 
     match list_type {
         ListType::Installed => {
-            output.print_header("📦 Installed Packages");
-            output.info(&format!(
-                "🔍 Listing packages from {}...",
-                package_manager.name()
+            output.print_header(&text("commands.list.installed_header"));
+            output.info(&text_with(
+                "commands.list.installed_from",
+                &[("manager", package_manager.name())],
             ));
 
             match package_manager.list_installed().await {
                 Ok(packages) => {
                     if packages.is_empty() {
-                        output.warn("⚠️  No packages found");
+                        output.warn(&text("commands.list.no_packages"));
                     } else {
-                        output.success(&format!(
-                            "✅ Found {} installed packages:",
-                            output.format_count(packages.len() as u64)
+                        output.success(&text_with(
+                            "commands.list.found_installed",
+                            &[("count", &output.format_count(packages.len() as u64))],
                         ));
 
                         // Display packages in a formatted list
                         for (i, pkg) in packages.iter().enumerate() {
                             // Limit to first 50 packages unless verbose
                             if !cli.verbose && i >= 50 {
-                                output.info(&format!(
-                                    "... and {} more packages",
-                                    output.format_count((packages.len() - 50) as u64)
+                                output.info(&text_with(
+                                    "commands.list.more",
+                                    &[(
+                                        "count",
+                                        &output.format_count((packages.len() - 50) as u64),
+                                    )],
                                 ));
-                                output.info("💡 Use --verbose to see all packages");
+                                output.info(&text("commands.list.verbose_hint"));
                                 break;
                             }
 
                             let desc = pkg.description.as_deref().unwrap_or("");
                             if desc.is_empty() {
-                                output.info(&format!("  📦 {} ({})", pkg.name, pkg.version));
+                                output.info(&text_with(
+                                    "commands.list.package",
+                                    &[("name", &pkg.name), ("version", &pkg.version)],
+                                ));
                             } else {
                                 // Truncate long descriptions
                                 let desc_short = if desc.len() > 60 {
@@ -65,36 +73,46 @@ pub async fn execute(
                                 } else {
                                     desc.to_string()
                                 };
-                                output.info(&format!(
-                                    "  📦 {} ({}) - {}",
-                                    pkg.name, pkg.version, desc_short
+                                output.info(&text_with(
+                                    "commands.list.package_description",
+                                    &[
+                                        ("name", &pkg.name),
+                                        ("version", &pkg.version),
+                                        ("description", &desc_short),
+                                    ],
                                 ));
                             }
                         }
 
                         output.info("");
-                        output.info(&format!(
-                            "📊 Total: {} packages",
-                            output.format_count(packages.len() as u64)
+                        output.info(&text_with(
+                            "commands.list.total",
+                            &[("count", &output.format_count(packages.len() as u64))],
                         ));
                     }
                 }
                 Err(e) => {
-                    output.error(&format!("❌ Failed to list packages: {}", e));
+                    output.error(&text_with(
+                        "commands.list.failed",
+                        &[("reason", &e.to_string())],
+                    ));
                     return Err(e);
                 }
             }
         }
         ListType::Available => {
-            output.print_header("📋 Available Packages");
-            output.info(&format!("Package manager: {}", package_manager.name()));
+            output.print_header(&text("commands.list.available_header"));
+            output.info(&text_with(
+                "commands.list.manager",
+                &[("manager", package_manager.name())],
+            ));
             output.info("");
-            output.info("⚠️  Listing all available packages can be very large");
-            output.info("💡 Use 'pkmgr search <query>' to find specific packages");
-            output.info("💡 Examples:");
-            output.info("     pkmgr search python");
-            output.info("     pkmgr search web");
-            output.info("     pkmgr search editor");
+            output.info(&text("commands.list.available_warning"));
+            output.info(&text("commands.list.search_hint"));
+            output.info(&text("commands.list.examples"));
+            output.info(&text("commands.list.example_python"));
+            output.info(&text("commands.list.example_web"));
+            output.info(&text("commands.list.example_editor"));
         }
     }
 

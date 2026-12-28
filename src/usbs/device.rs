@@ -28,7 +28,12 @@ impl DeviceDetector {
         return self.list_usb_devices_windows();
 
         #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
-        bail!("USB device detection not supported on this platform");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.usbs.device.usb.device.detection.not.supported.on.this.platform"
+            )
+        );
     }
 
     #[cfg(target_os = "linux")]
@@ -221,7 +226,10 @@ impl DeviceDetector {
             .output()?;
 
         if !output.status.success() {
-            bail!("Failed to list disks using diskutil");
+            bail!(
+                "{}",
+                crate::common::i18n::text("domain.usbs.device.failed.to.list.disks.using.diskutil")
+            );
         }
 
         // Parse diskutil output (simplified - would need proper plist parsing)
@@ -301,10 +309,9 @@ impl DeviceDetector {
         #[cfg(target_os = "linux")]
         {
             for mount_point in &device.mount_points {
-                Command::new("umount")
-                    .arg(mount_point)
-                    .status()
-                    .context("Failed to unmount device")?;
+                Command::new("umount").arg(mount_point).status().context(
+                    crate::common::i18n::text("domain.usbs.device.failed.to.unmount.device"),
+                )?;
             }
         }
 
@@ -314,7 +321,9 @@ impl DeviceDetector {
                 .arg("unmountDisk")
                 .arg(&device.path)
                 .status()
-                .context("Failed to unmount device")?;
+                .context(crate::common::i18n::text(
+                    "domain.usbs.device.failed.to.unmount.device",
+                ))?;
         }
 
         Ok(())
@@ -329,7 +338,9 @@ impl DeviceDetector {
             Command::new("eject")
                 .arg(&device.path)
                 .status()
-                .context("Failed to eject device")?;
+                .context(crate::common::i18n::text(
+                    "domain.usbs.device.failed.to.eject.device",
+                ))?;
         }
 
         #[cfg(target_os = "macos")]
@@ -338,7 +349,9 @@ impl DeviceDetector {
                 .arg("eject")
                 .arg(&device.path)
                 .status()
-                .context("Failed to eject device")?;
+                .context(crate::common::i18n::text(
+                    "domain.usbs.device.failed.to.eject.device",
+                ))?;
         }
 
         Ok(())
@@ -372,7 +385,9 @@ fn parse_diskutil_size(output: &str) -> Result<u64> {
             && let Some((_, bytes)) = value.split_once('(')
             && let Some(bytes) = bytes.strip_suffix(" Bytes)")
         {
-            return bytes.trim().parse().context("Failed to parse disk size");
+            return bytes.trim().parse().context(crate::common::i18n::text(
+                "domain.usbs.device.failed.to.parse.disk.size",
+            ));
         }
     }
     Ok(0)
@@ -415,8 +430,9 @@ fn parse_lsblk_info(json: &str) -> Result<(Option<String>, bool, Vec<PathBuf>)> 
         }
     }
 
-    let value: serde_json::Value =
-        serde_json::from_str(json).context("Failed to parse lsblk JSON")?;
+    let value: serde_json::Value = serde_json::from_str(json).context(
+        crate::common::i18n::text("domain.usbs.device.failed.to.parse.lsblk.json"),
+    )?;
     let mut filesystem = None;
     let mut mount_points = Vec::new();
     if let Some(devices) = value

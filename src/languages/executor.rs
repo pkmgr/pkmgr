@@ -67,13 +67,24 @@ impl LanguageExecutor {
             use std::os::unix::process::CommandExt;
             let error = cmd.exec();
             // If we reach here, exec failed
-            bail!("Failed to execute {}: {}", executable_path.display(), error);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.languages.execution_failed",
+                    &[
+                        ("path", &executable_path.display().to_string()),
+                        ("details", &error.to_string())
+                    ]
+                )
+            );
         }
 
         // On non-Unix platforms, run as child process
         #[cfg(not(unix))]
         {
-            let status = cmd.status().context("Failed to execute command")?;
+            let status = cmd.status().context(crate::common::i18n::text(
+                "domain.languages.executor.failed.to.execute.command",
+            ))?;
             std::process::exit(status.code().unwrap_or(1));
         }
     }

@@ -18,7 +18,10 @@ impl ProgressManager {
 
     pub fn create_download_bar(&self, size: u64, name: &str) -> ProgressBar {
         if size == 0 {
-            return self.create_spinner(&format!("Downloading {}", clean_message(name)));
+            return self.create_spinner(&crate::common::i18n::text_with(
+                "ui.progress.downloading",
+                &[("name", &clean_message(name))],
+            ));
         }
 
         let pb = ProgressBar::new(size);
@@ -74,17 +77,26 @@ impl ProgressManager {
         let rate = transferred as f64 / elapsed;
         if total > 0 && rate > 0.0 {
             let remaining = total.saturating_sub(position) as f64 / rate;
-            format!(
-                "{name}: {} of {} at {} per second, {} remaining",
-                crate::format::size(position),
-                crate::format::size(total),
-                crate::format::size(rate.round() as u64),
-                crate::format::duration(Duration::from_secs_f64(
-                    remaining.max(0.0).min(u64::MAX as f64 - 1.0),
-                )),
+            crate::common::i18n::text_with(
+                "ui.progress.download_details",
+                &[
+                    ("name", name),
+                    ("position", &crate::format::size(position)),
+                    ("total", &crate::format::size(total)),
+                    ("rate", &crate::format::size(rate.round() as u64)),
+                    (
+                        "remaining",
+                        &crate::format::duration(Duration::from_secs_f64(
+                            remaining.max(0.0).min(u64::MAX as f64 - 1.0),
+                        )),
+                    ),
+                ],
             )
         } else {
-            format!("{name}: {} downloaded", crate::format::size(position))
+            crate::common::i18n::text_with(
+                "ui.progress.downloaded",
+                &[("name", name), ("size", &crate::format::size(position))],
+            )
         }
     }
 
@@ -115,15 +127,16 @@ impl ProgressManager {
     pub fn create_usb_bar(&self, size: u64, iso_name: &str, device: &str) -> ProgressBar {
         let pb = ProgressBar::new(size);
 
+        let label = crate::common::i18n::text("ui.progress.writing");
         let template = if self.color_enabled {
-            "Writing {msg:.90} [{bar:32.red/yellow}] {percent:>3}%"
+            format!("{label} {{msg:.90}} [{{bar:32.red/yellow}}] {{percent:>3}}%")
         } else {
-            "Writing {msg:.90} [{bar:32}] {percent:>3}%"
+            format!("{label} {{msg:.90}} [{{bar:32}}] {{percent:>3}}%")
         };
 
         pb.set_style(
             ProgressStyle::default_bar()
-                .template(template)
+                .template(&template)
                 .unwrap()
                 .progress_chars(if self.color_enabled {
                     "█▓▒░ "

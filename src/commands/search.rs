@@ -1,4 +1,5 @@
 use crate::commands::Cli;
+use crate::common::i18n::{text, text_with};
 use crate::core::config::Config;
 use crate::core::platform::PlatformInfo;
 use crate::managers::PackageManagerFactory;
@@ -6,36 +7,45 @@ use crate::ui::output::Output;
 use anyhow::{Context, Result};
 
 pub async fn execute(query: String, _cli: &Cli, _config: &Config, output: &Output) -> Result<()> {
-    output.print_header(&format!("🔍 Searching for: {}", query));
+    output.print_header(&text_with("commands.search.header", &[("query", &query)]));
 
     // Get platform-appropriate package manager
     let platform_info = PlatformInfo::detect_async().await?;
     let package_manager = PackageManagerFactory::create(&platform_info)
-        .context("Failed to create package manager")?;
+        .with_context(|| text("commands.search.manager_create_failed"))?;
 
-    output.info(&format!(
-        "🔍 Searching in {} repositories...",
-        package_manager.name()
+    output.info(&text_with(
+        "commands.search.repositories",
+        &[("manager", package_manager.name())],
     ));
 
     // Perform search
     match package_manager.search(&query).await {
         Ok(search_result) => {
             if search_result.packages.is_empty() {
-                output.warn(&format!("⚠️  No packages found matching '{}'", query));
-                output.info("💡 Try using a different search term or check the package name");
+                output.warn(&text_with(
+                    "commands.search.no_results",
+                    &[("query", &query)],
+                ));
+                output.info(&text("commands.search.no_results_hint"));
             } else {
-                output.success(&format!(
-                    "✅ Found {} packages:",
-                    output.format_count(search_result.total_count as u64)
+                output.success(&text_with(
+                    "commands.search.found",
+                    &[(
+                        "count",
+                        &output.format_count(search_result.total_count as u64),
+                    )],
                 ));
 
                 for (i, package) in search_result.packages.iter().enumerate() {
                     if i >= 10 {
                         // Limit display to first 10 results
-                        output.info(&format!(
-                            "... and {} more packages",
-                            output.format_count((search_result.total_count - 10) as u64)
+                        output.info(&text_with(
+                            "commands.search.more",
+                            &[(
+                                "count",
+                                &output.format_count((search_result.total_count - 10) as u64),
+                            )],
                         ));
                         break;
                     }
@@ -45,25 +55,32 @@ pub async fn execute(query: String, _cli: &Cli, _config: &Config, output: &Outpu
                         .as_deref()
                         .unwrap_or("No description available");
                     let status = if package.installed {
-                        " [installed]"
+                        text("commands.search.installed_suffix")
                     } else {
-                        ""
+                        String::new()
                     };
-
-                    output.info(&format!(
-                        "  📦 {} ({}){} - {}",
-                        package.name, package.version, status, desc
+                    output.info(&text_with(
+                        "commands.search.result",
+                        &[
+                            ("name", &package.name),
+                            ("version", &package.version),
+                            ("status", &status),
+                            ("description", desc),
+                        ],
                     ));
                 }
 
                 if search_result.total_count > 10 {
-                    output.info("💡 Use 'pkmgr info <package>' for detailed information");
+                    output.info(&text("commands.search.info_hint"));
                 }
             }
         }
         Err(e) => {
-            output.error(&format!("❌ Search failed: {}", e));
-            output.info("💡 Check your network connection and try again");
+            output.error(&text_with(
+                "commands.search.failed",
+                &[("reason", &e.to_string())],
+            ));
+            output.info(&text("commands.search.failure_hint"));
         }
     }
 

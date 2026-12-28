@@ -198,8 +198,11 @@ impl VersionResolver {
         for file_name in version_files {
             let file_path = dir.join(file_name);
             if file_path.exists() {
-                let content = fs::read_to_string(file_path)
-                    .context(format!("Failed to read {}", file_name))?;
+                let content =
+                    fs::read_to_string(file_path).context(crate::common::i18n::text_with(
+                        "domain.languages.resolver.read_file_failed",
+                        &[("file", file_name)],
+                    ))?;
                 let version = content.trim().to_string();
                 if !version.is_empty() {
                     return Ok(Some(version));
@@ -361,7 +364,12 @@ impl VersionResolver {
     /// Check an MSBuild project for a concrete .NET target framework version.
     fn check_csproj(&self, dir: &Path) -> Result<Option<String>> {
         let mut projects = fs::read_dir(dir)
-            .with_context(|| format!("reading project directory {}", dir.display()))?
+            .with_context(|| {
+                crate::common::i18n::text_with(
+                    "domain.languages.resolver.read_project_directory",
+                    &[("path", &dir.display().to_string())],
+                )
+            })?
             .filter_map(std::result::Result::ok)
             .map(|entry| entry.path())
             .filter(|path| path.extension().is_some_and(|ext| ext == "csproj"))
@@ -369,8 +377,12 @@ impl VersionResolver {
         projects.sort();
 
         for path in projects {
-            let content = fs::read_to_string(&path)
-                .with_context(|| format!("reading .NET project {}", path.display()))?;
+            let content = fs::read_to_string(&path).with_context(|| {
+                crate::common::i18n::text_with(
+                    "domain.languages.resolver.read_dotnet_project",
+                    &[("path", &path.display().to_string())],
+                )
+            })?;
             if let Some(version) = find_target_framework(&content) {
                 return Ok(Some(version));
             }
@@ -537,7 +549,12 @@ fn read_optional_manifest(path: &Path) -> Result<Option<String>> {
     match fs::read_to_string(path) {
         Ok(content) => Ok(Some(content)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error).with_context(|| format!("reading manifest {}", path.display())),
+        Err(error) => Err(error).with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.languages.resolver.read_manifest",
+                &[("path", &path.display().to_string())],
+            )
+        }),
     }
 }
 

@@ -58,6 +58,10 @@ jobs:
             artifact: windows-amd64.exe
           - target: aarch64-pc-windows-gnullvm
             artifact: windows-arm64.exe
+          - target: x86_64-apple-darwin
+            artifact: darwin-amd64
+          - target: aarch64-apple-darwin
+            artifact: darwin-arm64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -82,7 +86,7 @@ jobs:
           }
           if [ '${{ matrix.target }}' = x86_64-unknown-freebsd ]; then prepare_freebsd_sysroot; fi
           case "${{ matrix.target }}" in
-            *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.${{ matrix.target }}.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target '${{ matrix.target }}' ;;
+            *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target '${{ matrix.target }}' ;;
             *-unknown-freebsd) CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$FREEBSD_SYSROOT" VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$FREEBSD_SYSROOT\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target x86_64-unknown-freebsd ;;
             *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target '${{ matrix.target }}' ;;
           esac
@@ -103,9 +107,7 @@ jobs:
               rm -- binaries/linkage.txt
               ;;
             *-pc-windows-*)
-              LLVM_OBJDUMP="$(rustc +stable --print sysroot)/lib/rustlib/$(rustc +stable -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
-              test -x "$LLVM_OBJDUMP"
-              "$LLVM_OBJDUMP" --private-headers "target/${{ matrix.target }}/release/$BIN" | tee binaries/linkage.txt
+              llvm23-objdump -p "target/${{ matrix.target }}/release/$BIN" | tee binaries/linkage.txt
               dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"
               test -n "$dependencies"
               if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\.dll$' <<< "$dependencies"; then echo '::error::Unexpected non-Windows system DLL dependency'; exit 1; fi
@@ -118,114 +120,8 @@ jobs:
           path: binaries/${{ github.event.repository.name }}-${{ matrix.artifact }}
           retention-days: 7
 
-  build-macos:
-    needs: metadata
-    runs-on: macos-15-intel
-    timeout-minutes: 360
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Install isolated Docker runtime
-        run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install colima docker
-      - name: Configure isolated Colima profile
-        run: |
-          export COLIMA_HOME="$RUNNER_TEMP/colima"
-          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
-          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
-          test -d "$SDKROOT"
-          mkdir -p "$COLIMA_HOME/default" "$DOCKER_CONFIG" "$RUNNER_TEMP/macos-artifacts"
-          cat > "$COLIMA_HOME/default/colima.yaml" <<EOF
-          cpu: 4
-          disk: 100
-          memory: 10
-          runtime: docker
-          vmType: vz
-          mountType: virtiofs
-          autoActivate: true
-          mounts:
-            - location: ${RUNNER_WORKSPACE}
-              writable: true
-            - location: ${RUNNER_TEMP}/macos-artifacts
-              writable: true
-            - location: ${SDKROOT}
-              writable: false
-          EOF
-      - name: Start isolated Docker VM
-        timeout-minutes: 30
-        run: |
-          export COLIMA_HOME="$RUNNER_TEMP/colima"
-          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
-          colima start --profile default --verbose
-          docker info
-      - name: Build and verify both macOS targets
-        env:
-          BUILD_EPOCH: ${{ needs.metadata.outputs.build_epoch }}
-          VERSION: ${{ needs.metadata.outputs.version }}
-          COMMIT_ID: ${{ needs.metadata.outputs.commit_id }}
-        run: |
-          set -euo pipefail
-          export COLIMA_HOME="$RUNNER_TEMP/colima"
-          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
-          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
-          test -d "$SDKROOT"
-          mkdir -p "$RUNNER_TEMP/macos-artifacts"
-          docker run --rm --no-healthcheck \
-            --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8)" \
-            --memory=10g --cpus=4 \
-            -v "$GITHUB_WORKSPACE:/app" \
-            -v "$SDKROOT:/opt/MacOSX.sdk:ro" \
-            -v "$RUNNER_TEMP/macos-artifacts:/output" \
-            -w /app \
-            -e SDKROOT=/opt/MacOSX.sdk \
-            -e CARGO_TARGET_DIR=/tmp/pkmgr/pkmgr/rust/target \
-            -e PROJECT_NAME \
-            -e VERSION \
-            -e COMMIT_ID \
-            -e BUILD_EPOCH \
-            "$PROJECT_IMAGE" sh -ec '
-              set -eu
-              unset RUSTUP_TOOLCHAIN
-              for TARGET in x86_64-apple-darwin aarch64-apple-darwin; do
-                VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" \
-                  cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET"
-                case "$TARGET" in
-                  x86_64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-amd64" ;;
-                  aarch64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-arm64" ;;
-                esac
-                cp "$CARGO_TARGET_DIR/$TARGET/release/$PROJECT_NAME" "/output/$ARTIFACT"
-              done
-            '
-          for artifact in darwin-amd64 darwin-arm64; do
-            binary="$RUNNER_TEMP/macos-artifacts/$PROJECT_NAME-$artifact"
-            case "$artifact" in
-              darwin-amd64) lipo "$binary" -verify_arch x86_64 ;;
-              darwin-arm64) lipo "$binary" -verify_arch arm64 ;;
-            esac
-            linkage="$(otool -L "$binary")"
-            printf '%s\n' "$linkage"
-            if printf '%s\n' "$linkage" | tail -n +2 | grep -Ev "^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\\.B\\.dylib|libSystem\\.B\\.dylib([[:space:]]|$))"; then
-              echo "::error::Unexpected non-Apple dynamic library dependency in $artifact"
-              exit 1
-            fi
-          done
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
-        with:
-          name: ${{ github.event.repository.name }}-darwin
-          path: ${{ runner.temp }}/macos-artifacts/${{ github.event.repository.name }}-darwin-*
-          retention-days: 7
-      - name: Remove isolated Docker VM
-        if: always()
-        run: |
-          export COLIMA_HOME="$RUNNER_TEMP/colima"
-          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
-          if command -v colima >/dev/null 2>&1 && [ -d "$COLIMA_HOME" ]; then
-            colima delete --profile default --force
-          fi
-
   release:
-    needs: [metadata, build, build-macos]
+    needs: [metadata, build]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-26.04
     env:
@@ -241,23 +137,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
-      - name: Ensure release tag
-        run: |
-          ref="${GITHUB_REF}"
-          if [[ "$ref" != refs/tags/* ]]; then
-            echo "::error::release.yml triggered on non-tag ref '$ref'. Releases require a tag push (refs/tags/v...)."
-            exit 1
-          fi
-          tag="${ref#refs/tags/}"
-          if ! [[ "$tag" =~ ^[vV]?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Tag '$tag' is not a stable release tag (MAJOR.MINOR.PATCH, optional leading v or V)."
-            exit 1
-          fi
-          git tag -d "$tag" 2>/dev/null || true
-          git push origin ":refs/tags/$tag" 2>/dev/null || true
-          git tag "$tag"
-          git push origin "refs/tags/$tag"
-          echo "Ensured tag '$tag' at $(git rev-parse HEAD)"
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
         with:
           path: binaries
@@ -273,12 +152,35 @@ jobs:
             echo "::error::Tag '$tag' is not a stable release tag (MAJOR.MINOR.PATCH, optional leading v or V)."
             exit 1
           fi
+      - name: Rebuild all release targets
+        env:
+          VERSION: ${{ needs.metadata.outputs.version }}
+          COMMIT_ID: ${{ needs.metadata.outputs.commit_id }}
+          BUILD_EPOCH: ${{ needs.metadata.outputs.build_epoch }}
+        run: |
+          unset RUSTUP_TOOLCHAIN
+          export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
+          export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+          FREEBSD_SYSROOT="$RUNNER_TEMP/freebsd/14.5"
+          mkdir -p "$FREEBSD_SYSROOT"
+          FREEBSD_ARCHIVE="$FREEBSD_SYSROOT/base.txz"
+          curl -fL --retry 3 https://download.freebsd.org/releases/amd64/14.5-RELEASE/base.txz -o "$FREEBSD_ARCHIVE"
+          printf '%s  %s\n' d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a4 "$FREEBSD_ARCHIVE" | sha256sum -c -
+          tar -xJf "$FREEBSD_ARCHIVE" -C "$FREEBSD_SYSROOT" ./lib ./usr/include ./usr/lib ./usr/libdata
+          rustup target add --toolchain "$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" x86_64-unknown-freebsd
+          rustup component add --toolchain "$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" llvm-tools-preview
+          for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
+            case "$TARGET" in
+              *-unknown-freebsd) CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$FREEBSD_SYSROOT" VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config 'target.x86_64-unknown-freebsd.linker="clang"' --config "target.x86_64-unknown-freebsd.rustflags=['-C','target-feature=+crt-static','-C','link-arg=--target=x86_64-unknown-freebsd14.5','-C','link-arg=--sysroot=$FREEBSD_SYSROOT','-C','link-arg=-fuse-ld=lld','-C','link-arg=-static']" build --release --target "$TARGET" ;;
+              *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+            esac
+          done
       - name: Create SBOM and aggregate checksums
         run: |
           unset RUSTUP_TOOLCHAIN
           cp Cargo.toml Cargo.lock binaries/
-          (cd binaries && BUILD_EPOCH="$BUILD_EPOCH" cargo cyclonedx --manifest-path Cargo.toml --format json)
-          mv -- binaries/pkmgr.cdx.json "binaries/${PROJECT_NAME}-bom.json"
+          (cd binaries && BUILD_EPOCH="$BUILD_EPOCH" cargo cyclonedx --manifest-path Cargo.toml --format json --override-filename bom)
+          mv -- binaries/bom.cdx.json "binaries/${PROJECT_NAME}-bom.json"
           rm -- binaries/Cargo.toml binaries/Cargo.lock
           DISTRIBUTION_LICENSE="$(sed -n 's/^distribution_license:[[:space:]]*//p' IDEA.md | head -n 1)"
           if [ -z "$DISTRIBUTION_LICENSE" ]; then DISTRIBUTION_LICENSE=GPL-3.0-or-later; fi
@@ -291,8 +193,49 @@ jobs:
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be  # v2.4.0
         with:
           subject-path: binaries/*
-      - name: Publish release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64  # v3.0.3
-        with:
-          body_path: binaries/release-notes.txt
-          files: binaries/*
+      - name: Publish release through the GitHub API
+        env:
+          RELEASE_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          API_URL="${GITHUB_API_URL%/}/repos/${GITHUB_REPOSITORY}"
+          TAG="${GITHUB_REF_NAME}"
+          response="$(curl --silent --show-error --write-out '\n%{http_code}' \
+            --header "Authorization: Bearer $RELEASE_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            "$API_URL/releases/tags/$TAG")"
+          status="${response##*$'\n'}"
+          release_json="${response%$'\n'*}"
+          if [ "$status" = 404 ]; then
+            release_json="$(jq -n --arg tag "$TAG" --rawfile body binaries/release-notes.txt \
+              '{tag_name: $tag, name: $tag, body: $body, draft: false, prerelease: false}' | \
+              curl --fail --silent --show-error --request POST \
+                --header "Authorization: Bearer $RELEASE_TOKEN" \
+                --header 'Accept: application/vnd.github+json' \
+                --header 'Content-Type: application/json' --data-binary @- \
+                "$API_URL/releases")"
+          elif [ "$status" != 200 ]; then
+            echo "::error::Release lookup failed with HTTP $status"
+            exit 1
+          fi
+          release_id="$(jq -er '.id' <<< "$release_json")"
+          for file in binaries/*; do
+            asset="${file##*/}"
+            assets="$(curl --fail --silent --show-error \
+              --header "Authorization: Bearer $RELEASE_TOKEN" \
+              --header 'Accept: application/vnd.github+json' \
+              "$API_URL/releases/$release_id/assets")"
+            while IFS= read -r asset_id; do
+              [ -n "$asset_id" ] || continue
+              curl --fail --silent --show-error --request DELETE \
+                --header "Authorization: Bearer $RELEASE_TOKEN" \
+                --header 'Accept: application/vnd.github+json' \
+                "$API_URL/releases/$release_id/assets/$asset_id" >/dev/null
+            done < <(jq -r --arg name "$asset" '.[] | select(.name == $name) | .id' <<< "$assets")
+            curl --fail --silent --show-error --request POST \
+              --header "Authorization: Bearer $RELEASE_TOKEN" \
+              --header 'Accept: application/vnd.github+json' \
+              --header 'Content-Type: application/octet-stream' \
+              --data-binary "@$file" \
+              "$(jq -er '.upload_url | sub("\\{.*$"; "")' <<< "$release_json")?name=$asset" >/dev/null
+          done

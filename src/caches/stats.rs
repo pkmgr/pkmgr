@@ -15,7 +15,9 @@ impl CacheStatistics {
 
     /// Display detailed cache statistics
     pub fn display_stats(&self, stats: &CacheStats, entries: &HashMap<String, CacheEntry>) {
-        self.output.section("Cache Statistics");
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.stats.cache.statistics",
+        ));
 
         // Overall stats
         self.display_overall_stats(stats);
@@ -35,35 +37,72 @@ impl CacheStatistics {
 
     /// Display overall statistics
     fn display_overall_stats(&self, stats: &CacheStats) {
-        self.output.info(&format!(
-            "📊 Total Cache Size: {}",
-            self.output.format_size(stats.total_size)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.stats.total.cache.size",
+            &[(
+                "value0",
+                &self.output.format_size(stats.total_size).to_string(),
+            )],
         ));
 
-        self.output.info(&format!(
-            "📁 Total Entries: {}",
-            self.output.format_count(stats.total_entries as u64)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.stats.total.entries",
+            &[(
+                "value0",
+                &self
+                    .output
+                    .format_count(stats.total_entries as u64)
+                    .to_string(),
+            )],
         ));
 
         if stats.expired_entries > 0 {
-            self.output.warn(&format!(
-                "⏰ Expired Entries: {} ({:.1}%)",
-                self.output.format_count(stats.expired_entries as u64),
-                (stats.expired_entries as f32 / stats.total_entries as f32) * 100.0
+            self.output.warn(&crate::common::i18n::text_with(
+                "domain.caches.stats.expired.entries.1",
+                &[
+                    (
+                        "value0",
+                        &self
+                            .output
+                            .format_count(stats.expired_entries as u64)
+                            .to_string(),
+                    ),
+                    (
+                        "value1",
+                        &format!(
+                            "{:.1}",
+                            (stats.expired_entries as f32 / stats.total_entries as f32) * 100.0
+                        ),
+                    ),
+                ],
             ));
         }
 
         if stats.stale_entries > 0 {
-            self.output.info(&format!(
-                "📅 Stale Entries: {} ({:.1}%)",
-                self.output.format_count(stats.stale_entries as u64),
-                (stats.stale_entries as f32 / stats.total_entries as f32) * 100.0
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.caches.stats.stale.entries.1",
+                &[
+                    (
+                        "value0",
+                        &self
+                            .output
+                            .format_count(stats.stale_entries as u64)
+                            .to_string(),
+                    ),
+                    (
+                        "value1",
+                        &format!(
+                            "{:.1}",
+                            (stats.stale_entries as f32 / stats.total_entries as f32) * 100.0
+                        ),
+                    ),
+                ],
             ));
         }
 
-        self.output.info(&format!(
-            "💾 Cache Usage: {:.1}%",
-            stats.cache_usage_percent
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.stats.cache.usage.1",
+            &[("value0", &format!("{:.1}", stats.cache_usage_percent))],
         ));
 
         if stats.disk_free > 0 {
@@ -72,17 +111,24 @@ impl CacheStatistics {
             } else {
                 "✅"
             };
-            self.output.info(&format!(
-                "{} Disk Free: {}",
-                disk_emoji,
-                self.output.format_size(stats.disk_free)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.caches.stats.disk.free",
+                &[
+                    ("value0", disk_emoji),
+                    (
+                        "value1",
+                        &self.output.format_size(stats.disk_free).to_string(),
+                    ),
+                ],
             ));
         }
     }
 
     /// Display breakdown by cache type
     fn display_type_breakdown(&self, stats: &CacheStats) {
-        self.output.section("Cache by Type");
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.stats.cache.by.type",
+        ));
 
         // Create a bar chart
         let max_size = stats
@@ -102,12 +148,17 @@ impl CacheStatistics {
 
                 let bar = format!("{}{}", "█".repeat(filled), "░".repeat(bar_width - filled));
 
-                self.output.info(&format!(
-                    "{} {} {} ({} items)",
-                    self.get_type_emoji(cache_type),
-                    bar,
-                    self.output.format_size(*size),
-                    self.output.format_count(*count as u64)
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.caches.stats.items",
+                    &[
+                        ("value0", self.get_type_emoji(cache_type)),
+                        ("value1", &bar.to_string()),
+                        ("value2", &self.output.format_size(*size).to_string()),
+                        (
+                            "value3",
+                            &self.output.format_count(*count as u64).to_string(),
+                        ),
+                    ],
                 ));
             }
         }
@@ -115,7 +166,9 @@ impl CacheStatistics {
 
     /// Display age distribution
     fn display_age_distribution(&self, entries: &HashMap<String, CacheEntry>) {
-        self.output.section("Age Distribution");
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.stats.age.distribution",
+        ));
 
         let now = Timestamp::now();
         let mut age_buckets = [(0usize, 0u64); 6];
@@ -142,11 +195,16 @@ impl CacheStatistics {
 
         for (index, (count, size)) in age_buckets.into_iter().enumerate() {
             if count > 0 {
-                self.output.info(&format!(
-                    "  {}: {} entries ({})",
-                    age_bucket_label(index, &self.output),
-                    self.output.format_count(count as u64),
-                    self.output.format_size(size)
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.caches.stats.entries",
+                    &[
+                        ("value0", &age_bucket_label(index, &self.output).to_string()),
+                        (
+                            "value1",
+                            &self.output.format_count(count as u64).to_string(),
+                        ),
+                        ("value2", &self.output.format_size(size).to_string()),
+                    ],
                 ));
             }
         }
@@ -154,7 +212,9 @@ impl CacheStatistics {
 
     /// Display access patterns
     fn display_access_patterns(&self, entries: &HashMap<String, CacheEntry>) {
-        self.output.section("Access Patterns");
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.stats.access.patterns",
+        ));
 
         // Find most and least accessed
         let most_accessed = entries.values().max_by_key(|e| e.access_count);
@@ -165,26 +225,48 @@ impl CacheStatistics {
             .min_by_key(|e| e.access_count);
 
         if let Some(entry) = most_accessed {
-            self.output.info(&format!(
-                "🔥 Most accessed: {} ({} times)",
-                entry
-                    .path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("unknown"),
-                self.output.format_count(entry.access_count as u64)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.caches.stats.most.accessed.times",
+                &[
+                    (
+                        "value0",
+                        entry
+                            .path
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .unwrap_or("unknown"),
+                    ),
+                    (
+                        "value1",
+                        &self
+                            .output
+                            .format_count(entry.access_count as u64)
+                            .to_string(),
+                    ),
+                ],
             ));
         }
 
         if let Some(entry) = least_accessed {
-            self.output.info(&format!(
-                "❄️  Least accessed: {} ({} times)",
-                entry
-                    .path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("unknown"),
-                self.output.format_count(entry.access_count as u64)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.caches.stats.least.accessed.times",
+                &[
+                    (
+                        "value0",
+                        entry
+                            .path
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .unwrap_or("unknown"),
+                    ),
+                    (
+                        "value1",
+                        &self
+                            .output
+                            .format_count(entry.access_count as u64)
+                            .to_string(),
+                    ),
+                ],
             ));
         }
 
@@ -193,14 +275,18 @@ impl CacheStatistics {
 
         if !entries.is_empty() {
             let avg_accesses = total_accesses as f32 / entries.len() as f32;
-            self.output
-                .info(&format!("📊 Average accesses: {:.1}", avg_accesses));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.caches.stats.average.accesses.1",
+                &[("value0", &format!("{:.1}", avg_accesses))],
+            ));
         }
     }
 
     /// Display recommendations
     fn display_recommendations(&self, stats: &CacheStats) {
-        self.output.section("Recommendations");
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.stats.recommendations",
+        ));
 
         let mut recommendations = Vec::new();
 
@@ -233,8 +319,9 @@ impl CacheStatistics {
         }
 
         if recommendations.is_empty() {
-            self.output
-                .success("✅ Cache is healthy and well-maintained");
+            self.output.success(&crate::common::i18n::text(
+                "domain.caches.stats.cache.is.healthy.and.well.maintained",
+            ));
         } else {
             for recommendation in recommendations {
                 self.output.info(recommendation);

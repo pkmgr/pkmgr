@@ -14,14 +14,127 @@ impl ShellIntegration {
 
     /// Generate shell integration script
     pub fn generate_script(&self) -> String {
-        match self.shell {
+        let mut script = match self.shell {
             ShellType::Bash => self.bash_script(),
             ShellType::Zsh => self.zsh_script(),
             ShellType::Fish => self.fish_script(),
             ShellType::PowerShell => self.powershell_script(),
             ShellType::Nushell => self.nushell_script(),
-            ShellType::Unknown => "# Shell type could not be detected\n".to_string(),
+            ShellType::Unknown => format!(
+                "# {}\n",
+                crate::common::i18n::text("shell.integration.unknown_shell")
+            ),
+        };
+        let message = crate::common::i18n::text_with(
+            "shell.integration.loaded",
+            &[("shell", self.shell.display_name())],
+        );
+        let escaped = match self.shell {
+            ShellType::PowerShell | ShellType::Nushell => {
+                format!("'{}'", message.replace('\'', "''"))
+            }
+            _ => format!(
+                "\"{}\"",
+                message
+                    .replace('\\', "\\\\")
+                    .replace('$', "\\$")
+                    .replace('`', "\\`")
+                    .replace('"', "\\\"")
+            ),
+        };
+        for shell in ["Bash", "Zsh", "Fish"] {
+            script = script.replace(
+                &format!("echo \"✅ pkmgr shell integration loaded for {shell}\""),
+                &format!("echo {escaped}"),
+            );
         }
+        script = script.replace(
+            "print \"✅ pkmgr shell integration loaded for Nushell\"",
+            &format!("print {escaped}"),
+        );
+        for (source, key) in [
+            (
+                "# pkmgr Bash Integration",
+                "shell.integration.comment.title_bash",
+            ),
+            (
+                "# pkmgr Zsh Integration",
+                "shell.integration.comment.title_zsh",
+            ),
+            (
+                "# pkmgr Fish Integration",
+                "shell.integration.comment.title_fish",
+            ),
+            (
+                "# pkmgr PowerShell Integration",
+                "shell.integration.comment.title_powershell",
+            ),
+            (
+                "# pkmgr Nushell Integration",
+                "shell.integration.comment.title_nushell",
+            ),
+            (
+                "# Add this to your ~/.bashrc",
+                "shell.integration.comment.install_bash",
+            ),
+            (
+                "# Add this to your ~/.zshrc",
+                "shell.integration.comment.install_zsh",
+            ),
+            (
+                "# Add this to your ~/.config/fish/config.fish",
+                "shell.integration.comment.install_fish",
+            ),
+            (
+                "# Add this to your $PROFILE",
+                "shell.integration.comment.install_powershell",
+            ),
+            (
+                "# Add this to your ~/.config/nushell/config.nu",
+                "shell.integration.comment.install_nushell",
+            ),
+            (
+                "# pkmgr environment variables",
+                "shell.integration.comment.environment",
+            ),
+            (
+                "# Add ~/.local/bin to PATH if not already present",
+                "shell.path.add_existing_comment",
+            ),
+            ("# Add ~/.local/bin to PATH", "shell.path.add_comment"),
+            (
+                "# Language version detection",
+                "shell.integration.comment.version_detection",
+            ),
+            ("# Python wrapper", "shell.integration.comment.python"),
+            ("# Node.js wrapper", "shell.integration.comment.node"),
+            ("# Ruby wrapper", "shell.integration.comment.ruby"),
+            ("# Go wrapper", "shell.integration.comment.go"),
+            ("# Rust wrapper", "shell.integration.comment.rust"),
+            ("# Java wrapper", "shell.integration.comment.java"),
+            ("# .NET wrapper", "shell.integration.comment.dotnet"),
+            ("# PHP wrapper", "shell.integration.comment.php"),
+            ("# Helpful aliases", "shell.integration.comment.aliases"),
+            (
+                "# Helpful abbreviations",
+                "shell.integration.comment.abbreviations",
+            ),
+            (
+                "# Load completions if available",
+                "shell.integration.comment.load_completions_if_available",
+            ),
+            (
+                "# Add completions to fpath",
+                "shell.integration.comment.add_completions_fpath",
+            ),
+            (
+                "# Load completions",
+                "shell.integration.comment.load_completions",
+            ),
+        ] {
+            script = script.replace(source, &format!("# {}", crate::common::i18n::text(key)));
+        }
+        script
     }
 
     /// Generate PATH update script
@@ -32,7 +145,7 @@ impl ShellIntegration {
 
         let path_str = local_bin.to_string_lossy();
 
-        match self.shell {
+        let mut script = match self.shell {
             ShellType::Bash | ShellType::Zsh => {
                 if add {
                     format!(
@@ -116,7 +229,25 @@ let-env PATH = ($env.PATH | where $it != {})
                 }
             }
             ShellType::Unknown => String::new(),
-        }
+        };
+        script = script.replace(
+            "# Add ~/.local/bin to PATH if not already present",
+            &format!(
+                "# {}",
+                crate::common::i18n::text("shell.path.add_existing_comment")
+            ),
+        );
+        script = script.replace(
+            "# Remove ~/.local/bin from PATH",
+            &format!(
+                "# {}",
+                crate::common::i18n::text("shell.path.remove_comment")
+            ),
+        );
+        script.replace(
+            "# Add ~/.local/bin to PATH",
+            &format!("# {}", crate::common::i18n::text("shell.path.add_comment")),
+        )
     }
 
     /// Bash integration script
@@ -749,10 +880,13 @@ print "✅ pkmgr shell integration loaded for Nushell"
 
     /// Display current shell environment
     pub fn display_env(&self) {
-        self.output.section("Shell Environment");
-
         self.output
-            .info(&format!("🐚 Current shell: {}", self.shell.display_name()));
+            .section(&crate::common::i18n::text("shell.environment.title"));
+
+        self.output.info(&crate::common::i18n::text_with(
+            "shell.environment.current_shell",
+            &[("shell", self.shell.display_name())],
+        ));
 
         let local_bin = dirs::home_dir()
             .map(|h| h.join(".local").join("bin"))
@@ -761,15 +895,23 @@ print "✅ pkmgr shell integration loaded for Nushell"
         // Check if local bin is in PATH
         if let Ok(path) = std::env::var("PATH") {
             if path.contains(local_bin.to_str().unwrap_or("")) {
-                self.output.success("✅ ~/.local/bin is in PATH");
+                self.output.success(&crate::common::i18n::text(
+                    "shell.environment.local_bin_in_path",
+                ));
             } else {
-                self.output.warn("⚠️  ~/.local/bin is not in PATH");
-                self.output.info("   Run: eval $(pkmgr shell add)");
+                self.output.warn(&crate::common::i18n::text(
+                    "shell.environment.local_bin_missing_from_path",
+                ));
+                self.output.info(&crate::common::i18n::text(
+                    "shell.environment.add_path_hint",
+                ));
             }
         }
 
         // Check for language wrappers
-        self.output.section("Language Wrappers");
+        self.output.section(&crate::common::i18n::text(
+            "shell.environment.language_wrappers",
+        ));
         let wrappers = vec![
             ("Python", vec!["python", "python3", "pip"]),
             ("Node.js", vec!["node", "npm", "yarn"]),
@@ -788,42 +930,62 @@ print "✅ pkmgr shell integration loaded for Nushell"
                 .collect();
 
             if !available.is_empty() {
-                self.output.info(&format!(
-                    "   {} {}: {}",
-                    if available.len() == commands.len() {
-                        "✅"
-                    } else {
-                        "⚠️"
-                    },
-                    lang,
-                    available.iter().map(|s| **s).collect::<Vec<_>>().join(", ")
+                self.output.info(&crate::common::i18n::text_with(
+                    "shell.environment.wrapper_status",
+                    &[
+                        (
+                            "status",
+                            &crate::common::i18n::text(if available.len() == commands.len() {
+                                "shell.environment.available"
+                            } else {
+                                "shell.environment.partial"
+                            }),
+                        ),
+                        ("language", lang),
+                        (
+                            "commands",
+                            &available.iter().map(|s| **s).collect::<Vec<_>>().join(", "),
+                        ),
+                    ],
                 ));
             } else {
-                self.output.info(&format!("   ❌ {}: Not configured", lang));
+                self.output.info(&crate::common::i18n::text_with(
+                    "shell.environment.wrapper_unconfigured",
+                    &[("language", lang)],
+                ));
             }
         }
 
         // Show configuration files
-        self.output.section("Configuration Files");
+        self.output
+            .section(&crate::common::i18n::text("shell.environment.config_files"));
         for config_file in self.shell.config_files() {
             if std::path::Path::new(&config_file).exists() {
-                self.output.info(&format!("   ✅ {}", config_file));
+                self.output.info(&crate::common::i18n::text_with(
+                    "shell.environment.config_file",
+                    &[("path", &config_file)],
+                ));
             }
         }
 
         // Show completion status
         if let Some(comp_dir) = self.shell.completion_dir() {
-            self.output.section("Shell Completions");
+            self.output
+                .section(&crate::common::i18n::text("shell.environment.completions"));
             let comp_file = PathBuf::from(&comp_dir).join("pkmgr");
             if comp_file.exists() {
-                self.output.success(&format!(
-                    "✅ Completions installed: {}",
-                    comp_file.display()
+                self.output.success(&crate::common::i18n::text_with(
+                    "shell.environment.completions_installed",
+                    &[("path", &comp_file.display().to_string())],
                 ));
             } else {
-                self.output
-                    .info(&format!("❌ No completions found in: {}", comp_dir));
-                self.output.info("   Run: eval \"$(pkmgr --shell init)\"");
+                self.output.info(&crate::common::i18n::text_with(
+                    "shell.environment.completions_missing",
+                    &[("path", &comp_dir)],
+                ));
+                self.output.info(&crate::common::i18n::text(
+                    "shell.environment.completions_init_hint",
+                ));
             }
         }
     }

@@ -19,7 +19,6 @@ RUN test -n "$PROJECT_ORG" && test -n "$PROJECT_NAME" && \
     unset RUSTUP_TOOLCHAIN && \
     VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" \
       cargo --config .cargo/release-paths.toml \
-      --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" \
       zigbuild --release --target "$TARGET" && \
     mkdir -p /out && \
     cp "target/$TARGET/release/$PROJECT_NAME" "/out/$PROJECT_NAME"

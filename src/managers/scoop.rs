@@ -31,8 +31,9 @@ impl ScoopManager {
             return Ok(true);
         }
 
-        self.output
-            .info("Scoop is not installed; install it using its official installer, then retry");
+        self.output.info(&crate::common::i18n::text(
+            "domain.managers.scoop.scoop.is.not.installed.install.it.us",
+        ));
         Ok(false)
     }
 
@@ -44,7 +45,9 @@ impl ScoopManager {
             .stderr(Stdio::piped())
             .output()
             .await
-            .context("Failed to execute scoop command")
+            .context(crate::common::i18n::text(
+                "domain.managers.scoop.failed.to.execute.scoop.command",
+            ))
     }
 
     /// Parse scoop search output

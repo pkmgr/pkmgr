@@ -39,14 +39,19 @@ impl ProfileManager {
 
     /// List all profiles
     pub fn list(&self) -> Result<()> {
-        self.output.section("Available Profiles");
+        self.output.section(&crate::common::i18n::text(
+            "domain.profiles.manager.available.profiles",
+        ));
 
         let profiles = Profile::list_all()?;
 
         if profiles.is_empty() {
-            self.output.info("No profiles found");
-            self.output
-                .info("Create a profile with: pkmgr profile create <name>");
+            self.output.info(&crate::common::i18n::text(
+                "domain.profiles.manager.no.profiles.found",
+            ));
+            self.output.info(&crate::common::i18n::text(
+                "domain.profiles.manager.create.a.profile.with.pkmgr.profile",
+            ));
             return Ok(());
         }
 
@@ -59,20 +64,33 @@ impl ProfileManager {
             // Try to load profile to get description
             if let Ok(profile) = Profile::load(&profile_name) {
                 if !profile.description.is_empty() {
-                    self.output.info(&format!(
-                        "{}{} - {}",
-                        profile_name, marker, profile.description
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.profiles.manager.profile_with_description",
+                        &[
+                            ("name", &profile_name),
+                            ("marker", marker),
+                            ("description", &profile.description),
+                        ],
                     ));
                 } else {
-                    self.output.info(&format!("{}{}", profile_name, marker));
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.profiles.manager.profile_list_item",
+                        &[("name", &profile_name), ("marker", marker)],
+                    ));
                 }
 
                 // Show inheritance
                 if let Some(ref parent) = profile.parent {
-                    self.output.info(&format!("  └─ Inherits from: {}", parent));
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.profiles.manager.inherits.from",
+                        &[("value0", &parent.to_string())],
+                    ));
                 }
             } else {
-                self.output.info(&format!("{}{}", profile_name, marker));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.profiles.manager.profile_list_item",
+                    &[("name", &profile_name), ("marker", marker)],
+                ));
             }
         }
 
@@ -87,107 +105,158 @@ impl ProfileManager {
     }
 
     fn display_profile(&self, profile: &Profile) {
-        self.output.section(&format!("Profile: {}", profile.name));
+        self.output.section(&crate::common::i18n::text_with(
+            "domain.profiles.manager.profile_title",
+            &[("value0", &profile.name.to_string())],
+        ));
 
         if !profile.description.is_empty() {
-            self.output
-                .info(&format!("Description: {}", profile.description));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.profiles.manager.description",
+                &[("value0", &profile.description.to_string())],
+            ));
         }
 
         if let Some(ref parent) = profile.parent {
-            self.output.info(&format!("Inherits from: {}", parent));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.profiles.manager.inherits.from",
+                &[("value0", &parent.to_string())],
+            ));
         }
 
-        self.output.info(&format!(
-            "Created: {}",
-            crate::format::datetime(&profile.created)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.profiles.manager.created",
+            &[(
+                "value0",
+                &crate::format::datetime(&profile.created).to_string(),
+            )],
         ));
-        self.output.info(&format!(
-            "Updated: {}",
-            crate::format::datetime(&profile.updated)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.profiles.manager.updated",
+            &[(
+                "value0",
+                &crate::format::datetime(&profile.updated).to_string(),
+            )],
         ));
 
         // Settings
-        self.output.section("Settings");
-        self.output.info(&format!(
-            "Install location: {:?}",
-            profile.settings.install_location
+        self.output.section(&crate::common::i18n::text(
+            "domain.profiles.manager.settings",
         ));
-        self.output.info(&format!(
-            "Prefer binary: {}",
-            profile.settings.prefer_binary
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.profiles.manager.install.location",
+            &[(
+                "value0",
+                &format!("{:?}", profile.settings.install_location),
+            )],
         ));
-        self.output.info(&format!(
-            "Allow prerelease: {}",
-            profile.settings.allow_prerelease
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.profiles.manager.prefer_binary_label",
+            &[("value0", &format!("{}", profile.settings.prefer_binary))],
         ));
-        self.output.info(&format!(
-            "Parallel downloads: {}",
-            profile.settings.parallel_downloads
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.profiles.manager.allow.prerelease",
+            &[("value0", &format!("{}", profile.settings.allow_prerelease))],
         ));
-        self.output
-            .info(&format!("Auto cleanup: {}", profile.settings.auto_cleanup));
-        self.output.info(&format!(
-            "Verify signatures: {}",
-            profile.settings.verify_signatures
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.profiles.manager.parallel.downloads",
+            &[(
+                "value0",
+                &format!("{}", profile.settings.parallel_downloads),
+            )],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.profiles.manager.auto.cleanup",
+            &[("value0", &format!("{}", profile.settings.auto_cleanup))],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.profiles.manager.verify.signatures",
+            &[("value0", &format!("{}", profile.settings.verify_signatures))],
         ));
 
         // Packages
         if !profile.packages.system.is_empty() {
-            self.output.section("System Packages");
+            self.output.section(&crate::common::i18n::text(
+                "domain.profiles.manager.system.packages",
+            ));
             for pkg in &profile.packages.system {
                 let version = pkg
                     .version
                     .as_ref()
                     .map(|v| format!(" ({})", v))
                     .unwrap_or_default();
-                self.output.info(&format!("  - {}{}", pkg.name, version));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.profiles.manager.system_package_item",
+                    &[("package", &pkg.name), ("version", &version)],
+                ));
             }
         }
 
         if !profile.packages.languages.is_empty() {
-            self.output.section("Language Packages");
+            self.output.section(&crate::common::i18n::text(
+                "domain.profiles.manager.language.packages",
+            ));
             for (lang, pkgs) in &profile.packages.languages {
-                self.output.info(&format!("  {}:", lang));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.profiles.manager.language_heading",
+                    &[("language", lang)],
+                ));
                 for pkg in pkgs {
                     let version = pkg
                         .version
                         .as_ref()
                         .map(|v| format!(" ({})", v))
                         .unwrap_or_default();
-                    self.output.info(&format!("    - {}{}", pkg.name, version));
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.profiles.manager.language_package_item",
+                        &[("package", &pkg.name), ("version", &version)],
+                    ));
                 }
             }
         }
 
         if !profile.packages.binaries.is_empty() {
-            self.output.section("Binary Tools");
+            self.output.section(&crate::common::i18n::text(
+                "domain.profiles.manager.binary.tools",
+            ));
             for bin in &profile.packages.binaries {
                 let version = bin
                     .version
                     .as_ref()
                     .map(|v| format!("@{}", v))
                     .unwrap_or_default();
-                self.output
-                    .info(&format!("  - {}{}", bin.repository, version));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.profiles.manager.binary_item",
+                    &[("repository", &bin.repository), ("version", &version)],
+                ));
             }
         }
 
         // Repositories
         if !profile.repositories.is_empty() {
-            self.output.section("Repositories");
+            self.output.section(&crate::common::i18n::text(
+                "domain.profiles.manager.repositories",
+            ));
             for repo in &profile.repositories {
                 let name = repo.name.as_ref().unwrap_or(&repo.url);
                 let status = if repo.enabled { "enabled" } else { "disabled" };
-                self.output.info(&format!("  - {} [{}]", name, status));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.profiles.manager.repository_item",
+                    &[("name", name), ("status", status)],
+                ));
             }
         }
 
         // Environment
         if !profile.environment.is_empty() {
-            self.output.section("Environment Variables");
+            self.output.section(&crate::common::i18n::text(
+                "domain.profiles.manager.environment.variables",
+            ));
             for (key, value) in &profile.environment {
-                self.output.info(&format!("  {}={}", key, value));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.profiles.manager.environment_item",
+                    &[("key", key), ("value", value)],
+                ));
             }
         }
     }
@@ -201,7 +270,10 @@ impl ProfileManager {
     ) -> Result<()> {
         // Check if profile already exists
         if Profile::list_all()?.contains(&name.to_string()) {
-            bail!("Profile '{}' already exists", name);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with("domain.profiles.already_exists", &[("name", name)])
+            );
         }
 
         let profile = if let Some(template_name) = from_template {
@@ -223,16 +295,22 @@ impl ProfileManager {
             self.create_from_current_state(name).await?
         } else {
             // Create empty profile
-            let description = self.prompt.input("Profile description (optional): ")?;
+            let description = self.prompt.input(&crate::common::i18n::text(
+                "domain.profiles.manager.profile.description.optional",
+            ))?;
             Profile::new(name.to_string()).with_description(description)
         };
 
         profile.save()?;
 
-        self.output
-            .success(&format!("Profile '{}' created successfully", name));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.profiles.manager.profile.created.successfully",
+            &[("value0", name)],
+        ));
 
-        if self.prompt.confirm("Set as current profile?")? {
+        if self.prompt.confirm(&crate::common::i18n::text(
+            "domain.profiles.manager.set.as.current.profile",
+        ))? {
             let mut manager = ProfileManager::new(self.output.clone());
             manager.use_profile(name).await?;
         }
@@ -242,7 +320,9 @@ impl ProfileManager {
 
     /// Create profile from current system state
     async fn create_from_current_state(&self, name: &str) -> Result<Profile> {
-        self.output.progress("Capturing current system state...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.profiles.manager.capturing.current.system.state",
+        ));
 
         let mut profile = Profile::new(name.to_string());
         profile.description =
@@ -260,7 +340,9 @@ impl ProfileManager {
         let installed = self
             .output
             .with_spinner(
-                "Reading installed system packages",
+                &crate::common::i18n::text(
+                    "domain.profiles.manager.reading.installed.system.packages",
+                ),
                 package_manager.list_installed(),
             )
             .await?;
@@ -273,12 +355,14 @@ impl ProfileManager {
                 options: Default::default(),
             })
             .collect();
-        self.output.warn(
-            "Capture includes native system packages and supported pkmgr settings; language packages, managed binaries, repositories, environment variables, and profile scripts are not discoverable from the current system APIs and were not captured",
-        );
+        self.output.warn(&crate::common::i18n::text(
+            "domain.profiles.manager.capture.includes.native.system.packa",
+        ));
 
         // Capture current config settings
-        if let Ok(config) = Config::load().await.context("loading config") {
+        if let Ok(config) = Config::load().await.context(crate::common::i18n::text(
+            "domain.profiles.manager.loading.config",
+        )) {
             profile.settings.prefer_binary = config.defaults.prefer_binary;
             profile.settings.allow_prerelease = config.defaults.allow_prerelease;
             profile.settings.parallel_downloads = config.defaults.parallel_downloads;
@@ -294,8 +378,10 @@ impl ProfileManager {
         // Verify profile exists
         let profile = Profile::load(name)?;
 
-        self.output
-            .progress(&format!("Switching to profile '{}'", name));
+        self.output.progress(&crate::common::i18n::text_with(
+            "domain.profiles.manager.switching.to.profile",
+            &[("value0", name)],
+        ));
 
         // Update current profile marker
         self.set_current_profile(name)?;
@@ -303,8 +389,10 @@ impl ProfileManager {
         // Apply profile settings to config
         self.apply_profile_settings(&profile).await?;
 
-        self.output
-            .success(&format!("Now using profile '{}'", name));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.profiles.manager.now.using.profile",
+            &[("value0", name)],
+        ));
 
         Ok(())
     }
@@ -313,7 +401,10 @@ impl ProfileManager {
     async fn apply_profile_settings(&self, profile: &Profile) -> Result<()> {
         if !profile.environment.is_empty() {
             bail!(
-                "This profile contains environment variables, which pkmgr cannot apply to the parent shell; apply those values in your shell before selecting this profile"
+                "{}",
+                crate::common::i18n::text(
+                    "domain.profiles.manager.this.profile.contains.environment.variables.which.pkmgr"
+                )
             )
         }
 
@@ -343,7 +434,12 @@ impl ProfileManager {
     pub fn remove(&self, name: &str) -> Result<()> {
         // Don't allow removing the current profile
         if self.current_profile.as_ref() == Some(&name.to_string()) {
-            bail!("Cannot remove the currently active profile");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.profiles.manager.cannot.remove.the.currently.active.profile"
+                )
+            );
         }
 
         // Confirm deletion
@@ -351,12 +447,17 @@ impl ProfileManager {
             .prompt
             .confirm(&format!("Delete profile '{}'?", name))?
         {
-            self.output.info("Profile deletion cancelled");
+            self.output.info(&crate::common::i18n::text(
+                "domain.profiles.manager.profile.deletion.cancelled",
+            ));
             return Ok(());
         }
 
         Profile::delete(name)?;
-        self.output.success(&format!("Profile '{}' removed", name));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.profiles.removed",
+            &[("name", name)],
+        ));
 
         Ok(())
     }
@@ -366,22 +467,35 @@ impl ProfileManager {
         let profile_path = super::profile_path(&Profile::profile_dir()?, name)?;
 
         if !profile_path.exists() {
-            bail!("Profile '{}' not found", name);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with("domain.profiles.not_found", &[("name", name)])
+            );
         }
 
         let editor = std::env::var("EDITOR").unwrap_or_else(|_| "nano".to_string());
 
-        self.output.info(&format!("Opening profile in {}", editor));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.profiles.opening_editor",
+            &[("editor", &editor)],
+        ));
 
         let status = std::process::Command::new(&editor)
             .arg(&profile_path)
             .status()
-            .context("Failed to open editor")?;
+            .context(crate::common::i18n::text(
+                "domain.profiles.manager.failed.to.open.editor",
+            ))?;
 
         if status.success() {
-            self.output.success("Profile edited successfully");
+            self.output.success(&crate::common::i18n::text(
+                "domain.profiles.manager.profile.edited.successfully",
+            ));
         } else {
-            bail!("Editor exited with error");
+            bail!(
+                "{}",
+                crate::common::i18n::text("domain.profiles.manager.editor.exited.with.error")
+            );
         }
 
         Ok(())
@@ -396,14 +510,19 @@ impl ProfileManager {
     }
 
     fn display_diff(&self, profile1: &str, profile2: &str, p1: &Profile, p2: &Profile) {
-        self.output
-            .section(&format!("Comparing {} vs {}", profile1, profile2));
+        self.output.section(&crate::common::i18n::text_with(
+            "domain.profiles.manager.comparing.vs",
+            &[("value0", profile1), ("value1", profile2)],
+        ));
 
         // Compare settings
         if p1.settings.prefer_binary != p2.settings.prefer_binary {
-            self.output.info(&format!(
-                "Prefer binary: {} vs {}",
-                p1.settings.prefer_binary, p2.settings.prefer_binary
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.profiles.manager.prefer.binary.vs",
+                &[
+                    ("value0", &format!("{}", p1.settings.prefer_binary)),
+                    ("value1", &format!("{}", p2.settings.prefer_binary)),
+                ],
             ));
         }
 
@@ -417,26 +536,38 @@ impl ProfileManager {
         let only_in_p2: Vec<_> = p2_system.difference(&p1_system).collect();
 
         if !only_in_p1.is_empty() {
-            self.output.info(&format!(
-                "\nOnly in {}: {}",
-                profile1,
-                only_in_p1
-                    .iter()
-                    .map(|s| s.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ")
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.profiles.manager.only.in",
+                &[
+                    ("value0", profile1),
+                    (
+                        "value1",
+                        &only_in_p1
+                            .iter()
+                            .map(|s| s.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                            .to_string(),
+                    ),
+                ],
             ));
         }
 
         if !only_in_p2.is_empty() {
-            self.output.info(&format!(
-                "Only in {}: {}",
-                profile2,
-                only_in_p2
-                    .iter()
-                    .map(|s| s.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ")
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.profiles.manager.only.in",
+                &[
+                    ("value0", profile2),
+                    (
+                        "value1",
+                        &only_in_p2
+                            .iter()
+                            .map(|s| s.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                            .to_string(),
+                    ),
+                ],
             ));
         }
     }
@@ -462,11 +593,16 @@ impl ProfileManager {
             package_manager.as_ref().map(|manager| manager.name()),
         )?;
 
-        self.output.section(&format!("Applying profile: {}", name));
+        self.output.section(&crate::common::i18n::text_with(
+            "domain.profiles.applying",
+            &[("name", name)],
+        ));
 
         // Install system packages
         if !profile.packages.system.is_empty() {
-            self.output.section("Installing system packages");
+            self.output.section(&crate::common::i18n::text(
+                "domain.profiles.manager.installing.system.packages",
+            ));
             let packages = profile
                 .packages
                 .system
@@ -476,19 +612,31 @@ impl ProfileManager {
             let result = self
                 .output
                 .with_spinner(
-                    "Installing profile system packages",
+                    &crate::common::i18n::text(
+                        "domain.profiles.manager.installing.profile.system.packages",
+                    ),
                     package_manager
                         .as_ref()
-                        .context("package manager was not initialized")?
+                        .context(crate::common::i18n::text(
+                            "domain.profiles.manager.package.manager.was.not.initialized",
+                        ))?
                         .install(&packages),
                 )
                 .await?;
             if !result.success {
-                bail!("Profile package installation failed: {}", result.message);
+                bail!(
+                    "{}",
+                    crate::common::i18n::text_with(
+                        "domain.profiles.package_install_failed",
+                        &[("details", &result.message)]
+                    )
+                );
             }
         }
 
-        self.output.success("Profile applied successfully");
+        self.output.success(&crate::common::i18n::text(
+            "domain.profiles.manager.profile.applied.successfully",
+        ));
 
         Ok(())
     }
@@ -555,7 +703,9 @@ fn validate_profile_for_apply(profile: &Profile, native_manager: Option<&str>) -
 fn read_current_profile(current_file: &Path) -> Result<String> {
     if current_file.exists() {
         fs::read_to_string(current_file)
-            .context("Failed to read current profile")
+            .context(crate::common::i18n::text(
+                "domain.profiles.manager.failed.to.read.current.profile",
+            ))
             .map(|profile| profile.trim().to_string())
     } else {
         Ok("default".to_string())
@@ -563,11 +713,15 @@ fn read_current_profile(current_file: &Path) -> Result<String> {
 }
 
 fn write_current_profile(current_file: &Path, name: &str) -> Result<()> {
-    let profile_dir = current_file
-        .parent()
-        .context("Current profile path has no parent directory")?;
-    fs::create_dir_all(profile_dir).context("Failed to create profile directory")?;
-    fs::write(current_file, name).context("Failed to write current profile")?;
+    let profile_dir = current_file.parent().context(crate::common::i18n::text(
+        "domain.profiles.manager.current.profile.path.has.no.parent.directory",
+    ))?;
+    fs::create_dir_all(profile_dir).context(crate::common::i18n::text(
+        "domain.profiles.manager.failed.to.create.profile.directory",
+    ))?;
+    fs::write(current_file, name).context(crate::common::i18n::text(
+        "domain.profiles.manager.failed.to.write.current.profile",
+    ))?;
     Ok(())
 }
 

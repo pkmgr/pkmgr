@@ -14,22 +14,26 @@ pub async fn execute(
     _config: &Config,
     output: &Output,
 ) -> Result<()> {
-    require_system_scope(cli, "Package removal")?;
+    require_system_scope(cli, &crate::common::i18n::text("commands.remove.scope"))?;
     if packages.is_empty() {
-        output.error("No packages specified");
+        output.error(&crate::common::i18n::text("commands.remove.no_packages"));
         return Ok(());
     }
 
-    output.print_header("🗑️  Removing Packages");
+    output.print_header(&crate::common::i18n::text("commands.remove.header"));
     if !cli.yes {
         if !std::io::stdin().is_terminal() {
             anyhow::bail!(
-                "Package removal needs interactive confirmation; rerun with --yes to confirm explicitly"
+                "{}",
+                crate::common::i18n::text("commands.remove.confirmation_required")
             );
         }
         let prompt = output.prompt();
-        if !prompt.confirm(&format!("Remove these packages: {}?", packages.join(", ")))? {
-            output.info("Package removal cancelled");
+        if !prompt.confirm(&crate::common::i18n::text_with(
+            "commands.remove.confirm_prompt",
+            &[("packages", &packages.join(", "))],
+        ))? {
+            output.info(&crate::common::i18n::text("commands.remove.cancelled"));
             return Ok(());
         }
     }
@@ -37,7 +41,7 @@ pub async fn execute(
     // Detect platform and get package manager
     let platform_info = PlatformInfo::detect_async().await?;
     let package_manager = PackageManagerFactory::create(&platform_info)
-        .context("Failed to create package manager")?;
+        .with_context(|| crate::common::i18n::text("commands.remove.manager_create_failed"))?;
 
     output.debug(&format!(
         "Using package manager: {}",
@@ -47,7 +51,7 @@ pub async fn execute(
     // Get the package manager type for normalization
     let pm_type = platform_info
         .primary_package_manager()
-        .context("No package manager available")?;
+        .with_context(|| crate::common::i18n::text("commands.remove.manager_unavailable"))?;
 
     // Initialize normalizer
     let normalizer = PackageNormalizer::new();
@@ -73,55 +77,74 @@ pub async fn execute(
             .any(|p| is_installed_map.get(p) == Some(&true));
 
         if !any_installed {
-            output.warn(&format!("⚠️  {} is not installed", package));
+            output.warn(&crate::common::i18n::text_with(
+                "commands.remove.not_installed",
+                &[("package", package)],
+            ));
             continue;
         }
 
         // Attempt removal
         match output
             .with_spinner(
-                &format!("Removing {package}"),
+                &crate::common::i18n::text_with(
+                    "commands.remove.progress",
+                    &[("package", package)],
+                ),
                 package_manager.remove(&packages_to_use),
             )
             .await
         {
             Ok(result) => {
                 if result.success {
-                    output.success(&format!("✅ Removed {}", package));
+                    output.success(&crate::common::i18n::text_with(
+                        "commands.remove.success",
+                        &[("package", package)],
+                    ));
                     removed.push(package.clone());
                 } else {
-                    output.error(&format!(
-                        "❌ Failed to remove {}: {}",
-                        package, result.message
+                    output.error(&crate::common::i18n::text_with(
+                        "commands.remove.failed",
+                        &[("package", package), ("reason", &result.message)],
                     ));
                     failed.push(package.clone());
                 }
             }
             Err(e) => {
-                output.error(&format!("❌ Error removing {}: {}", package, e));
+                output.error(&crate::common::i18n::text_with(
+                    "commands.remove.error",
+                    &[("package", package), ("reason", &e.to_string())],
+                ));
                 failed.push(package.clone());
             }
         }
     }
 
     // Summary
-    output.print_header("📊 Removal Summary");
+    output.print_header(&crate::common::i18n::text("commands.remove.summary_header"));
 
     if !removed.is_empty() {
-        output.success(&format!(
-            "✅ Removed {} packages: {}",
-            output.format_count(removed.len() as u64),
-            removed.join(", ")
+        output.success(&crate::common::i18n::text_with(
+            "commands.remove.summary_success",
+            &[
+                ("count", &output.format_count(removed.len() as u64)),
+                ("packages", &removed.join(", ")),
+            ],
         ));
     }
 
     if !failed.is_empty() {
-        output.error(&format!(
-            "❌ Failed to remove {} packages: {}",
-            output.format_count(failed.len() as u64),
-            failed.join(", ")
+        output.error(&crate::common::i18n::text_with(
+            "commands.remove.summary_failed",
+            &[
+                ("count", &output.format_count(failed.len() as u64)),
+                ("packages", &failed.join(", ")),
+            ],
         ));
-        return Err(anyhow::anyhow!("Some packages failed to remove"));
+        return Err(anyhow::anyhow!(
+            "{}",
+            crate::common::i18n::text("commands.remove.failed_error")
+        ));
     }
 
     Ok(())

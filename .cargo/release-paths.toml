@@ -5,3 +5,16 @@ rustflags = [
   "--remap-path-prefix=src/=/workspace/project/src",
   "--remap-path-prefix=./=/workspace/project/",
 ]
+
+# Static linking: only the statically linked targets, only in release commands
+[target.x86_64-unknown-linux-musl]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-unknown-linux-musl]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-gnullvm]
+rustflags = ["-C", "target-feature=+crt-static"]

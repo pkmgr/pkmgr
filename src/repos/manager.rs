@@ -41,7 +41,12 @@ impl RepositoryManager {
             "brew" | "winget" | "choco" | "scoop" => {
                 repos.extend(self.list_native_sources(&pm_name)?)
             }
-            _ => bail!("Repository listing is not supported for package manager '{pm_name}'"),
+            _ => bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.repos.manager.repository.listing.is.not.supported.for.package.manager"
+                )
+            ),
         }
 
         Ok(repos)
@@ -54,18 +59,24 @@ impl RepositoryManager {
         // Read main sources.list
         let sources_file = Path::new("/etc/apt/sources.list");
         if sources_file.exists() {
-            let content =
-                fs::read_to_string(sources_file).context("reading /etc/apt/sources.list")?;
+            let content = fs::read_to_string(sources_file).context(crate::common::i18n::text(
+                "domain.repos.manager.reading.etc.apt.sources.list",
+            ))?;
             repos.extend(self.parse_apt_sources(&content)?);
         }
 
         let sources_dir = Path::new("/etc/apt/sources.list.d");
         if sources_dir.exists() {
-            for entry in fs::read_dir(sources_dir).context("reading APT sources directory")? {
+            for entry in fs::read_dir(sources_dir).context(crate::common::i18n::text(
+                "domain.repos.manager.reading.apt.sources.directory",
+            ))? {
                 let path = entry?.path();
                 if path.extension().and_then(|extension| extension.to_str()) == Some("list") {
                     let content = fs::read_to_string(&path).with_context(|| {
-                        format!("reading APT repository file {}", path.display())
+                        crate::common::i18n::text_with(
+                            "domain.repos.read_apt_file",
+                            &[("path", &path.display().to_string())],
+                        )
                     })?;
                     repos.extend(self.parse_apt_sources(&content)?);
                 }
@@ -125,11 +136,17 @@ impl RepositoryManager {
 
         let repo_dir = Path::new("/etc/yum.repos.d");
         if repo_dir.exists() {
-            for entry in fs::read_dir(repo_dir).context("reading YUM repository directory")? {
+            for entry in fs::read_dir(repo_dir).context(crate::common::i18n::text(
+                "domain.repos.manager.reading.yum.repository.directory",
+            ))? {
                 let path = entry?.path();
                 if path.extension().and_then(|extension| extension.to_str()) == Some("repo") {
-                    let content = fs::read_to_string(&path)
-                        .with_context(|| format!("reading repository file {}", path.display()))?;
+                    let content = fs::read_to_string(&path).with_context(|| {
+                        crate::common::i18n::text_with(
+                            "domain.repos.read_repository_file",
+                            &[("path", &path.display().to_string())],
+                        )
+                    })?;
                     repos.extend(self.parse_yum_repo(&content)?);
                 }
             }
@@ -208,7 +225,9 @@ impl RepositoryManager {
 
         let pacman_config = Path::new("/etc/pacman.conf");
         if pacman_config.exists() {
-            let content = fs::read_to_string(pacman_config).context("reading /etc/pacman.conf")?;
+            let content = fs::read_to_string(pacman_config).context(crate::common::i18n::text(
+                "domain.repos.manager.reading.etc.pacman.conf",
+            ))?;
             repos.extend(parse_pacman_repos(&content));
         }
 
@@ -217,15 +236,25 @@ impl RepositoryManager {
 
     /// Add a repository
     pub async fn add(&self, repo_spec: &str) -> Result<()> {
-        self.output
-            .progress(&format!("Adding repository: {}", repo_spec));
+        self.output.progress(&crate::common::i18n::text_with(
+            "domain.repos.manager.adding.repository",
+            &[("value0", repo_spec)],
+        ));
 
         // Check if it's a known repository pattern
         if let Some(repo) = self.detector.detect_required_repository(repo_spec) {
             // Repository auto-detected
-            self.output.info(&format!(
-                "Auto-detected {} repository",
-                repo.metadata.vendor.as_ref().unwrap_or(&repo.name)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.repos.manager.auto.detected.repository",
+                &[(
+                    "value0",
+                    &repo
+                        .metadata
+                        .vendor
+                        .as_ref()
+                        .unwrap_or(&repo.name)
+                        .to_string(),
+                )],
             ));
 
             // Add GPG key if specified
@@ -233,7 +262,9 @@ impl RepositoryManager {
                 && let Some(ref key_url) = key_info.key_url
             {
                 self.gpg.import_key_from_url(key_url).await?;
-                self.output.success("GPG key imported successfully");
+                self.output.success(&crate::common::i18n::text(
+                    "domain.repos.manager.gpg.key.imported.successfully",
+                ));
             }
 
             // Write repository configuration
@@ -242,8 +273,10 @@ impl RepositoryManager {
             // Update package cache
             self.refresh_after_add().await?;
 
-            self.output
-                .success(&format!("Repository {} added successfully", repo.name));
+            self.output.success(&crate::common::i18n::text_with(
+                "domain.repos.manager.repository.added.successfully",
+                &[("value0", &repo.name.to_string())],
+            ));
         } else if repo_spec.starts_with("http://") || repo_spec.starts_with("https://") {
             // URL provided
             self.add_repo_from_url(repo_spec).await?;
@@ -256,7 +289,13 @@ impl RepositoryManager {
                 return Box::pin(self.add(&repo.url)).await;
             }
 
-            bail!("Unknown repository format: {}", repo_spec);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.repos.unknown_format",
+                    &[("format", repo_spec)]
+                )
+            );
         }
 
         Ok(())
@@ -275,14 +314,19 @@ impl RepositoryManager {
 
         // Check if it's a mirror
         if let Some(mirror_info) = self.detector.detect_mirror(url) {
-            self.output
-                .warn(&format!("Detected mirror: {}", mirror_info));
+            self.output.warn(&crate::common::i18n::text_with(
+                "domain.repos.manager.detected.mirror",
+                &[("value0", &mirror_info.to_string())],
+            ));
         }
 
         self.write_repo_config(&repo).await?;
         self.refresh_after_add().await?;
 
-        self.output.success(&format!("Repository {} added", name));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.repos.manager.repository_added_label",
+            &[("value0", &name.to_string())],
+        ));
         Ok(())
     }
 
@@ -293,10 +337,18 @@ impl RepositoryManager {
             .package_managers
             .contains(&PackageManager::Apt)
         {
-            bail!("PPA repositories are only supported on APT-based systems");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.repos.manager.ppa.repositories.are.only.supported.on.apt.based.system"
+                )
+            );
         }
 
-        self.output.progress(&format!("Adding PPA: {}", ppa));
+        self.output.progress(&crate::common::i18n::text_with(
+            "domain.repos.manager.adding.ppa",
+            &[("value0", ppa)],
+        ));
 
         // Use add-apt-repository if available
         if Path::new("/usr/bin/add-apt-repository").exists() {
@@ -305,17 +357,32 @@ impl RepositoryManager {
                 .arg(ppa)
                 .output()
                 .await
-                .context("Failed to add PPA")?;
+                .context(crate::common::i18n::text(
+                    "domain.repos.manager.failed.to.add.ppa",
+                ))?;
 
             if !output.status.success() {
                 let stderr = String::from_utf8_lossy(&output.stderr);
-                bail!("Failed to add PPA: {}", stderr);
+                bail!(
+                    "{}",
+                    crate::common::i18n::text_with(
+                        "domain.repos.add_ppa_failed",
+                        &[("details", &stderr)]
+                    )
+                );
             }
 
             self.update_cache().await?;
-            self.output.success("PPA added successfully");
+            self.output.success(&crate::common::i18n::text(
+                "domain.repos.manager.ppa.added.successfully",
+            ));
         } else {
-            bail!("add-apt-repository not found. Install software-properties-common");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.repos.manager.add.apt.repository.not.found.install.software.propertie"
+                )
+            );
         }
 
         Ok(())
@@ -323,8 +390,10 @@ impl RepositoryManager {
 
     /// Remove a repository
     pub async fn remove(&self, repo_name: &str) -> Result<()> {
-        self.output
-            .progress(&format!("Removing repository: {}", repo_name));
+        self.output.progress(&crate::common::i18n::text_with(
+            "domain.repos.manager.removing.repository",
+            &[("value0", repo_name)],
+        ));
 
         let pm_name = self
             .platform
@@ -338,11 +407,18 @@ impl RepositoryManager {
             "brew" | "winget" | "choco" | "scoop" => {
                 self.remove_native_source(&pm_name, repo_name).await?
             }
-            _ => bail!("Repository removal is not supported for package manager '{pm_name}'"),
+            _ => bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.repos.manager.repository.removal.is.not.supported.for.package.manager"
+                )
+            ),
         }
 
-        self.output
-            .success(&format!("Repository {} removed", repo_name));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.repos.manager.repository.removed",
+            &[("value0", repo_name)],
+        ));
         Ok(())
     }
 
@@ -351,7 +427,10 @@ impl RepositoryManager {
         validate_repo_id(repo_name)?;
         let path = Path::new("/etc/apt/sources.list.d").join(format!("{repo_name}.list"));
         remove_managed_repo_file(&path, repo_name)?;
-        self.output.info(&format!("Removed {}", path.display()));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.repos.manager.removed_item",
+            &[("value0", &format!("{}", path.display()))],
+        ));
         Ok(())
     }
 
@@ -359,35 +438,58 @@ impl RepositoryManager {
     fn remove_yum_repo(&self, repo_name: &str) -> Result<()> {
         validate_repo_id(repo_name)?;
         let repo_dir = Path::new("/etc/yum.repos.d");
-        for entry in fs::read_dir(repo_dir).context("reading YUM repository directory")? {
+        for entry in fs::read_dir(repo_dir).context(crate::common::i18n::text(
+            "domain.repos.manager.reading.yum.repository.directory",
+        ))? {
             let path = entry?.path();
             if path.extension().and_then(|extension| extension.to_str()) != Some("repo") {
                 continue;
             }
-            let content = fs::read_to_string(&path)
-                .with_context(|| format!("reading repository file {}", path.display()))?;
+            let content = fs::read_to_string(&path).with_context(|| {
+                crate::common::i18n::text_with(
+                    "domain.repos.read_repository_file",
+                    &[("path", &path.display().to_string())],
+                )
+            })?;
             if let Some(updated) = remove_managed_repo_section(&content, repo_name)? {
                 if updated.trim().is_empty() {
-                    fs::remove_file(&path)
-                        .with_context(|| format!("removing repository file {}", path.display()))?;
+                    fs::remove_file(&path).with_context(|| {
+                        crate::common::i18n::text_with(
+                            "domain.repos.remove_repository_file",
+                            &[("path", &path.display().to_string())],
+                        )
+                    })?;
                 } else {
                     replace_file_atomically(&path, updated.as_bytes())?;
                 }
-                self.output.info(&format!("Removed repository {repo_name}"));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.repos.manager.removed.repository.repo.name",
+                    &[("repo_name", repo_name)],
+                ));
                 return Ok(());
             }
         }
-        bail!("Managed repository '{repo_name}' was not found")
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.repos.manager.managed.repository.repo.name.was.not.found"
+            )
+        )
     }
 
     fn remove_pacman_repo(&self, repo_name: &str) -> Result<()> {
         validate_repo_id(repo_name)?;
         let path = Path::new("/etc/pacman.conf");
-        let content = fs::read_to_string(path).context("reading /etc/pacman.conf")?;
+        let content = fs::read_to_string(path).context(crate::common::i18n::text(
+            "domain.repos.manager.reading.etc.pacman.conf",
+        ))?;
         let updated = remove_managed_repo_section(&content, repo_name)?
             .ok_or_else(|| anyhow::anyhow!("Managed repository '{repo_name}' was not found"))?;
         replace_file_atomically(path, updated.as_bytes())?;
-        self.output.info(&format!("Removed repository {repo_name}"));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.repos.manager.removed.repository.repo.name",
+            &[("repo_name", repo_name)],
+        ));
         Ok(())
     }
 
@@ -399,7 +501,7 @@ impl RepositoryManager {
             .map(|pm| pm.to_string())
             .unwrap_or_default();
         self.output
-            .with_spinner("Updating repository cache", async {
+            .with_spinner(&crate::common::i18n::text("domain.repos.manager.updating.repository.cache"), async {
                 let status = match pm_name.as_str() {
                     "apt" => Command::new("apt-get").arg("update").output().await,
                     "dnf" => Command::new("dnf").arg("makecache").output().await,
@@ -413,23 +515,27 @@ impl RepositoryManager {
                             .await
                     }
                     "scoop" => Command::new("scoop").arg("update").output().await,
-                    "choco" => bail!("Chocolatey refreshes package metadata on demand"),
+                    "choco" => bail!("{}", crate::common::i18n::text("domain.repos.manager.chocolatey.refreshes.package.metadata.on.demand")),
                     _ => {
-                        bail!("Repository cache updates are not supported for package manager '{pm_name}'")
+                        bail!("{}", crate::common::i18n::text("domain.repos.manager.repository.cache.updates.are.not.supported.for.package"))
                     }
                 }
-                .with_context(|| format!("running {pm_name} repository refresh"))?;
+                .with_context(|| {
+                    crate::common::i18n::text_with(
+                        "domain.repos.refresh_failed",
+                        &[("pm_name", &pm_name)],
+                    )
+                })?;
                 if !status.status.success() {
-                    bail!(
-                        "{pm_name} repository refresh failed: {}",
-                        String::from_utf8_lossy(&status.stderr).trim()
-                    );
+                    bail!("{}", crate::common::i18n::text_with("domain.repos.manager.pm.name.repository.refresh.failed", &[("pm_name", &pm_name.to_string()), ("value0", String::from_utf8_lossy(&status.stderr).trim())]));
                 }
                 Ok::<(), anyhow::Error>(())
             })
             .await?;
 
-        self.output.success("Repository cache updated");
+        self.output.success(&crate::common::i18n::text(
+            "domain.repos.manager.repository.cache.updated",
+        ));
         Ok(())
     }
 
@@ -445,7 +551,12 @@ impl RepositoryManager {
             "dnf" | "yum" => self.write_yum_repo(repo),
             "pacman" => self.write_pacman_repo(repo),
             "brew" | "winget" | "choco" | "scoop" => self.add_native_source(&pm_name, repo).await,
-            _ => bail!("Repository configuration is not supported for package manager '{pm_name}'"),
+            _ => bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.repos.manager.repository.configuration.is.not.supported.for.package.m"
+                )
+            ),
         }
     }
 
@@ -481,7 +592,10 @@ impl RepositoryManager {
 
         write_new_file(&path, content.as_bytes())?;
 
-        self.output.info(&format!("Created {}", path.display()));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.repos.manager.created",
+            &[("value0", &format!("{}", path.display()))],
+        ));
         Ok(())
     }
 
@@ -518,7 +632,10 @@ impl RepositoryManager {
 
         write_new_file(&path, content.as_bytes())?;
 
-        self.output.info(&format!("Created {}", path.display()));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.repos.manager.created",
+            &[("value0", &format!("{}", path.display()))],
+        ));
         Ok(())
     }
 
@@ -526,12 +643,20 @@ impl RepositoryManager {
         validate_repo_id(&repo.name)?;
         validate_config_value("Pacman repository URL", &repo.url)?;
         let path = Path::new("/etc/pacman.conf");
-        let mut content = fs::read_to_string(path).context("reading /etc/pacman.conf")?;
+        let mut content = fs::read_to_string(path).context(crate::common::i18n::text(
+            "domain.repos.manager.reading.etc.pacman.conf",
+        ))?;
         if content
             .lines()
             .any(|line| line.trim() == format!("[{}]", repo.name))
         {
-            bail!("Pacman repository '{}' already exists", repo.name);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.repos.already_exists",
+                    &[("name", &repo.name)]
+                )
+            );
         }
         if !content.ends_with('\n') {
             content.push('\n');
@@ -550,16 +675,32 @@ impl RepositoryManager {
             "winget" => ("winget", &["source", "list"]),
             "choco" => ("choco", &["source", "list", "--limit-output"]),
             "scoop" => ("scoop", &["bucket", "list"]),
-            _ => bail!("Native source listing is not supported for '{pm}'"),
+            _ => bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.repos.manager.native.source.listing.is.not.supported.for.pm"
+                )
+            ),
         };
         let output = std::process::Command::new(program)
             .args(args)
             .output()
-            .with_context(|| format!("running {program} source listing"))?;
+            .with_context(|| {
+                crate::common::i18n::text_with(
+                    "domain.repos.source_listing_failed",
+                    &[("program", program)],
+                )
+            })?;
         if !output.status.success() {
             bail!(
-                "{pm} source listing failed: {}",
-                String::from_utf8_lossy(&output.stderr).trim()
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.repos.manager.pm.source.listing.failed",
+                    &[
+                        ("pm", pm),
+                        ("value0", String::from_utf8_lossy(&output.stderr).trim())
+                    ]
+                )
             );
         }
         Ok(parse_native_sources(
@@ -593,7 +734,12 @@ impl RepositoryManager {
                 validate_native_source_name(&repo.name, false)?;
                 ("scoop", vec!["bucket", "add", &repo.name, &repo.url])
             }
-            _ => bail!("Native source addition is not supported for '{pm}'"),
+            _ => bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.repos.manager.native.source.addition.is.not.supported.for.pm"
+                )
+            ),
         };
         run_source_command(program, &args).await
     }
@@ -605,14 +751,24 @@ impl RepositoryManager {
             .iter()
             .any(|repo| repo.name == name)
         {
-            bail!("Repository source '{name}' was not found in {pm}");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.repos.manager.repository.source.name.was.not.found.in.pm"
+                )
+            );
         }
         let (program, args): (&str, Vec<&str>) = match pm {
             "brew" => ("brew", vec!["untap", name]),
             "winget" => ("winget", vec!["source", "remove", "--name", name]),
             "choco" => ("choco", vec!["source", "remove", "--name", name, "--yes"]),
             "scoop" => ("scoop", vec!["bucket", "rm", name]),
-            _ => bail!("Native source removal is not supported for '{pm}'"),
+            _ => bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.repos.manager.native.source.removal.is.not.supported.for.pm"
+                )
+            ),
         };
         run_source_command(program, &args).await
     }
@@ -696,7 +852,10 @@ fn validate_repo_id(name: &str) -> Result<()> {
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || b"_- .".contains(&c) && c != b' ')
     {
-        bail!("Invalid repository name '{name}'");
+        bail!(
+            "{}",
+            crate::common::i18n::text_with("domain.repos.invalid_name", &[("name", name)])
+        );
     }
     Ok(())
 }
@@ -712,80 +871,119 @@ fn validate_native_source_name(name: &str, allow_slash: bool) -> Result<()> {
             c.is_ascii_alphanumeric() || b"_-./".contains(&c) && (allow_slash || c != b'/')
         })
     {
-        bail!("Invalid repository source name '{name}'");
+        bail!(
+            "{}",
+            crate::common::i18n::text_with("domain.repos.invalid_source_name", &[("name", name)])
+        );
     }
     Ok(())
 }
 
 fn validate_config_value(field: &str, value: &str) -> Result<()> {
     if value.trim().is_empty() || value.chars().any(|c| c.is_control()) {
-        bail!("Invalid {field}: value must be non-empty and contain no control characters");
+        bail!(
+            "{}",
+            crate::common::i18n::text_with("domain.repos.invalid_field_value", &[("field", field)])
+        );
     }
     Ok(())
 }
 
 fn write_new_file(path: &Path, content: &[u8]) -> Result<()> {
-    let parent = path
-        .parent()
-        .context("repository configuration path has no parent")?;
-    let mut temporary =
-        NamedTempFile::new_in(parent).context("creating temporary repository configuration")?;
+    let parent = path.parent().context(crate::common::i18n::text(
+        "domain.repos.manager.repository.configuration.path.has.no.parent",
+    ))?;
+    let mut temporary = NamedTempFile::new_in(parent).context(crate::common::i18n::text(
+        "domain.repos.manager.creating.temporary.repository.configuration",
+    ))?;
     temporary
         .write_all(content)
-        .context("writing repository configuration")?;
+        .context(crate::common::i18n::text(
+            "domain.repos.manager.writing.repository.configuration",
+        ))?;
     temporary
         .as_file()
         .sync_all()
-        .context("syncing repository configuration")?;
+        .context(crate::common::i18n::text(
+            "domain.repos.manager.syncing.repository.configuration",
+        ))?;
     temporary
         .persist_noclobber(path)
         .map_err(|e| e.error)
         .with_context(|| {
-            format!(
-                "creating {} without overwriting an existing file",
-                path.display()
+            crate::common::i18n::text_with(
+                "domain.repos.create_without_overwrite_failed",
+                &[("path", &path.display().to_string())],
             )
         })?;
     Ok(())
 }
 
 fn replace_file_atomically(path: &Path, content: &[u8]) -> Result<()> {
-    let metadata = fs::metadata(path)
-        .with_context(|| format!("reading permissions for {}", path.display()))?;
-    let parent = path
-        .parent()
-        .context("repository configuration path has no parent")?;
-    let mut temporary =
-        NamedTempFile::new_in(parent).context("creating temporary repository configuration")?;
+    let metadata = fs::metadata(path).with_context(|| {
+        crate::common::i18n::text_with(
+            "domain.repos.read_permissions_failed",
+            &[("path", &path.display().to_string())],
+        )
+    })?;
+    let parent = path.parent().context(crate::common::i18n::text(
+        "domain.repos.manager.repository.configuration.path.has.no.parent",
+    ))?;
+    let mut temporary = NamedTempFile::new_in(parent).context(crate::common::i18n::text(
+        "domain.repos.manager.creating.temporary.repository.configuration",
+    ))?;
     temporary
         .write_all(content)
-        .context("writing repository configuration")?;
+        .context(crate::common::i18n::text(
+            "domain.repos.manager.writing.repository.configuration",
+        ))?;
     temporary
         .as_file()
         .set_permissions(metadata.permissions())
-        .context("preserving repository configuration permissions")?;
+        .context(crate::common::i18n::text(
+            "domain.repos.manager.preserving.repository.configuration.permissions",
+        ))?;
     temporary
         .as_file()
         .sync_all()
-        .context("syncing repository configuration")?;
+        .context(crate::common::i18n::text(
+            "domain.repos.manager.syncing.repository.configuration",
+        ))?;
     temporary
         .persist(path)
         .map_err(|e| e.error)
-        .with_context(|| format!("replacing {}", path.display()))?;
+        .with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.repos.replace_file_failed",
+                &[("path", &path.display().to_string())],
+            )
+        })?;
     Ok(())
 }
 
 fn remove_managed_repo_file(path: &Path, name: &str) -> Result<()> {
-    let content =
-        fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    let content = fs::read_to_string(path).with_context(|| {
+        crate::common::i18n::text_with(
+            "domain.repos.read_file_failed",
+            &[("path", &path.display().to_string())],
+        )
+    })?;
     let marker = format!("# {name} - Added by pkmgr");
     if !content.lines().any(|line| line.trim() == marker) {
         bail!(
-            "Refusing to remove unmanaged repository file {}",
-            path.display()
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.repos.unmanaged_file",
+                &[("path", &path.display().to_string())]
+            )
         );
     }
-    fs::remove_file(path).with_context(|| format!("removing {}", path.display()))
+    fs::remove_file(path).with_context(|| {
+        crate::common::i18n::text_with(
+            "domain.repos.remove_file_failed",
+            &[("path", &path.display().to_string())],
+        )
+    })
 }
 
 fn remove_managed_repo_section(content: &str, name: &str) -> Result<Option<String>> {
@@ -795,7 +993,10 @@ fn remove_managed_repo_section(content: &str, name: &str) -> Result<Option<Strin
         return Ok(None);
     };
     if start == 0 || lines[start - 1].trim() != "# Added by pkmgr" {
-        bail!("Refusing to remove unmanaged repository section '{name}'");
+        bail!(
+            "{}",
+            crate::common::i18n::text_with("domain.repos.unmanaged_section", &[("name", name)])
+        );
     }
     let marker = start - 1;
     let end = lines
@@ -917,7 +1118,12 @@ fn homebrew_tap_name(url: &str) -> Result<String> {
         .split('/')
         .collect();
     if parts.len() < 2 {
-        bail!("Homebrew tap URL must include an owner and repository");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.repos.manager.homebrew.tap.url.must.include.an.owner.and.repository"
+            )
+        );
     }
     let name = format!("{}/{}", parts[parts.len() - 2], parts[parts.len() - 1]);
     validate_native_source_name(&name, true)?;
@@ -929,11 +1135,19 @@ async fn run_source_command(program: &str, args: &[&str]) -> Result<()> {
         .args(args)
         .output()
         .await
-        .with_context(|| format!("running {program}"))?;
+        .with_context(|| {
+            crate::common::i18n::text_with("domain.repos.program_failed", &[("program", program)])
+        })?;
     if !output.status.success() {
         bail!(
-            "{program} failed: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.repos.manager.program.failed",
+                &[
+                    ("program", program),
+                    ("value0", String::from_utf8_lossy(&output.stderr).trim())
+                ]
+            )
         );
     }
     Ok(())

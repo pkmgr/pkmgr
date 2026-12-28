@@ -17,7 +17,10 @@ impl DnfManager {
         #[cfg(unix)]
         if needs_admin && unsafe { libc::geteuid() != 0 } {
             bail!(
-                "This operation requires administrator privileges. Rerun it explicitly, for example: sudo pkmgr --global install <package>"
+                "{}",
+                crate::common::i18n::text(
+                    "domain.managers.dnf.this.operation.requires.administrator.privileges.rerun"
+                )
             );
         }
         #[cfg(not(unix))]
@@ -29,14 +32,19 @@ impl DnfManager {
         cmd.arg("-y"); // Auto-confirm
         cmd.arg("--quiet"); // Minimal output
 
-        let output = cmd
-            .output()
-            .await
-            .context("Failed to execute dnf command")?;
+        let output = cmd.output().await.context(crate::common::i18n::text(
+            "domain.managers.dnf.failed.to.execute.dnf.command",
+        ))?;
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            bail!("DNF command failed: {}", stderr);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.managers.dnf.command_failed",
+                    &[("manager", "DNF"), ("details", stderr.trim())]
+                )
+            );
         }
 
         Ok(String::from_utf8_lossy(&output.stdout).to_string())

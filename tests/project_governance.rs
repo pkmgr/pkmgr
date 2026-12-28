@@ -10,25 +10,11 @@ fn official_site_uses_only_the_first_site_file_line() {
 }
 
 #[test]
-fn macos_release_docker_run_uses_project_container_convention() {
+fn macos_release_uses_the_project_toolchain_container() {
     let workflow = include_str!("../.github/workflows/release.yml");
-    let invocation = workflow
-        .split("docker run")
-        .nth(1)
-        .expect("macOS release workflow must run its Docker build");
-    let invocation = invocation
-        .split("\n          for artifact")
-        .next()
-        .expect("Docker invocation ends before artifact verification");
-
-    assert!(
-        invocation.starts_with(" --rm --no-healthcheck"),
-        "one-shot Docker runs must disable the image healthcheck"
-    );
-    assert!(
-        invocation.contains("--name \"$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)\""),
-        "Docker container names must use the project name and an 8-character random suffix"
-    );
+    assert!(workflow.contains("image: casjaysdev/rust:latest"));
+    assert!(workflow.contains("options: \"--user 0:0\""));
+    assert!(!workflow.contains("docker run"));
 }
 
 #[test]
@@ -332,7 +318,7 @@ fn container_workflows_publish_multi_platform_images() {
             && jenkins.contains("--build-arg PROJECT_NAME=\"$PROJECT_NAME\"")
     );
     assert!(jenkins.contains("REGISTRY"));
-    assert!(jenkins.contains("GIT_CREDENTIALS_ID"));
+    assert!(jenkins.contains("JENKINS_PACKAGE_CREDENTIAL_ID"));
     assert!(jenkins.contains("credentialsId: 'DOCKER_TOKEN'"));
     assert!(
         jenkins.contains("docker login \"$REGISTRY_HOST\" -u \"$PROJECT_ORG\" --password-stdin")
@@ -381,6 +367,24 @@ fn every_provider_names_the_static_target_for_release_path_remapping() {
 }
 
 #[test]
+fn release_path_config_sets_static_link_flags_for_every_static_target() {
+    let config = include_str!("../.cargo/release-paths.toml");
+    for target in [
+        "x86_64-unknown-linux-musl",
+        "aarch64-unknown-linux-musl",
+        "x86_64-pc-windows-gnu",
+        "aarch64-pc-windows-gnullvm",
+    ] {
+        let target_config =
+            format!("[target.{target}]\nrustflags = [\"-C\", \"target-feature=+crt-static\"]");
+        assert!(
+            config.contains(&target_config),
+            "release-path config must statically link {target}"
+        );
+    }
+}
+
+#[test]
 fn outbound_tls_uses_only_aws_lc_with_post_quantum_preference() {
     let manifest = include_str!("../Cargo.toml");
     let main = include_str!("../src/main.rs");
@@ -410,8 +414,41 @@ fn project_and_binary_license_contract_matches_the_specification() {
     let readme = include_str!("../README.md");
     let license = include_str!("../LICENSE.md");
     let about_template = include_str!("../about.hbs");
+    let deny_config = include_str!("../deny.toml");
+    let about_config = include_str!("../about.toml");
 
     assert!(manifest.contains("license = \"MIT\""));
+    assert!(!deny_config.contains("\"OpenSSL\""));
+    assert!(!about_config.contains("\"OpenSSL\""));
+    assert!(readme.contains(
+        "https://img.shields.io/badge/license-MIT%20source%20%7C%20GPL--3.0%20binaries-blue.svg"
+    ));
+    for license in [
+        "MIT",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "Apache-2.0",
+        "Apache-2.0 WITH LLVM-exception",
+        "ISC",
+        "MPL-2.0",
+        "Zlib",
+        "BSL-1.0",
+        "Unicode-DFS-2016",
+        "Unicode-3.0",
+        "CC0-1.0",
+        "Unlicense",
+        "LGPL-2.1-only",
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "GPL-2.0-or-later",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+    ] {
+        let license_id = format!("\"{license}\"");
+        assert!(deny_config.contains(&license_id));
+        assert!(about_config.contains(&license_id));
+    }
     assert!(readme.contains("source code is available under the MIT License"));
     assert!(readme.contains("Built binaries and\npackages are distributed under GPL-3.0-or-later"));
     for section in [

@@ -1,3 +1,4 @@
+use crate::common::i18n::{text, text_with};
 use crate::core::config::{LogConfig, LogTarget};
 use anyhow::{Context, Result, bail};
 use flate2::Compression;
@@ -17,13 +18,13 @@ pub fn init(config: &LogConfig) -> Result<()> {
     let configured = CONFIGURED.get_or_init(|| Mutex::new(None));
     let mut current = configured
         .lock()
-        .map_err(|_| anyhow::anyhow!("Log configuration lock was poisoned"))?;
+        .map_err(|_| anyhow::anyhow!(text("errors.logging.configuration_lock")))?;
     if current.is_some() {
         return Ok(());
     }
     current.replace(state);
     log::set_logger(&LOGGER)
-        .map_err(|_| anyhow::anyhow!("Failed to register application logger"))?;
+        .map_err(|_| anyhow::anyhow!(text("errors.logging.register_logger")))?;
     log::set_max_level(parse_level(&config.level)?);
     Ok(())
 }
@@ -50,7 +51,7 @@ impl Log for ConfiguredLogger {
                 .write(record.level(), &sanitize(&record.args().to_string()))
                 .is_err()
         {
-            eprintln!("error: failed to write application log");
+            eprintln!("{}", text("errors.logging.write_log"));
         }
     }
 
@@ -73,7 +74,7 @@ struct LoggerState {
 impl LoggerState {
     fn new(config: &LogConfig) -> Result<Self> {
         if config.app.file == config.error.file {
-            bail!("Application and error logs must use different file names");
+            bail!(text("errors.logging.duplicate_file_names"));
         }
         let directory = platform_log_dir()?;
         create_private_dir(&directory)?;
@@ -125,12 +126,15 @@ impl LogSink {
         let name = Path::new(&target.file)
             .file_name()
             .filter(|name| name.to_string_lossy() == target.file)
-            .context("Log file must be a file name without a directory")?;
+            .context(text("errors.logging.file_name_only"))?;
         let path = directory.join(name);
         let format = match target.format.as_str() {
             "text" => LogFormat::Text,
             "json" => LogFormat::Json,
-            other => bail!("Unsupported log format: {other}"),
+            other => bail!(text_with(
+                "errors.logging.unsupported_format",
+                &[("format", other)]
+            )),
         };
         let rotation = Rotation::parse(target.rotate.as_deref().unwrap_or(inherited_rotate))?;
         let retention = Retention::parse(keep)?;
@@ -160,7 +164,7 @@ impl LogSink {
         };
         self.file
             .as_mut()
-            .context("Log file is closed during rotation")?
+            .context(text("errors.logging.file_closed_during_rotation"))?
             .write_all(line.as_bytes())?;
         Ok(())
     }
@@ -231,7 +235,10 @@ impl Rotation {
                 _ if option.ends_with("gb") => {
                     rotation.size = Some(parse_size(&option, "gb", 1_073_741_824)?)
                 }
-                _ => bail!("Invalid log rotation option: {option}"),
+                _ => bail!(text_with(
+                    "errors.logging.invalid_rotation",
+                    &[("option", &option)]
+                )),
             }
         }
         Ok(rotation)
@@ -280,7 +287,9 @@ impl Retention {
                 parse_retention_count(&value, 'm')?.saturating_mul(2_592_000),
             ))),
             _ => Ok(Self::Count(
-                value.parse().context("Invalid log retention count")?,
+                value
+                    .parse()
+                    .context(text("errors.logging.invalid_retention_count"))?,
             )),
         }
     }
@@ -289,7 +298,7 @@ impl Retention {
 fn parse_size(value: &str, suffix: &str, multiplier: u64) -> Result<u64> {
     Ok(value
         .strip_suffix(suffix)
-        .context("Invalid log size")?
+        .context(text("errors.logging.invalid_size"))?
         .parse::<u64>()?
         .saturating_mul(multiplier))
 }
@@ -297,13 +306,15 @@ fn parse_size(value: &str, suffix: &str, multiplier: u64) -> Result<u64> {
 fn parse_retention_count(value: &str, suffix: char) -> Result<u64> {
     value
         .strip_suffix(suffix)
-        .context("Invalid log retention age")?
+        .context(text("errors.logging.invalid_retention_age"))?
         .parse()
-        .context("Invalid log retention age")
+        .context(text("errors.logging.invalid_retention_age"))
 }
 
 fn prune_rotated(path: &Path, retention: &Retention) -> Result<()> {
-    let directory = path.parent().context("Log file has no parent directory")?;
+    let directory = path
+        .parent()
+        .context(text("errors.logging.missing_parent_directory"))?;
     let prefix = format!(
         "{}.",
         path.file_name()
@@ -385,7 +396,10 @@ fn parse_level(value: &str) -> Result<LevelFilter> {
         "info" => Ok(LevelFilter::Info),
         "debug" => Ok(LevelFilter::Debug),
         "trace" => Ok(LevelFilter::Trace),
-        _ => bail!("Invalid log level: {value}"),
+        _ => bail!(text_with(
+            "errors.logging.invalid_level",
+            &[("level", value)]
+        )),
     }
 }
 
@@ -395,7 +409,7 @@ fn platform_log_dir() -> Result<PathBuf> {
     #[cfg(target_os = "macos")]
     {
         return Ok(dirs::home_dir()
-            .context("Could not locate the user home directory")?
+            .context(text("errors.logging.user_home_directory"))?
             .join("Library")
             .join("Logs")
             .join(org)
@@ -404,7 +418,7 @@ fn platform_log_dir() -> Result<PathBuf> {
     #[cfg(target_os = "windows")]
     {
         return Ok(dirs::data_local_dir()
-            .context("Could not locate the local application data directory")?
+            .context(text("errors.logging.local_data_directory"))?
             .join(org)
             .join(name)
             .join("Logs"));
@@ -415,7 +429,7 @@ fn platform_log_dir() -> Result<PathBuf> {
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
             .or_else(|| dirs::home_dir().map(|home| home.join(".local").join("state")))
-            .context("Could not locate the user state directory")?;
+            .context(text("errors.logging.user_state_directory"))?;
         Ok(state_root.join(org).join(name).join("logs"))
     }
 }

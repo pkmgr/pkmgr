@@ -25,10 +25,13 @@ impl IsoManager {
             if let Some(distro) = distributions.iter().find(|d| d.name == distro_name) {
                 self.display_distribution_details(distro);
             } else {
-                self.output
-                    .error(&format!("Distribution '{}' not found", distro_name));
-                self.output
-                    .info("Use 'pkmgr iso list' to see all supported distributions");
+                self.output.error(&crate::common::i18n::text_with(
+                    "domain.isos.manager.distribution.not.found",
+                    &[("value0", &distro_name.to_string())],
+                ));
+                self.output.info(&crate::common::i18n::text(
+                    "domain.isos.manager.use.pkmgr.iso.list.to.see.all.suppor",
+                ));
             }
         } else {
             // Show all distributions
@@ -85,10 +88,12 @@ impl IsoManager {
                             .map(|metadata| metadata.len())
                             .unwrap_or(0);
 
-                        self.output.info(&format!(
-                            "  {} ({})",
-                            iso,
-                            self.output.format_size(size_bytes)
+                        self.output.info(&crate::common::i18n::text_with(
+                            "domain.isos.manager.iso_file_item",
+                            &[
+                                ("iso", &iso),
+                                ("size", &self.output.format_size(size_bytes)),
+                            ],
                         ));
                     }
                 }
@@ -96,9 +101,12 @@ impl IsoManager {
         }
 
         if !found_any {
-            self.output.info("No ISOs downloaded yet.");
-            self.output
-                .info("Use 'pkmgr iso install <distro>' to download an ISO.");
+            self.output.info(&crate::common::i18n::text(
+                "domain.isos.manager.no.isos.downloaded.yet",
+            ));
+            self.output.info(&crate::common::i18n::text(
+                "domain.isos.manager.use.pkmgr.iso.install.distro.to.down",
+            ));
         }
 
         Ok(())
@@ -201,9 +209,9 @@ impl IsoManager {
                 )
                 .await?
             {
-                self.output.info(&format!(
-                    "ISO already downloaded and verified: {}",
-                    iso_path.display()
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.isos.manager.iso.already.downloaded.and.verified",
+                    &[("value0", &format!("{}", iso_path.display()))],
                 ));
                 return Ok(());
             }
@@ -213,19 +221,35 @@ impl IsoManager {
             );
         }
 
-        self.output.info(&format!(
-            "Version: {} {}",
-            iso_version.version,
-            iso_version.codename.as_ref().unwrap_or(&String::new())
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.version_and_codename",
+            &[
+                ("version", &iso_version.version),
+                ("codename", iso_version.codename.as_deref().unwrap_or("")),
+            ],
         ));
-        self.output.info(&format!("Flavor: {}", flavor));
-        self.output.info(&format!("Architecture: {}", arch));
-        self.output.info(&format!(
-            "Size: {}",
-            self.output
-                .format_size(iso_version.size_mb.saturating_mul(1_000_000))
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.flavor",
+            &[("value0", &flavor.to_string())],
         ));
-        self.output.info(&format!("URL: {}", download_url));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.architecture",
+            &[("value0", &format!("{}", arch))],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.size",
+            &[(
+                "value0",
+                &self
+                    .output
+                    .format_size(iso_version.size_mb.saturating_mul(1_000_000))
+                    .to_string(),
+            )],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.url",
+            &[("value0", &download_url.to_string())],
+        ));
 
         // Download the ISO
         self.output
@@ -246,9 +270,9 @@ impl IsoManager {
                         }
                         return Err(e);
                     }
-                    self.output.warn(&format!(
-                        "Download failed, retrying... (attempt {}/3)",
-                        retry_count + 1
+                    self.output.warn(&crate::common::i18n::text_with(
+                        "domain.isos.manager.download.failed.retrying.attempt.3",
+                        &[("value0", &format!("{}", retry_count + 1))],
                     ));
                 }
             }
@@ -261,11 +285,15 @@ impl IsoManager {
         let signature_path = iso_path.with_extension("sig");
 
         if let Some(checksum_url) = checksum_url {
-            self.output.progress("Downloading checksums");
+            self.output.progress(&crate::common::i18n::text(
+                "domain.isos.manager.downloading.checksums",
+            ));
             download_resumable(checksum_url, &checksum_path, &self.output).await?;
         }
         if let Some(signature_url) = signature_url {
-            self.output.progress("Downloading signature");
+            self.output.progress(&crate::common::i18n::text(
+                "domain.isos.manager.downloading.signature",
+            ));
             download_resumable(signature_url, &signature_path, &self.output).await?;
         }
 
@@ -291,7 +319,10 @@ impl IsoManager {
                     ))
                     .await;
                 }
-                bail!("ISO verification failed");
+                bail!(
+                    "{}",
+                    crate::common::i18n::text("domain.isos.manager.iso.verification.failed")
+                );
             }
             true
         } else {
@@ -303,16 +334,20 @@ impl IsoManager {
         };
 
         if verified {
-            self.output
-                .success(&format!("Downloaded and verified {}", iso_filename));
+            self.output.success(&crate::common::i18n::text_with(
+                "domain.isos.manager.downloaded.and.verified",
+                &[("value0", &iso_filename.to_string())],
+            ));
         } else {
-            self.output.warn(&format!(
-                "Downloaded {} without published verification data; the ISO remains unverified",
-                iso_filename
+            self.output.warn(&crate::common::i18n::text_with(
+                "domain.isos.manager.downloaded.without.published.verification.data.the",
+                &[("value0", &iso_filename.to_string())],
             ));
         }
-        self.output
-            .info(&format!("Saved to: {}", iso_path.display()));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.saved.to",
+            &[("value0", &format!("{}", iso_path.display()))],
+        ));
 
         Ok(())
     }
@@ -349,15 +384,21 @@ impl IsoManager {
                 {
                     let iso_path = entry.path();
 
-                    self.output
-                        .info(&format!("Found ISO at: {}", iso_path.display()));
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.isos.manager.found.iso.at",
+                        &[("value0", &format!("{}", iso_path.display()))],
+                    ));
 
                     // Confirm deletion
                     let prompt = self.output.prompt();
 
-                    if prompt.confirm("Delete this ISO?")? {
+                    if prompt.confirm(&crate::common::i18n::text(
+                        "domain.isos.manager.delete.this.iso",
+                    ))? {
                         tokio::fs::remove_file(iso_path).await?;
-                        self.output.success("ISO deleted successfully");
+                        self.output.success(&crate::common::i18n::text(
+                            "domain.isos.manager.iso.deleted.successfully",
+                        ));
 
                         // Also remove associated checksum files if they exist
                         let checksum_path = iso_path.with_extension("sha256");
@@ -370,7 +411,9 @@ impl IsoManager {
                             tokio::fs::remove_file(sig_path).await?;
                         }
                     } else {
-                        self.output.info("Deletion cancelled");
+                        self.output.info(&crate::common::i18n::text(
+                            "domain.isos.manager.deletion.cancelled",
+                        ));
                     }
 
                     return Ok(());
@@ -378,10 +421,13 @@ impl IsoManager {
             }
         }
 
-        self.output
-            .error(&format!("ISO file '{}' not found", iso_file));
-        self.output
-            .info("Use 'pkmgr iso list --downloaded' to see available ISOs");
+        self.output.error(&crate::common::i18n::text_with(
+            "domain.isos.manager.iso.file.not.found",
+            &[("value0", &iso_file.to_string())],
+        ));
+        self.output.info(&crate::common::i18n::text(
+            "domain.isos.manager.use.pkmgr.iso.list.downloaded.to.see",
+        ));
 
         Ok(())
     }
@@ -413,15 +459,22 @@ impl IsoManager {
             self.output.print_header("Verifying all ISOs");
             let iso_paths = discover_iso_files(&self.iso_dir)?;
             if iso_paths.is_empty() {
-                self.output.info("No downloaded ISO files found");
+                self.output.info(&crate::common::i18n::text(
+                    "domain.isos.manager.no.downloaded.iso.files.found",
+                ));
                 return Ok(());
             }
 
             let mut failures = Vec::new();
             for iso_path in &iso_paths {
                 if let Err(error) = self.verify_iso_path(iso_path).await {
-                    self.output
-                        .error(&format!("{}: {error:#}", iso_path.display()));
+                    self.output.error(&crate::common::i18n::text_with(
+                        "domain.isos.manager.error",
+                        &[
+                            ("value0", &format!("{}", iso_path.display())),
+                            ("error", &format!("{}", error)),
+                        ],
+                    ));
                     failures.push(iso_path.display().to_string());
                 }
             }
@@ -432,9 +485,12 @@ impl IsoManager {
                     self.output.format_count(failures.len() as u64)
                 );
             }
-            self.output.success(&format!(
-                "Verified {} ISO image(s)",
-                self.output.format_count(iso_paths.len() as u64)
+            self.output.success(&crate::common::i18n::text_with(
+                "domain.isos.manager.verified.iso.image.s",
+                &[(
+                    "value0",
+                    &self.output.format_count(iso_paths.len() as u64).to_string(),
+                )],
             ));
         }
 
@@ -449,40 +505,66 @@ impl IsoManager {
             obsolete_iso_files(&self.iso_dir, &distributions::get_all_distributions())?;
 
         if duplicates.is_empty() {
-            self.output.info("No old or duplicate ISOs found");
+            self.output.info(&crate::common::i18n::text(
+                "domain.isos.manager.no.old.or.duplicate.isos.found",
+            ));
         } else {
-            self.output.info(&format!(
-                "Found {} old/duplicate ISOs",
-                self.output.format_count(duplicates.len() as u64)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.isos.manager.found.old.duplicate.isos",
+                &[(
+                    "value0",
+                    &self
+                        .output
+                        .format_count(duplicates.len() as u64)
+                        .to_string(),
+                )],
             ));
 
             // Show list and confirm deletion
             for iso in &duplicates {
-                self.output.info(&format!("  {}", iso.display()));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.isos.manager.duplicate_iso_item",
+                    &[("path", &iso.display().to_string())],
+                ));
             }
 
             let prompt = self.output.prompt();
 
-            if prompt.confirm("Delete these ISOs?")? {
+            if prompt.confirm(&crate::common::i18n::text(
+                "domain.isos.manager.delete.these.isos",
+            ))? {
                 for iso in duplicates {
-                    self.output.info(&format!("Deleting {}", iso.display()));
-                    tokio::fs::remove_file(&iso)
-                        .await
-                        .with_context(|| format!("removing obsolete ISO {}", iso.display()))?;
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.isos.manager.deleting",
+                        &[("value0", &format!("{}", iso.display()))],
+                    ));
+                    tokio::fs::remove_file(&iso).await.with_context(|| {
+                        crate::common::i18n::text_with(
+                            "domain.isos.manager.remove_obsolete_iso",
+                            &[("path", &iso.display().to_string())],
+                        )
+                    })?;
                     for sidecar in [sidecar_paths(&iso).0, sidecar_paths(&iso).1]
                         .into_iter()
                         .flatten()
                     {
                         if sidecar.exists() {
                             tokio::fs::remove_file(&sidecar).await.with_context(|| {
-                                format!("removing ISO verification file {}", sidecar.display())
+                                crate::common::i18n::text_with(
+                                    "domain.isos.remove_verification_file",
+                                    &[("path", &sidecar.display().to_string())],
+                                )
                             })?;
                         }
                     }
                 }
-                self.output.success("Cleanup complete");
+                self.output.success(&crate::common::i18n::text(
+                    "domain.isos.manager.cleanup.complete",
+                ));
             } else {
-                self.output.info("Cleanup cancelled");
+                self.output.info(&crate::common::i18n::text(
+                    "domain.isos.manager.cleanup.cancelled",
+                ));
             }
         }
 
@@ -505,9 +587,16 @@ impl IsoManager {
             )
             .await?;
         if !verified {
-            bail!("ISO has no valid published checksum or signature");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.isos.manager.iso.has.no.valid.published.checksum.or.signature"
+                )
+            );
         }
-        self.output.success("ISO verification successful");
+        self.output.success(&crate::common::i18n::text(
+            "domain.isos.manager.iso.verification.successful",
+        ));
         Ok(())
     }
 
@@ -535,30 +624,50 @@ impl IsoManager {
                     .map(|v| v.version.as_str())
                     .unwrap_or("N/A");
 
-                self.output.info(&format!(
-                    "  {} - {} ({})",
-                    distro.name, distro.display_name, current_version
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.isos.manager.distribution_item",
+                    &[
+                        ("name", &distro.name),
+                        ("display_name", &distro.display_name),
+                        ("current_version", current_version),
+                    ],
                 ));
             }
         }
 
         self.output.info("");
-        self.output
-            .info("Use 'pkmgr iso list <distro>' for version details");
-        self.output
-            .info("Use 'pkmgr iso install <distro>' to download");
+        self.output.info(&crate::common::i18n::text(
+            "domain.isos.manager.use.pkmgr.iso.list.distro.for.versio",
+        ));
+        self.output.info(&crate::common::i18n::text(
+            "domain.isos.manager.use.pkmgr.iso.install.distro.to.down",
+        ));
     }
 
     fn display_distribution_details(&self, distro: &IsoDistribution) {
         self.output
             .print_header(&format!("{} Details", distro.display_name));
 
-        self.output.info(&format!("Name: {}", distro.display_name));
-        self.output.info(&format!("ID: {}", distro.name));
-        self.output.info(&format!("Category: {}", distro.category));
-        self.output.info(&format!("Homepage: {}", distro.homepage));
-        self.output
-            .info(&format!("Description: {}", distro.description));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.name",
+            &[("value0", &distro.display_name.to_string())],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.id",
+            &[("value0", &distro.name.to_string())],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.category",
+            &[("value0", &format!("{}", distro.category))],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.homepage",
+            &[("value0", &distro.homepage.to_string())],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.description",
+            &[("value0", &distro.description.to_string())],
+        ));
 
         self.output.print_section("Available Versions");
 
@@ -610,7 +719,10 @@ impl IsoManager {
         if !distro.versions.is_empty() && !distro.versions[0].flavors.is_empty() {
             self.output.print_section("Available Flavors");
             for flavor in &distro.versions[0].flavors {
-                self.output.info(&format!("  • {}", flavor));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.isos.manager.flavor_item",
+                    &[("flavor", flavor)],
+                ));
             }
         }
     }
@@ -620,39 +732,74 @@ impl IsoManager {
             .print_header(&format!("ℹ️ {} Information", distro.display_name));
 
         self.output.print_section("Overview");
-        self.output.info(&format!("Name: {}", distro.display_name));
-        self.output.info(&format!("ID: {}", distro.name));
-        self.output.info(&format!("Category: {}", distro.category));
-        self.output.info(&format!("Homepage: {}", distro.homepage));
-        self.output
-            .info(&format!("Description: {}", distro.description));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.name",
+            &[("value0", &distro.display_name.to_string())],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.id",
+            &[("value0", &distro.name.to_string())],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.category",
+            &[("value0", &format!("{}", distro.category))],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.homepage",
+            &[("value0", &distro.homepage.to_string())],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.description",
+            &[("value0", &distro.description.to_string())],
+        ));
 
         if let Some(current) = distro.versions.iter().find(|v| v.is_current) {
             self.output.print_section("Current Version");
-            self.output.info(&format!("Version: {}", current.version));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.isos.manager.version_label",
+                &[("version", &current.version)],
+            ));
             if let Some(codename) = &current.codename {
-                self.output.info(&format!("Codename: {}", codename));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.isos.manager.codename",
+                    &[("value0", &codename.to_string())],
+                ));
             }
             if let Some(date) = &current.release_date {
-                self.output.info(&format!("Released: {}", date));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.isos.manager.released",
+                    &[("value0", &date.to_string())],
+                ));
             }
-            self.output.info(&format!(
-                "Size: {}",
-                self.output
-                    .format_size(current.size_mb.saturating_mul(1_000_000))
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.isos.manager.size",
+                &[(
+                    "value0",
+                    &self
+                        .output
+                        .format_size(current.size_mb.saturating_mul(1_000_000))
+                        .to_string(),
+                )],
             ));
         }
 
         self.output.print_section("Download Command");
-        self.output
-            .info(&format!("  pkmgr iso install {}", distro.name));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.isos.manager.install_command",
+            &[("distribution", &distro.name)],
+        ));
 
         if distro.versions.len() > 1 {
             self.output.info("");
-            self.output.info("Specific version:");
-            self.output.info(&format!(
-                "  pkmgr iso install {} {}",
-                distro.name, distro.versions[1].version
+            self.output.info(&crate::common::i18n::text(
+                "domain.isos.manager.specific.version",
+            ));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.isos.manager.install_command_version",
+                &[
+                    ("distribution", &distro.name),
+                    ("version", &distro.versions[1].version),
+                ],
             ));
         }
     }
@@ -679,7 +826,12 @@ fn discover_iso_files(root: &Path) -> Result<Vec<PathBuf>> {
 
     let mut paths = Vec::new();
     for entry in walkdir::WalkDir::new(root).follow_links(false) {
-        let entry = entry.with_context(|| format!("walking ISO directory {}", root.display()))?;
+        let entry = entry.with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.isos.manager.walk_iso_directory",
+                &[("path", &root.display().to_string())],
+            )
+        })?;
         if entry.file_type().is_file()
             && entry
                 .path()
@@ -824,44 +976,67 @@ async fn download_resumable(url: &str, destination: &Path, output: &Output) -> R
     file.sync_all().await?;
     drop(file);
     if expected_bytes.is_some_and(|expected| transferred != expected) {
-        bail!("Resumed ISO response did not contain the complete advertised byte range");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.isos.manager.resumed.iso.response.did.not.contain.the.complete.adver"
+            )
+        );
     }
     if let Some(expected_total) = expected_total
         && tokio::fs::metadata(&partial).await?.len() != expected_total
     {
-        bail!("Downloaded ISO length does not match the server's advertised length");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.isos.manager.downloaded.iso.length.does.not.match.the.server.s.adver"
+            )
+        );
     }
     tokio::fs::rename(&partial, destination)
         .await
-        .with_context(|| format!("installing completed download at {}", destination.display()))?;
+        .with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.isos.manager.install_completed_download",
+                &[("path", &destination.display().to_string())],
+            )
+        })?;
     progress.finish_with_message("Download complete");
     Ok(())
 }
 
 fn parse_content_range(value: &str) -> Result<(u64, u64, u64)> {
-    let (unit, range) = value
-        .split_once(' ')
-        .context("Malformed Content-Range header")?;
+    let (unit, range) = value.split_once(' ').context(crate::common::i18n::text(
+        "domain.isos.manager.malformed.content.range.header",
+    ))?;
     if unit != "bytes" {
-        bail!("Content-Range must use byte offsets");
+        bail!(
+            "{}",
+            crate::common::i18n::text("domain.isos.manager.content.range.must.use.byte.offsets")
+        );
     }
-    let (bounds, total) = range
-        .split_once('/')
-        .context("Malformed Content-Range bounds")?;
-    let (start, end) = bounds
-        .split_once('-')
-        .context("Malformed Content-Range byte range")?;
-    let start = start
-        .parse::<u64>()
-        .context("Malformed Content-Range start offset")?;
-    let end = end
-        .parse::<u64>()
-        .context("Malformed Content-Range end offset")?;
-    let total = total
-        .parse::<u64>()
-        .context("Content-Range must advertise the total size")?;
+    let (bounds, total) = range.split_once('/').context(crate::common::i18n::text(
+        "domain.isos.manager.malformed.content.range.bounds",
+    ))?;
+    let (start, end) = bounds.split_once('-').context(crate::common::i18n::text(
+        "domain.isos.manager.malformed.content.range.byte.range",
+    ))?;
+    let start = start.parse::<u64>().context(crate::common::i18n::text(
+        "domain.isos.manager.malformed.content.range.start.offset",
+    ))?;
+    let end = end.parse::<u64>().context(crate::common::i18n::text(
+        "domain.isos.manager.malformed.content.range.end.offset",
+    ))?;
+    let total = total.parse::<u64>().context(crate::common::i18n::text(
+        "domain.isos.manager.content.range.must.advertise.the.total.size",
+    ))?;
     if start > end || end >= total {
-        bail!("Content-Range bounds are outside the advertised total size");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.isos.manager.content.range.bounds.are.outside.the.advertised.total.s"
+            )
+        );
     }
     Ok((start, end, total))
 }
@@ -874,22 +1049,43 @@ fn validate_download_response(
 ) -> Result<Option<(u64, u64)>> {
     if status == reqwest::StatusCode::PARTIAL_CONTENT {
         if requested_offset == 0 {
-            bail!("Server returned a partial ISO response without a requested range");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.isos.manager.server.returned.a.partial.iso.response.without.a.reques"
+                )
+            );
         }
-        let value =
-            content_range.context("Resumed ISO response has no valid Content-Range header")?;
+        let value = content_range.context(crate::common::i18n::text(
+            "domain.isos.manager.resumed.iso.response.has.no.valid.content.range.header",
+        ))?;
         let (start, end, total) = parse_content_range(value)?;
         if start != requested_offset {
-            bail!("Server resumed the ISO download at an unexpected byte offset");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.isos.manager.server.resumed.the.iso.download.at.an.unexpected.byte.o"
+                )
+            );
         }
         let range_length = end - start + 1;
         if content_length.is_some_and(|length| length != range_length) {
-            bail!("Resumed ISO response length does not match its Content-Range header");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.isos.manager.resumed.iso.response.length.does.not.match.its.content"
+                )
+            );
         }
         return Ok(Some((range_length, total)));
     }
     if status != reqwest::StatusCode::OK {
-        bail!("Server returned an unexpected status for the ISO download");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.isos.manager.server.returned.an.unexpected.status.for.the.iso.downlo"
+            )
+        );
     }
     Ok(content_length.map(|total| (total, total)))
 }
@@ -918,7 +1114,12 @@ async fn try_configured_torrent(
     }
     let url = reqwest::Url::parse(torrent_url)?;
     if url.scheme() != "https" && url.scheme() != "http" {
-        bail!("Torrent metadata URL must use HTTP or HTTPS");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.isos.manager.torrent.metadata.url.must.use.http.or.https"
+            )
+        );
     }
     let parent = destination
         .parent()
@@ -928,7 +1129,9 @@ async fn try_configured_torrent(
         .file_name()
         .and_then(|name| name.to_str())
         .ok_or_else(|| anyhow::anyhow!("Invalid ISO destination filename"))?;
-    output.progress("Trying configured torrent source");
+    output.progress(&crate::common::i18n::text(
+        "domain.isos.manager.trying.configured.torrent.source",
+    ));
     let spinner = output
         .progress_manager()
         .create_spinner("Downloading ISO through torrent");
@@ -943,14 +1146,21 @@ async fn try_configured_torrent(
         .stderr(std::process::Stdio::null())
         .status()
         .await
-        .context("running configured torrent client")?;
+        .context(crate::common::i18n::text(
+            "domain.isos.manager.running.configured.torrent.client",
+        ))?;
     spinner.finish_and_clear();
     if !status.success() {
         return Ok(false);
     }
     let metadata = tokio::fs::symlink_metadata(destination).await?;
     if !metadata.file_type().is_file() || metadata.len() == 0 {
-        bail!("Torrent client did not produce a regular, non-empty ISO file");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.isos.manager.torrent.client.did.not.produce.a.regular.non.empty.iso"
+            )
+        );
     }
     Ok(true)
 }

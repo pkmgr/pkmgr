@@ -13,13 +13,13 @@ pub async fn execute(
     _config: &Config,
     output: &Output,
 ) -> Result<()> {
-    require_system_scope(cli, "Package installation")?;
+    require_system_scope(cli, &crate::common::i18n::text("commands.install.scope"))?;
     if packages.is_empty() {
-        output.error("No packages specified");
+        output.error(&crate::common::i18n::text("commands.install.no_packages"));
         return Ok(());
     }
 
-    output.print_header("📦 Installing Packages");
+    output.print_header(&crate::common::i18n::text("commands.install.header"));
 
     // Detect platform and get package manager
     let platform_info = PlatformInfo::detect_async().await?;
@@ -30,7 +30,7 @@ pub async fn execute(
     ));
 
     let package_manager = PackageManagerFactory::create(&platform_info)
-        .context("Failed to create package manager")?;
+        .with_context(|| crate::common::i18n::text("commands.install.manager_create_failed"))?;
 
     output.debug(&format!(
         "Using package manager: {}",
@@ -40,7 +40,7 @@ pub async fn execute(
     // Get the package manager type for normalization
     let pm_type = platform_info
         .primary_package_manager()
-        .context("No package manager available")?;
+        .with_context(|| crate::common::i18n::text("commands.install.manager_unavailable"))?;
 
     // Initialize normalizer for package name mapping
     let normalizer = PackageNormalizer::new();
@@ -76,7 +76,10 @@ pub async fn execute(
             .all(|p| is_installed_map.get(p) == Some(&true));
 
         if all_installed {
-            output.info(&format!("📦 {} is already installed", package));
+            output.info(&crate::common::i18n::text_with(
+                "commands.install.already_installed",
+                &[("package", package)],
+            ));
             installed.push(package.clone());
             continue;
         }
@@ -84,48 +87,66 @@ pub async fn execute(
         // Attempt installation
         match output
             .with_spinner(
-                &format!("Installing {package}"),
+                &crate::common::i18n::text_with(
+                    "commands.install.progress",
+                    &[("package", package)],
+                ),
                 package_manager.install(&packages_to_use),
             )
             .await
         {
             Ok(result) => {
                 if result.success {
-                    output.success(&format!("✅ Installed {}", package));
+                    output.success(&crate::common::i18n::text_with(
+                        "commands.install.success",
+                        &[("package", package)],
+                    ));
                     installed.push(package.clone());
                 } else {
-                    output.error(&format!(
-                        "❌ Failed to install {}: {}",
-                        package, result.message
+                    output.error(&crate::common::i18n::text_with(
+                        "commands.install.failed",
+                        &[("package", package), ("reason", &result.message)],
                     ));
                     failed.push(package.clone());
                 }
             }
             Err(e) => {
-                output.error(&format!("❌ Error installing {}: {}", package, e));
+                output.error(&crate::common::i18n::text_with(
+                    "commands.install.error",
+                    &[("package", package), ("reason", &e.to_string())],
+                ));
                 failed.push(package.clone());
             }
         }
     }
 
     // Summary
-    output.print_header("📊 Installation Summary");
+    output.print_header(&crate::common::i18n::text(
+        "commands.install.summary_header",
+    ));
 
     if !installed.is_empty() {
-        output.success(&format!(
-            "✅ Installed {} packages: {}",
-            output.format_count(installed.len() as u64),
-            installed.join(", ")
+        output.success(&crate::common::i18n::text_with(
+            "commands.install.summary_success",
+            &[
+                ("count", &output.format_count(installed.len() as u64)),
+                ("packages", &installed.join(", ")),
+            ],
         ));
     }
 
     if !failed.is_empty() {
-        output.error(&format!(
-            "❌ Failed to install {} packages: {}",
-            output.format_count(failed.len() as u64),
-            failed.join(", ")
+        output.error(&crate::common::i18n::text_with(
+            "commands.install.summary_failed",
+            &[
+                ("count", &output.format_count(failed.len() as u64)),
+                ("packages", &failed.join(", ")),
+            ],
         ));
-        return Err(anyhow::anyhow!("Some packages failed to install"));
+        return Err(anyhow::anyhow!(
+            "{}",
+            crate::common::i18n::text("commands.install.failed_error")
+        ));
     }
 
     Ok(())

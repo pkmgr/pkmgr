@@ -1,7 +1,7 @@
 # Project Audit
 
 Started: 2026-12-13
-Updated: 2026-12-27
+Updated: 2026-12-28
 
 ## Pass 1: Security
 - [x] `src/repos/gpg.rs`: repository GPG-key imports now use the safe HTTP client, and the pacman local-sign path checks failure and signs the imported fingerprint.
@@ -37,7 +37,7 @@ Updated: 2026-12-27
 - [x] AI.md Part 14 `--config-test` exit-code contradiction is not applicable: `IDEA.md` declares no daemon or network service (Part 14 is conditional), and the CLI does not expose `--config-test`.
 - [x] PART 7: terminal color and emoji resolution is centralized in the output layer, including `NO_COLOR`, `TERM=dumb`, TTY capability, CLI force, and configured preferences; progress and the About TUI consume the resolved policy.
 - [x] PART 7: `PKMGR_CONFIG__<SECTION>__<KEY>` applies typed overrides to existing config settings without persisting them; `PKMGR_UI_MODE` and `PKMGR_COLOR` remain supported aliases, and README documents precedence and value forms.
-- [x] PART 7 boolean handling: configuration overrides, color flags/settings, confirmation prompts, CI/automation selectors, doctor report export, YUM repository enablement, removable-device metadata, and the optional Incus test selector use the shared case-insensitive, trimmed boolean words. Empty values use defaults, invalid configuration values warn and are ignored, and invalid user prompt/flag input is rejected. Each truthy and falsey word has a parser regression test; the README documents the user-facing environment settings. `NO_COLOR` retains the more specific PART 10 non-empty convention; its conflict with PART 7 is logged in the template issue list for correction.
+- [x] PART 7 boolean handling: configuration overrides, color flags/settings, confirmation prompts, CI/automation selectors, doctor report export, YUM repository enablement, removable-device metadata, and the optional Incus test selector use the shared case-insensitive, trimmed boolean words. Empty values use defaults, invalid configuration values warn and are ignored, and invalid user prompt/flag input is rejected. Each truthy and falsey word has a parser regression test; the README documents the user-facing environment settings. `NO_COLOR` remains a non-empty sentinel and is excluded from the truthy/falsey helpers as required by current PART 7 and PART 10.
 - [x] README interface heading change: `docs/index.md` now links to the current `TUI and CLI behavior` section anchor, and the README omits a GUI section because IDEA.md declares GUI out of scope.
 - [x] PART 12: required `.claude/memory/MEMORY.md` was missing — created the empty project memory index.
 - [x] Updated AI.md release matrix: added `aarch64-pc-windows-gnullvm` to the pinned Rust target list, Makefile matrix, artifact mapping, and release provider workflows.
@@ -57,7 +57,7 @@ Updated: 2026-12-27
 - [x] PART 5 theme detection reads the freedesktop portal through zbus 6.9 on Linux/BSD, the Windows personalization registry, and macOS `defaults`; the vulnerable `dark-light` dependency is removed.
 - [x] Dependency updates remove the vulnerable zbus 5 graph, use the specified reqwest 0.12 root feature, and pass `cargo audit` plus `cargo deny`.
 - [x] Release builds in GitHub, Gitea, Forgejo, GitLab, and Jenkins name `x86_64-unknown-linux-musl` when applying release-path remapping; release notes and image annotations publish the binary distribution license.
-- [x] Full `make test` gate passed on 2026-12-27: formatting, Clippy, audit, deny, license drift, all workspace tests, the 60% coverage gate, docs, version/help, and license CLI smoke checks.
+- [x] Full `make test` gate passed on 2026-12-28: formatting, Clippy, audit, deny, license drift, all workspace tests, the 60% coverage gate, docs, version/help, and license CLI smoke checks.
 - [x] IDEA.md defines this as a local CLI/TUI application with no hosted network service; there are no server pages to implement. Existing documentation was checked against that product scope and the supported Make targets.
 - [x] PART 10 license drift checks across GitHub, Gitea, Forgejo, GitLab, and Jenkins normalize carriage returns on both generated and committed attribution; `act --list` passed for all changed GitHub, Gitea, and Forgejo workflows.
 - [x] PART 10 Docker publishing follows the live registry credential contract across GitHub, Gitea, Forgejo, GitLab, and Jenkins, including tag policy, optional third-party copies, and project identity build arguments on main and devel images; CI test commands run the complete workspace suite without fail-fast. `site.txt` metadata uses its first line as specified, and README's docs badge links to the repository documentation landing page because both standard Read the Docs project URLs return 404. The full Docker test gate passed after these changes.

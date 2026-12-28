@@ -24,7 +24,9 @@ impl Diagnostics {
 
     /// Run diagnostic tests
     pub async fn run_diagnostics(&self, _report: &HealthReport) -> Result<()> {
-        self.output.section("🔬 Running Diagnostics");
+        self.output.section(&crate::common::i18n::text(
+            "domain.doctors.diagnostics.running.diagnostics",
+        ));
 
         // Test package manager operations
         self.test_package_manager().await?;
@@ -50,21 +52,28 @@ impl Diagnostics {
             .collect();
 
         if fixable.is_empty() {
-            self.output.success("✅ No auto-fixable issues found");
+            self.output.success(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.no.auto.fixable.issues.found",
+            ));
             return Ok(());
         }
 
-        self.output.section(&format!(
-            "🔧 Applying {} Automatic Fixes",
-            self.output.format_count(fixable.len() as u64)
+        self.output.section(&crate::common::i18n::text_with(
+            "domain.doctors.diagnostics.applying.automatic.fixes",
+            &[(
+                "value0",
+                &self.output.format_count(fixable.len() as u64).to_string(),
+            )],
         ));
 
         let _platform = Platform::detect()?;
         let _fixer = ErrorFixer::new(self.output.clone(), self.dry_run, self.auto_fix);
 
         for finding in fixable {
-            self.output
-                .progress(&format!("Fixing: {}", finding.message));
+            self.output.progress(&crate::common::i18n::text_with(
+                "domain.doctors.diagnostics.fixing",
+                &[("value0", &finding.message.to_string())],
+            ));
 
             match finding.category.as_str() {
                 "Storage" => {
@@ -100,52 +109,63 @@ impl Diagnostics {
                     }
                 }
                 _ => {
-                    self.output.info(&format!(
-                        "⏭️  Skipping: {} (manual fix required)",
-                        finding.message
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.doctors.diagnostics.skipping.manual.fix.required",
+                        &[("value0", &finding.message.to_string())],
                     ));
                 }
             }
         }
 
-        self.output.success("✅ Automatic fixes applied");
+        self.output.success(&crate::common::i18n::text(
+            "domain.doctors.diagnostics.automatic.fixes.applied",
+        ));
 
         Ok(())
     }
 
     /// Test package manager operations
     async fn test_package_manager(&self) -> Result<()> {
-        self.output.progress("Testing package manager...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.diagnostics.testing.package.manager",
+        ));
 
         // Try to search for a common package
         let test_packages = vec!["git", "curl", "wget"];
 
         for package in test_packages {
             if self.test_package_search(package).await? {
-                self.output.success(&format!(
-                    "✓ Package search working (tested with {})",
-                    package
+                self.output.success(&crate::common::i18n::text_with(
+                    "domain.doctors.diagnostics.package.search.working.tested.with",
+                    &[("value0", package)],
                 ));
                 return Ok(());
             }
         }
 
-        self.output
-            .warn("⚠️  Package search may not be working correctly");
+        self.output.warn(&crate::common::i18n::text(
+            "domain.doctors.diagnostics.package.search.may.not.be.working.co",
+        ));
         Ok(())
     }
 
     /// Test network operations
     async fn test_network_operations(&self) -> Result<()> {
-        self.output.progress("Testing network...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.diagnostics.testing.network",
+        ));
 
         // Test DNS resolution
         let dns_test = Command::new("nslookup").args(["github.com"]).output();
 
         if dns_test.is_ok() && dns_test.unwrap().status.success() {
-            self.output.success("✓ DNS resolution working");
+            self.output.success(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.dns.resolution.working",
+            ));
         } else {
-            self.output.warn("⚠️  DNS resolution issues detected");
+            self.output.warn(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.dns.resolution.issues.detected",
+            ));
         }
 
         // Test HTTPS connectivity
@@ -154,9 +174,13 @@ impl Diagnostics {
             .output();
 
         if https_test.is_ok() && https_test.unwrap().status.success() {
-            self.output.success("✓ HTTPS connectivity working");
+            self.output.success(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.https.connectivity.working",
+            ));
         } else {
-            self.output.warn("⚠️  HTTPS connectivity issues detected");
+            self.output.warn(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.https.connectivity.issues.detected",
+            ));
         }
 
         Ok(())
@@ -164,26 +188,38 @@ impl Diagnostics {
 
     /// Test file system operations
     async fn test_filesystem_operations(&self) -> Result<()> {
-        self.output.progress("Testing filesystem...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.diagnostics.testing.filesystem",
+        ));
 
         // Test a project-scoped temporary file; NamedTempFile removes it on drop.
         match create_diagnostic_temp_file() {
             Ok(mut file) => {
                 if file.write_all(b"test").is_ok() {
-                    self.output.success("✓ Temp directory writable");
+                    self.output.success(&crate::common::i18n::text(
+                        "domain.doctors.diagnostics.temp.directory.writable",
+                    ));
                 } else {
-                    self.output.error("❌ Cannot write to temp directory");
+                    self.output.error(&crate::common::i18n::text(
+                        "domain.doctors.diagnostics.cannot.write.to.temp.directory",
+                    ));
                 }
             }
-            Err(_) => self.output.error("❌ Cannot write to temp directory"),
+            Err(_) => self.output.error(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.cannot.write.to.temp.directory",
+            )),
         }
 
         // Test home directory access
         if let Some(home) = dirs::home_dir() {
             if home.exists() && home.is_dir() {
-                self.output.success("✓ Home directory accessible");
+                self.output.success(&crate::common::i18n::text(
+                    "domain.doctors.diagnostics.home.directory.accessible",
+                ));
             } else {
-                self.output.warn("⚠️  Home directory not accessible");
+                self.output.warn(&crate::common::i18n::text(
+                    "domain.doctors.diagnostics.home.directory.not.accessible",
+                ));
             }
         }
 
@@ -192,7 +228,9 @@ impl Diagnostics {
 
     /// Test command execution
     async fn test_command_execution(&self) -> Result<()> {
-        self.output.progress("Testing command execution...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.diagnostics.testing.command.execution",
+        ));
 
         // Test basic commands
         let commands = vec![
@@ -206,14 +244,18 @@ impl Diagnostics {
                 let test = Command::new(cmd).args(&args).output();
 
                 if test.is_ok() && test.unwrap().status.success() {
-                    self.output
-                        .success(&format!("✓ Command execution working ({})", cmd));
+                    self.output.success(&crate::common::i18n::text_with(
+                        "domain.doctors.diagnostics.command.execution.working",
+                        &[("value0", cmd)],
+                    ));
                     return Ok(());
                 }
             }
         }
 
-        self.output.warn("⚠️  Command execution may have issues");
+        self.output.warn(&crate::common::i18n::text(
+            "domain.doctors.diagnostics.command.execution.may.have.issues",
+        ));
         Ok(())
     }
 
@@ -221,7 +263,9 @@ impl Diagnostics {
 
     async fn fix_disk_space(&self) -> Result<()> {
         if self.dry_run {
-            self.output.info("Would run: pkmgr cache clean");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.would_run_cache_clean",
+            ));
         } else {
             // Run cache clean command
             use crate::cache::cleaner::CacheCleaner;
@@ -233,7 +277,9 @@ impl Diagnostics {
 
     async fn fix_cache_usage(&self) -> Result<()> {
         if self.dry_run {
-            self.output.info("Would run: pkmgr cache clean");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.would_run_cache_clean",
+            ));
         } else {
             use crate::cache::cleaner::CacheCleaner;
             let mut cleaner = CacheCleaner::new(self.output.clone(), false)?;
@@ -244,7 +290,9 @@ impl Diagnostics {
 
     async fn fix_expired_cache(&self) -> Result<()> {
         if self.dry_run {
-            self.output.info("Would run: pkmgr cache clean --expired");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.would.run.pkmgr.cache.clean.expired",
+            ));
         } else {
             use crate::cache::cleaner::CacheCleaner;
             let mut cleaner = CacheCleaner::new(self.output.clone(), false)?;
@@ -255,7 +303,9 @@ impl Diagnostics {
 
     async fn fix_repository_metadata(&self) -> Result<()> {
         if self.dry_run {
-            self.output.info("Would run: pkmgr repos update");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.would.run.pkmgr.repos.update",
+            ));
         } else {
             // Update repository metadata
             use crate::core::platform::Platform;
@@ -270,7 +320,9 @@ impl Diagnostics {
 
     async fn fix_gpg_keys(&self) -> Result<()> {
         if self.dry_run {
-            self.output.info("Would refresh GPG keys");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.would.refresh.gpg.keys",
+            ));
         } else {
             // Refresh expired GPG keys
             Command::new("gpg").args(["--refresh-keys"]).status()?;
@@ -280,16 +332,22 @@ impl Diagnostics {
 
     async fn fix_path_configuration(&self) -> Result<()> {
         if self.dry_run {
-            self.output.info("Would add ~/.local/bin to PATH");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.would.add.local.bin.to.path",
+            ));
         } else {
-            self.output.info("Run: eval $(pkmgr shell add)");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.run.eval.pkmgr.shell.add",
+            ));
         }
         Ok(())
     }
 
     async fn fix_broken_packages(&self) -> Result<()> {
         if self.dry_run {
-            self.output.info("Would run: pkmgr fix");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.diagnostics.would.run.pkmgr.fix",
+            ));
         } else {
             // Run package fix commands based on platform
             use crate::core::platform::Platform;

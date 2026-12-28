@@ -30,7 +30,10 @@ impl UpdateBranch {
             "stable" => Ok(UpdateBranch::Stable),
             "beta" => Ok(UpdateBranch::Beta),
             "daily" => Ok(UpdateBranch::Daily),
-            _ => anyhow::bail!("Invalid branch: {}. Valid branches: stable, beta, daily", s),
+            _ => anyhow::bail!(
+                "{}",
+                crate::common::i18n::text_with("domain.update.invalid.branch", &[("branch", s)])
+            ),
         }
     }
 }
@@ -61,11 +64,15 @@ fn parse_latest_version(branch: UpdateBranch, json: &serde_json::Value) -> Resul
         UpdateBranch::Stable => {
             let tag = json["tag_name"]
                 .as_str()
-                .context("No tag_name in response")?;
+                .context(crate::common::i18n::text(
+                    "domain.update.no.tag.name.in.response",
+                ))?;
             Ok(Some(tag.trim_start_matches('v').to_string()))
         }
         UpdateBranch::Beta => {
-            let releases = json.as_array().context("Expected array of releases")?;
+            let releases = json.as_array().context(crate::common::i18n::text(
+                "domain.update.expected.array.of.releases",
+            ))?;
             for release in releases {
                 if release["prerelease"].as_bool() == Some(true)
                     && let Some(tag) = release["tag_name"].as_str()
@@ -77,7 +84,9 @@ fn parse_latest_version(branch: UpdateBranch, json: &serde_json::Value) -> Resul
             Ok(None)
         }
         UpdateBranch::Daily => {
-            let releases = json.as_array().context("Expected array of releases")?;
+            let releases = json.as_array().context(crate::common::i18n::text(
+                "domain.update.expected.array.of.releases",
+            ))?;
             for release in releases {
                 if release["prerelease"].as_bool() == Some(true)
                     && let Some(tag) = release["tag_name"].as_str()
@@ -127,34 +136,40 @@ impl UpdateManager {
         fs::write(&self.config_path, content)?;
         crate::core::config::set_private_file(&self.config_path)?;
 
-        self.output
-            .success(&format!("Update branch set to: {}", branch.as_str()));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.update.branch.set",
+            &[("branch", branch.as_str())],
+        ));
         Ok(())
     }
 
     pub async fn check_for_updates(&self) -> Result<Option<String>> {
         let branch = self.get_branch()?;
 
-        self.output.progress(&format!(
-            "Checking for updates on {} branch...",
-            branch.as_str()
+        self.output.progress(&crate::common::i18n::text_with(
+            "domain.update.checking.branch",
+            &[("branch", branch.as_str())],
         ));
 
         let latest_version = self.fetch_latest_version(branch).await?;
 
         if let Some(ref version) = latest_version {
             if version != &self.current_version {
-                self.output.info(&format!(
-                    "New version available: {} → {}",
-                    self.current_version, version
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.update.version.available",
+                    &[("current", &self.current_version), ("latest", version)],
                 ));
                 return Ok(Some(version.clone()));
             } else {
-                self.output
-                    .success(&format!("Already up to date ({})", self.current_version));
+                self.output.success(&crate::common::i18n::text_with(
+                    "domain.update.already.current",
+                    &[("version", &self.current_version)],
+                ));
             }
         } else {
-            self.output.info("No updates available");
+            self.output.info(&crate::common::i18n::text(
+                "domain.update.no.updates.available",
+            ));
         }
 
         Ok(latest_version)
@@ -193,25 +208,31 @@ impl UpdateManager {
     pub async fn perform_update(&self) -> Result<()> {
         let branch = self.get_branch()?;
 
-        self.output.progress(&format!(
-            "Checking for updates on {} branch...",
-            branch.as_str()
+        self.output.progress(&crate::common::i18n::text_with(
+            "domain.update.checking.branch",
+            &[("branch", branch.as_str())],
         ));
 
         let latest_version = self.fetch_latest_version(branch).await?;
 
         match latest_version {
             Some(version) if version != self.current_version => {
-                self.output
-                    .progress(&format!("Downloading version {}...", version));
+                self.output.progress(&crate::common::i18n::text_with(
+                    "domain.update.downloading.version",
+                    &[("version", &version)],
+                ));
                 self.download_and_install(&version, branch).await?;
             }
             Some(_) => {
-                self.output
-                    .success(&format!("Already up to date ({})", self.current_version));
+                self.output.success(&crate::common::i18n::text_with(
+                    "domain.update.already.current",
+                    &[("version", &self.current_version)],
+                ));
             }
             None => {
-                self.output.info("No updates available");
+                self.output.info(&crate::common::i18n::text(
+                    "domain.update.no.updates.available",
+                ));
             }
         }
 
@@ -260,7 +281,10 @@ impl UpdateManager {
         let mut last_progress = started;
         let mut downloaded = 0_u64;
         if !show_progress_bar {
-            self.output.progress(&format!("Downloading {binary_name}"));
+            self.output.progress(&crate::common::i18n::text_with(
+                "domain.update.downloading.binary",
+                &[("binary", &binary_name)],
+            ));
         }
 
         let mut stream = response.bytes_stream();
@@ -269,17 +293,24 @@ impl UpdateManager {
                 Ok(chunk) => chunk,
                 Err(error) => {
                     if let Some(progress) = &progress {
-                        progress_manager.finish_with_error(progress, "Update download failed");
+                        progress_manager.finish_with_error(
+                            progress,
+                            &crate::common::i18n::text("domain.update.download.failed"),
+                        );
                     }
-                    return Err(error).context("Failed to read downloaded update");
+                    return Err(error)
+                        .context(crate::common::i18n::text("domain.update.read.failed"));
                 }
             };
             hasher.update(&chunk);
             if let Err(error) = staged_file.write_all(&chunk).await {
                 if let Some(progress) = &progress {
-                    progress_manager.finish_with_error(progress, "Update download failed");
+                    progress_manager.finish_with_error(
+                        progress,
+                        &crate::common::i18n::text("domain.update.download.failed"),
+                    );
                 }
-                return Err(error).context("Failed to write downloaded update");
+                return Err(error).context(crate::common::i18n::text("domain.update.write.failed"));
             }
             downloaded = downloaded.saturating_add(chunk.len() as u64);
             if let Some(progress) = &progress {
@@ -306,15 +337,21 @@ impl UpdateManager {
         }
         if let Err(error) = staged_file.flush().await {
             if let Some(progress) = &progress {
-                progress_manager.finish_with_error(progress, "Update download failed");
+                progress_manager.finish_with_error(
+                    progress,
+                    &crate::common::i18n::text("domain.update.download.failed"),
+                );
             }
-            return Err(error).context("Failed to flush downloaded update");
+            return Err(error).context(crate::common::i18n::text("domain.update.flush.failed"));
         }
         if let Err(error) = staged_file.sync_all().await {
             if let Some(progress) = &progress {
-                progress_manager.finish_with_error(progress, "Update download failed");
+                progress_manager.finish_with_error(
+                    progress,
+                    &crate::common::i18n::text("domain.update.download.failed"),
+                );
             }
-            return Err(error).context("Failed to sync downloaded update");
+            return Err(error).context(crate::common::i18n::text("domain.update.sync.failed"));
         }
         drop(staged_file);
         if let Err(error) = verify_sha256(
@@ -323,21 +360,33 @@ impl UpdateManager {
             &expected_sha256,
         ) {
             if let Some(progress) = &progress {
-                progress_manager.finish_with_error(progress, "Update verification failed");
+                progress_manager.finish_with_error(
+                    progress,
+                    &crate::common::i18n::text("domain.update.verification.failed"),
+                );
             }
             return Err(error);
         }
         if let Some(progress) = &progress {
-            progress_manager.finish_with_message(progress, "Update downloaded and verified");
+            progress_manager.finish_with_message(
+                progress,
+                &crate::common::i18n::text("domain.update.download.verified"),
+            );
         } else {
-            self.output.success("Update downloaded and verified");
+            self.output.success(&crate::common::i18n::text(
+                "domain.update.update.downloaded.and.verified",
+            ));
         }
 
-        self.output.progress("Creating update backup...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.update.creating.update.backup",
+        ));
         let backup_path = backup_path(&current_exe, &self.current_version)?;
         create_update_backup(&current_exe, current_exe_parent, &backup_path)?;
 
-        self.output.progress("Installing new version...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.update.installing.new.version",
+        ));
 
         #[cfg(unix)]
         {
@@ -350,11 +399,15 @@ impl UpdateManager {
         staged_executable
             .persist(&current_exe)
             .map_err(|error| error.error)
-            .context("Failed to atomically install downloaded update")?;
+            .context(crate::common::i18n::text("domain.update.install.failed"))?;
 
-        self.output
-            .success(&format!("Update complete! Version {} installed", version));
-        self.output.info("Restart pkmgr to use the new version");
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.update.complete",
+            &[("version", version)],
+        ));
+        self.output.info(&crate::common::i18n::text(
+            "domain.update.restart.pkmgr.to.use.the.new.version",
+        ));
 
         Ok(())
     }
@@ -366,13 +419,25 @@ fn release_asset_name(project_name: &str, os: &str, arch: &str) -> Result<String
         "windows" => "windows",
         "macos" => "darwin",
         "freebsd" => "freebsd",
-        _ => anyhow::bail!("Self-updates are unavailable for operating system '{os}'"),
+        _ => anyhow::bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.update.self.updates.unavailable.os",
+                &[("os", os)]
+            )
+        ),
     };
     let architecture = match (platform, arch) {
         ("linux" | "windows" | "darwin", "x86_64") => "amd64",
         ("linux" | "windows" | "darwin", "aarch64") => "arm64",
         ("freebsd", "x86_64") => "amd64",
-        _ => anyhow::bail!("Self-updates are unavailable for architecture '{arch}'"),
+        _ => anyhow::bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.update.self.updates.unavailable.architecture",
+                &[("architecture", arch)]
+            )
+        ),
     };
     let extension = if platform == "windows" { ".exe" } else { "" };
     Ok(format!(
@@ -392,24 +457,40 @@ async fn fetch_asset_sha256(
         .send()
         .await?
         .error_for_status()
-        .context("Failed to download release checksum manifest")?;
+        .context(crate::common::i18n::text(
+            "domain.update.failed.to.download.release.checksum.manifest",
+        ))?;
     if response
         .content_length()
         .is_some_and(|length| length > MAX_MANIFEST_BYTES as u64)
     {
-        anyhow::bail!("Release checksum manifest exceeds the size limit");
+        anyhow::bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.update.release.checksum.manifest.exceeds.the.size.limit"
+            )
+        );
     }
 
     let mut bytes = Vec::new();
     let mut stream = response.bytes_stream();
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk.context("Failed to read release checksum manifest")?;
+        let chunk = chunk.context(crate::common::i18n::text(
+            "domain.update.failed.to.read.release.checksum.manifest",
+        ))?;
         if bytes.len().saturating_add(chunk.len()) > MAX_MANIFEST_BYTES {
-            anyhow::bail!("Release checksum manifest exceeds the size limit");
+            anyhow::bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.update.release.checksum.manifest.exceeds.the.size.limit"
+                )
+            );
         }
         bytes.extend_from_slice(&chunk);
     }
-    let manifest = std::str::from_utf8(&bytes).context("Checksum manifest is not UTF-8")?;
+    let manifest = std::str::from_utf8(&bytes).context(crate::common::i18n::text(
+        "domain.update.checksum.manifest.is.not.utf.8",
+    ))?;
     parse_asset_sha256(manifest, asset_name)
 }
 
@@ -423,19 +504,42 @@ fn parse_asset_sha256(manifest: &str, asset_name: &str) -> Result<String> {
             continue;
         }
         if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-            anyhow::bail!("Invalid SHA-256 entry for release asset '{asset_name}'");
+            anyhow::bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.update.invalid.checksum.entry",
+                    &[("asset", asset_name)]
+                )
+            );
         }
         if matching.is_some() {
-            anyhow::bail!("Duplicate SHA-256 entries for release asset '{asset_name}'");
+            anyhow::bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.update.duplicate.checksum.entry",
+                    &[("asset", asset_name)]
+                )
+            );
         }
         matching = Some(hash.to_ascii_lowercase());
     }
-    matching.with_context(|| format!("No SHA-256 entry for release asset '{asset_name}'"))
+    matching.with_context(|| {
+        crate::common::i18n::text_with(
+            "domain.update.checksum.entry.missing",
+            &[("asset", asset_name)],
+        )
+    })
 }
 
 fn verify_sha256(asset_name: &str, actual: &str, expected: &str) -> Result<()> {
     if !actual.eq_ignore_ascii_case(expected) {
-        anyhow::bail!("SHA-256 mismatch for release asset '{asset_name}'");
+        anyhow::bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.update.checksum.mismatch",
+                &[("asset", asset_name)]
+            )
+        );
     }
     Ok(())
 }
@@ -444,13 +548,17 @@ fn create_update_stage(parent: &Path) -> Result<NamedTempFile> {
     tempfile::Builder::new()
         .prefix(".pkmgr-update-")
         .tempfile_in(parent)
-        .context("Failed to create update staging file")
+        .context(crate::common::i18n::text(
+            "domain.update.failed.to.create.update.staging.file",
+        ))
 }
 
 fn backup_path(current_exe: &Path, version: &str) -> Result<PathBuf> {
     let file_name = current_exe
         .file_name()
-        .context("Current executable path has no file name")?
+        .context(crate::common::i18n::text(
+            "domain.update.current.executable.path.has.no.file.name",
+        ))?
         .to_string_lossy();
     let parent = current_exe
         .parent()
@@ -461,29 +569,46 @@ fn backup_path(current_exe: &Path, version: &str) -> Result<PathBuf> {
 
 fn create_update_backup(current_exe: &Path, parent: &Path, backup_path: &Path) -> Result<()> {
     if backup_path.exists() {
-        let metadata = fs::metadata(backup_path)
-            .with_context(|| format!("Failed to inspect backup {}", backup_path.display()))?;
+        let metadata = fs::metadata(backup_path).with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.update.inspect_backup_failed",
+                &[("path", &backup_path.display().to_string())],
+            )
+        })?;
         if metadata.is_file() && metadata.len() > 0 {
             return Ok(());
         }
         anyhow::bail!(
-            "Existing update backup is invalid: {}",
-            backup_path.display()
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.update.invalid_backup",
+                &[("path", &backup_path.display().to_string())]
+            )
         );
     }
 
     let mut staged_backup = create_update_stage(parent)?;
-    let mut source = fs::File::open(current_exe).context("Failed to open current executable")?;
-    std::io::copy(&mut source, &mut staged_backup)
-        .context("Failed to copy current executable into backup")?;
+    let mut source = fs::File::open(current_exe).context(crate::common::i18n::text(
+        "domain.update.failed.to.open.current.executable",
+    ))?;
+    std::io::copy(&mut source, &mut staged_backup).context(crate::common::i18n::text(
+        "domain.update.failed.to.copy.current.executable.into.backup",
+    ))?;
     staged_backup
         .as_file()
         .sync_all()
-        .context("Failed to sync update backup")?;
+        .context(crate::common::i18n::text(
+            "domain.update.failed.to.sync.update.backup",
+        ))?;
     staged_backup
         .persist(backup_path)
         .map_err(|error| error.error)
-        .with_context(|| format!("Failed to install backup {}", backup_path.display()))?;
+        .with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.update.install_backup_failed",
+                &[("path", &backup_path.display().to_string())],
+            )
+        })?;
     Ok(())
 }
 

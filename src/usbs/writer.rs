@@ -31,13 +31,22 @@ impl UsbWriter {
         }
 
         if !super::is_device_safe(&device.path)? {
-            bail!("Device {} is not safe to write to.", device.path.display());
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.usb.unsafe_write_device",
+                    &[("path", &device.path.display().to_string())]
+                )
+            );
         }
 
         // Check ISO exists and get size
-        let iso_metadata = tokio::fs::metadata(iso_path)
-            .await
-            .context("Failed to read ISO file")?;
+        let iso_metadata =
+            tokio::fs::metadata(iso_path)
+                .await
+                .context(crate::common::i18n::text(
+                    "domain.usbs.writer.failed.to.read.iso.file",
+                ))?;
         let iso_size = iso_metadata.len();
 
         // Check device has enough space
@@ -49,11 +58,13 @@ impl UsbWriter {
             );
         }
 
-        self.output.info(&format!(
-            "Writing {} ({}) to {}",
-            iso_path.display(),
-            self.output.format_size(iso_size),
-            device.path.display()
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.usbs.writer.writing.to",
+            &[
+                ("value0", &format!("{}", iso_path.display())),
+                ("value1", &self.output.format_size(iso_size).to_string()),
+                ("value2", &format!("{}", device.path.display())),
+            ],
         ));
 
         // Progress tracking
@@ -161,32 +172,41 @@ impl UsbWriter {
         #[cfg(unix)]
         {
             self.output
-                .with_spinner("Syncing data to device", async {
-                    let status = Command::new("sync")
-                        .status()
-                        .await
-                        .context("Failed to sync data")?;
-                    if !status.success() {
-                        bail!("Syncing data to the USB device failed");
-                    }
-                    Ok::<(), anyhow::Error>(())
-                })
+                .with_spinner(
+                    &crate::common::i18n::text("domain.usbs.writer.syncing.data.to.device"),
+                    async {
+                        let status = Command::new("sync").status().await.context(
+                            crate::common::i18n::text("domain.usbs.writer.failed.to.sync.data"),
+                        )?;
+                        if !status.success() {
+                            bail!(
+                                "{}",
+                                crate::common::i18n::text(
+                                    "domain.usbs.writer.syncing.data.to.the.usb.device.failed"
+                                )
+                            );
+                        }
+                        Ok::<(), anyhow::Error>(())
+                    },
+                )
                 .await?;
         }
 
         if verify {
             self.output
                 .with_spinner(
-                    "Verifying written data",
+                    &crate::common::i18n::text("domain.usbs.writer.verifying.written.data"),
                     self.verify_write(&iso_path_for_verify, &device.path, iso_size),
                 )
                 .await?;
-            self.output.success("Verification complete");
+            self.output.success(&crate::common::i18n::text(
+                "domain.usbs.writer.verification.complete",
+            ));
         }
 
-        self.output.success(&format!(
-            "Successfully wrote ISO to {}",
-            device.path.display()
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.usbs.writer.successfully.wrote.iso.to",
+            &[("value0", &format!("{}", device.path.display()))],
         ));
 
         Ok(())
@@ -208,7 +228,12 @@ impl UsbWriter {
         let device_checksum = device_checksum_task.await??;
 
         if iso_checksum != device_checksum {
-            bail!("Verification failed: Checksums do not match");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.usbs.writer.verification.failed.checksums.do.not.match"
+                )
+            );
         }
 
         Ok(())
@@ -224,12 +249,18 @@ impl UsbWriter {
         }
 
         if !super::is_device_safe(&device.path)? {
-            bail!("Device {} is not safe to erase.", device.path.display());
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.usb.unsafe_erase_device",
+                    &[("path", &device.path.display().to_string())]
+                )
+            );
         }
 
-        self.output.warn(&format!(
-            "Erasing {} will permanently delete all data!",
-            device.path.display()
+        self.output.warn(&crate::common::i18n::text_with(
+            "domain.usbs.writer.erasing.will.permanently.delete.all.data",
+            &[("value0", &format!("{}", device.path.display()))],
         ));
 
         // Zero out the first and last MB to clear partition tables
@@ -237,9 +268,13 @@ impl UsbWriter {
         let size = device.size_bytes;
 
         self.output
-            .with_spinner("Wiping partition tables", async move {
-                tokio::task::spawn_blocking(move || wipe_device_headers(&device_path, size)).await?
-            })
+            .with_spinner(
+                &crate::common::i18n::text("domain.usbs.writer.wiping.partition.tables"),
+                async move {
+                    tokio::task::spawn_blocking(move || wipe_device_headers(&device_path, size))
+                        .await?
+                },
+            )
             .await?;
 
         // Create new filesystem
@@ -250,19 +285,30 @@ impl UsbWriter {
                 "exfat" => "mkfs.exfat",
                 "ext4" => "mkfs.ext4",
                 "ntfs" => "mkfs.ntfs",
-                _ => bail!("Unsupported filesystem: {}", filesystem),
+                _ => bail!(
+                    "{}",
+                    crate::common::i18n::text_with(
+                        "domain.usb.unsupported_filesystem",
+                        &[("filesystem", filesystem)]
+                    )
+                ),
             };
 
             self.output
                 .with_spinner(
-                    &format!("Creating {} filesystem", filesystem.to_uppercase()),
+                    &crate::common::i18n::text_with(
+                        "domain.usbs.writer.creating.filesystem",
+                        &[("value0", &filesystem.to_uppercase().to_string())],
+                    ),
                     async {
                         let output = Command::new(mkfs_cmd)
                             .arg("-F")
                             .arg(&device.path)
                             .output()
                             .await
-                            .context("Failed to create filesystem")?;
+                            .context(crate::common::i18n::text(
+                                "domain.usbs.writer.failed.to.create.filesystem",
+                            ))?;
                         if !output.status.success() {
                             bail!(
                                 "Failed to create {} filesystem: {}",
@@ -276,10 +322,12 @@ impl UsbWriter {
                 .await?;
         }
 
-        self.output.success(&format!(
-            "Successfully erased and formatted {} as {}",
-            device.path.display(),
-            filesystem.to_uppercase()
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.usbs.writer.successfully.erased.and.formatted.as",
+            &[
+                ("value0", &format!("{}", device.path.display())),
+                ("value1", &filesystem.to_uppercase().to_string()),
+            ],
         ));
 
         Ok(())
@@ -299,13 +347,18 @@ fn write_iso_blocking(
     should_stop: Arc<AtomicBool>,
     progress_tx: mpsc::Sender<ProgressUpdate>,
 ) -> Result<()> {
-    let iso_file = File::open(iso_path).context("Failed to open ISO file")?;
+    let iso_file = File::open(iso_path).context(crate::common::i18n::text(
+        "domain.usbs.writer.failed.to.open.iso.file",
+    ))?;
     let mut reader = BufReader::with_capacity(4 * 1024 * 1024, iso_file); // 4MB buffer
 
-    let device_file = OpenOptions::new()
-        .write(true)
-        .open(device_path)
-        .context("Failed to open USB device for writing")?;
+    let device_file =
+        OpenOptions::new()
+            .write(true)
+            .open(device_path)
+            .context(crate::common::i18n::text(
+                "domain.usbs.writer.failed.to.open.usb.device.for.writing",
+            ))?;
     let mut writer = BufWriter::with_capacity(4 * 1024 * 1024, device_file); // 4MB buffer
 
     let mut buffer = vec![0u8; 1024 * 1024]; // 1MB chunks
@@ -314,15 +367,18 @@ fn write_iso_blocking(
 
     loop {
         if should_stop.load(Ordering::Relaxed) || crate::core::shutdown::is_requested() {
-            writer
-                .flush()
-                .context("Failed to flush partial USB write during shutdown")?;
-            bail!("Write operation cancelled");
+            writer.flush().context(crate::common::i18n::text(
+                "domain.usbs.writer.failed.to.flush.partial.usb.write.during.shutdown",
+            ))?;
+            bail!(
+                "{}",
+                crate::common::i18n::text("domain.usbs.writer.write.operation.cancelled")
+            );
         }
 
-        let bytes_read = reader
-            .read(&mut buffer)
-            .context("Failed to read from ISO")?;
+        let bytes_read = reader.read(&mut buffer).context(crate::common::i18n::text(
+            "domain.usbs.writer.failed.to.read.from.iso",
+        ))?;
 
         if bytes_read == 0 {
             break; // EOF
@@ -330,7 +386,9 @@ fn write_iso_blocking(
 
         writer
             .write_all(&buffer[..bytes_read])
-            .context("Failed to write to USB device")?;
+            .context(crate::common::i18n::text(
+                "domain.usbs.writer.failed.to.write.to.usb.device",
+            ))?;
 
         total_written += bytes_read as u64;
         bytes_written.store(total_written, Ordering::Relaxed);
@@ -345,9 +403,9 @@ fn write_iso_blocking(
     }
 
     // Flush remaining data
-    writer
-        .flush()
-        .context("Failed to flush data to USB device")?;
+    writer.flush().context(crate::common::i18n::text(
+        "domain.usbs.writer.failed.to.flush.data.to.usb.device",
+    ))?;
 
     // Send final progress
     let _ = progress_tx.blocking_send(ProgressUpdate::Progress {
@@ -358,29 +416,36 @@ fn write_iso_blocking(
 }
 
 fn wipe_device_headers(device_path: &Path, device_size: u64) -> Result<()> {
-    let mut device = OpenOptions::new()
-        .write(true)
-        .open(device_path)
-        .context("Failed to open device for wiping")?;
+    let mut device =
+        OpenOptions::new()
+            .write(true)
+            .open(device_path)
+            .context(crate::common::i18n::text(
+                "domain.usbs.writer.failed.to.open.device.for.wiping",
+            ))?;
 
     // Zero out first 1MB
     let zeros = vec![0u8; 1024 * 1024];
-    device
-        .write_all(&zeros)
-        .context("Failed to wipe device header")?;
+    device.write_all(&zeros).context(crate::common::i18n::text(
+        "domain.usbs.writer.failed.to.wipe.device.header",
+    ))?;
 
     // Zero out last 1MB
     use std::io::Seek;
     if device_size > 1024 * 1024 {
         device
             .seek(std::io::SeekFrom::End(-(1024 * 1024)))
-            .context("Failed to seek to end of device")?;
-        device
-            .write_all(&zeros)
-            .context("Failed to wipe device footer")?;
+            .context(crate::common::i18n::text(
+                "domain.usbs.writer.failed.to.seek.to.end.of.device",
+            ))?;
+        device.write_all(&zeros).context(crate::common::i18n::text(
+            "domain.usbs.writer.failed.to.wipe.device.footer",
+        ))?;
     }
 
-    device.flush().context("Failed to flush device")?;
+    device.flush().context(crate::common::i18n::text(
+        "domain.usbs.writer.failed.to.flush.device",
+    ))?;
 
     Ok(())
 }
@@ -388,7 +453,9 @@ fn wipe_device_headers(device_path: &Path, device_size: u64) -> Result<()> {
 fn calculate_checksum(path: &Path, size: u64) -> Result<String> {
     use sha2::{Digest, Sha256};
 
-    let mut file = File::open(path).context("Failed to open file for checksum")?;
+    let mut file = File::open(path).context(crate::common::i18n::text(
+        "domain.usbs.writer.failed.to.open.file.for.checksum",
+    ))?;
 
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; 1024 * 1024]; // 1MB buffer
@@ -398,7 +465,9 @@ fn calculate_checksum(path: &Path, size: u64) -> Result<String> {
         let to_read = std::cmp::min(buffer.len(), (size - total_read) as usize);
         let bytes_read = file
             .read(&mut buffer[..to_read])
-            .context("Failed to read file for checksum")?;
+            .context(crate::common::i18n::text(
+                "domain.usbs.writer.failed.to.read.file.for.checksum",
+            ))?;
 
         if bytes_read == 0 {
             break;

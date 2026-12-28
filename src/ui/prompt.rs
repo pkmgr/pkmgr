@@ -1,6 +1,6 @@
 use crate::core::ui_mode::DetectedUiMode;
 use crate::ui::theme::{PaletteRole, Theme, ThemeMode};
-use anyhow::{Context, Result};
+use anyhow::Result;
 use console::{Color, Style, Term};
 use dialoguer::theme::ColorfulTheme;
 use dialoguer::{Input, MultiSelect, Select};
@@ -63,16 +63,16 @@ impl Prompt {
         theme
     }
 
-    fn ensure_interactive(&self, purpose: &str) -> Result<()> {
+    fn ensure_interactive(&self, purpose: &str, confirmation: bool) -> Result<()> {
         if self.ui_mode == DetectedUiMode::Cli {
-            if purpose.to_ascii_lowercase().contains("confirmation") {
-                anyhow::bail!(
-                    "{purpose} is unavailable in CLI mode; use the command's confirmation option, such as `--yes` or `--force`, or select `--ui tui`"
-                );
-            }
-            anyhow::bail!(
-                "{purpose} is unavailable in CLI mode; provide it through a command argument where supported or select `--ui tui`"
-            );
+            let purpose = crate::common::i18n::text(purpose);
+            let key = if confirmation {
+                "ui.errors.cli_confirmation_unavailable"
+            } else {
+                "ui.errors.cli_interaction_unavailable"
+            };
+            let message = crate::common::i18n::text_with(key, &[("purpose", &purpose)]);
+            anyhow::bail!("{message}");
         }
         Ok(())
     }
@@ -96,12 +96,17 @@ impl Prompt {
     }
 
     fn boolean_prompt(&self, prompt: &str, default: bool) -> Result<bool> {
-        self.ensure_interactive("Confirmation")?;
+        self.ensure_interactive("ui.actions.confirmation", true)?;
         let theme = self.dialoguer_theme();
-        let default_text = if default { "yes" } else { "no" };
+        let default_text = crate::common::i18n::text(if default {
+            "ui.boolean.yes"
+        } else {
+            "ui.boolean.no"
+        });
         let reply = Input::<String>::with_theme(&theme)
-            .with_prompt(format!(
-                "{prompt} (enter a truthy/falsey value; default: {default_text})"
+            .with_prompt(crate::common::i18n::text_with(
+                "ui.prompts.boolean_reply",
+                &[("prompt", prompt), ("default", &default_text)],
             ))
             .allow_empty(true)
             .validate_with(|value: &String| validate_boolean_reply(value))
@@ -110,11 +115,11 @@ impl Prompt {
     }
 
     pub fn input(&self, message: &str) -> Result<String> {
-        self.ensure_interactive("Input")?;
+        self.ensure_interactive("ui.actions.input", false)?;
         let prompt = if self.emoji_enabled {
             format!("📝 {}", message)
         } else {
-            format!("[INPUT] {}", message)
+            crate::common::i18n::text_with("ui.prompts.input_plain", &[("message", message)])
         };
 
         let theme = self.dialoguer_theme();
@@ -122,11 +127,11 @@ impl Prompt {
     }
 
     pub fn input_with_default(&self, message: &str, default: &str) -> Result<String> {
-        self.ensure_interactive("Input")?;
+        self.ensure_interactive("ui.actions.input", false)?;
         let prompt = if self.emoji_enabled {
             format!("📝 {}", message)
         } else {
-            format!("[INPUT] {}", message)
+            crate::common::i18n::text_with("ui.prompts.input_plain", &[("message", message)])
         };
 
         let theme = self.dialoguer_theme();
@@ -140,11 +145,11 @@ impl Prompt {
     where
         T: ToString,
     {
-        self.ensure_interactive("Selection")?;
+        self.ensure_interactive("ui.actions.selection", false)?;
         let prompt = if self.emoji_enabled {
             format!("🎯 {}", message)
         } else {
-            format!("[SELECT] {}", message)
+            crate::common::i18n::text_with("ui.prompts.select_plain", &[("message", message)])
         };
 
         let theme = self.dialoguer_theme();
@@ -164,11 +169,11 @@ impl Prompt {
     where
         T: ToString,
     {
-        self.ensure_interactive("Selection")?;
+        self.ensure_interactive("ui.actions.selection", false)?;
         let prompt = if self.emoji_enabled {
-            format!("🎨 {message}")
+            crate::common::i18n::text_with("ui.prompts.theme_select_emoji", &[("message", message)])
         } else {
-            format!("[THEME] {message}")
+            crate::common::i18n::text_with("ui.prompts.theme_select_plain", &[("message", message)])
         };
         let theme = self.dialoguer_theme();
         Ok(Select::with_theme(&theme)
@@ -182,11 +187,11 @@ impl Prompt {
     where
         T: ToString,
     {
-        self.ensure_interactive("Multi-selection")?;
+        self.ensure_interactive("ui.actions.multi_selection", false)?;
         let prompt = if self.emoji_enabled {
             format!("☑️ {}", message)
         } else {
-            format!("[MULTISELECT] {}", message)
+            crate::common::i18n::text_with("ui.prompts.multi_select_plain", &[("message", message)])
         };
 
         let theme = self.dialoguer_theme();
@@ -197,11 +202,11 @@ impl Prompt {
     }
 
     pub fn destructive_confirm(&self, message: &str, confirmation_text: &str) -> Result<bool> {
-        self.ensure_interactive("Destructive confirmation")?;
+        self.ensure_interactive("ui.actions.destructive_confirmation", true)?;
         let warning = if self.emoji_enabled {
-            "⚠️ DESTRUCTIVE OPERATION".to_string()
+            crate::common::i18n::text("ui.prompts.destructive_operation")
         } else {
-            "[WARNING] DESTRUCTIVE OPERATION".to_string()
+            crate::common::i18n::text("ui.prompts.destructive_operation_plain")
         };
 
         eprintln!("{}", warning);
@@ -209,18 +214,21 @@ impl Prompt {
 
         let theme = self.dialoguer_theme();
         let input: String = Input::with_theme(&theme)
-            .with_prompt(format!("Type '{}' to confirm", confirmation_text))
+            .with_prompt(crate::common::i18n::text_with(
+                "ui.prompts.type_to_confirm",
+                &[("confirmation", confirmation_text)],
+            ))
             .interact()?;
 
         Ok(input == confirmation_text)
     }
 
     pub fn version_select(&self, versions: &[String], current: Option<&str>) -> Result<usize> {
-        self.ensure_interactive("Version selection")?;
+        self.ensure_interactive("ui.actions.version_selection", false)?;
         let title = if self.emoji_enabled {
-            "🐍 Select Version"
+            crate::common::i18n::text("ui.version.select_title_emoji")
         } else {
-            "Select Version"
+            crate::common::i18n::text("ui.version.select_title")
         };
 
         println!("╔════════════════════════════════════════════╗");
@@ -236,18 +244,18 @@ impl Prompt {
 
             let status = if i == 0 {
                 if self.emoji_enabled {
-                    "✨ NEW"
+                    crate::common::i18n::text("ui.version.latest_emoji")
                 } else {
-                    "(latest)"
+                    crate::common::i18n::text("ui.version.latest")
                 }
             } else if version.contains("lts") || version.contains("LTS") {
                 if self.emoji_enabled {
-                    "🏷️ STABLE"
+                    crate::common::i18n::text("ui.version.stable_emoji")
                 } else {
-                    "(stable)"
+                    crate::common::i18n::text("ui.version.stable")
                 }
             } else {
-                ""
+                String::new()
             };
 
             println!(
@@ -262,32 +270,47 @@ impl Prompt {
         println!("╟────────────────────────────────────────────╢");
         if let Some(current) = current {
             if self.emoji_enabled {
-                println!("║ 📝 Current: {} | 🎯 Project: auto   ║", current);
+                println!(
+                    "║ {} ║",
+                    crate::common::i18n::text_with(
+                        "ui.version.current_project",
+                        &[("current", current)]
+                    )
+                );
             } else {
-                println!("║ Current: {} | Project: auto              ║", current);
+                println!(
+                    "║ {} ║",
+                    crate::common::i18n::text_with(
+                        "ui.version.current_project_plain",
+                        &[("current", current)]
+                    )
+                );
             }
         }
-        println!("║ Use ↑↓ to navigate, Enter to select       ║");
+        println!(
+            "║ {} ║",
+            crate::common::i18n::text("ui.version.navigation_hint")
+        );
         println!("╚════════════════════════════════════════════╝");
 
         Ok(Select::new().items(versions).default(0).interact()?)
     }
 
     pub fn usb_device_select(&self, devices: &[(String, String, u64)]) -> Result<usize> {
-        self.ensure_interactive("USB device selection")?;
+        self.ensure_interactive("ui.actions.usb_device_selection", false)?;
         let title = if self.emoji_enabled {
-            "💾 USB Device Setup Wizard"
+            crate::common::i18n::text("ui.usb.title_emoji")
         } else {
-            "USB Device Setup Wizard"
+            crate::common::i18n::text("ui.usb.title")
         };
 
         println!("╔════════════════════════════════════════════════════════╗");
         println!("║ {} {:35} ║", title, "");
         println!("╟────────────────────────────────────────────────────────╢");
         let detected = if self.emoji_enabled {
-            "🔍 Detected USB devices:"
+            crate::common::i18n::text("ui.usb.detected_emoji")
         } else {
-            "Detected USB devices:"
+            crate::common::i18n::text("ui.usb.detected")
         };
         println!("║ {:54} ║", detected);
         println!("║ {:54} ║", "");
@@ -298,34 +321,56 @@ impl Prompt {
                 i + 1,
                 device,
                 name,
-                format!("({})", crate::format::size(*size))
+                crate::common::i18n::text_with(
+                    "ui.usb.device_size",
+                    &[("size", &crate::format::size(*size))]
+                )
             );
             println!(
-                "║    └─ {} available, currently formatted ║",
-                crate::format::size(*size)
+                "║    └─ {} ║",
+                crate::common::i18n::text_with(
+                    "ui.usb.device_available",
+                    &[("size", &crate::format::size(*size))]
+                )
             );
         }
 
         println!("║ {:54} ║", "");
         let refresh = if self.emoji_enabled {
-            "R. 🔄 Refresh device list"
+            crate::common::i18n::text("ui.usb.refresh_emoji")
         } else {
-            "R. Refresh device list"
+            crate::common::i18n::text("ui.usb.refresh")
         };
         let quit = if self.emoji_enabled {
-            "Q. ❌ Quit wizard"
+            crate::common::i18n::text("ui.usb.quit_emoji")
         } else {
-            "Q. Quit wizard"
+            crate::common::i18n::text("ui.usb.quit")
         };
         println!("║ {:54} ║", refresh);
         println!("║ {:54} ║", quit);
         println!("╟────────────────────────────────────────────────────────╢");
-        println!("║ Select device [1-{}]: {:26} ║", devices.len(), "");
+        println!(
+            "║ {} {:26} ║",
+            crate::common::i18n::text_with(
+                "ui.usb.select_device",
+                &[("count", &devices.len().to_string())]
+            ),
+            ""
+        );
         println!("╚════════════════════════════════════════════════════════╝");
 
         let items: Vec<String> = devices
             .iter()
-            .map(|(dev, name, size)| format!("{} - {} ({})", dev, name, crate::format::size(*size)))
+            .map(|(dev, name, size)| {
+                crate::common::i18n::text_with(
+                    "ui.usb.device_choice",
+                    &[
+                        ("device", dev),
+                        ("name", name),
+                        ("size", &crate::format::size(*size)),
+                    ],
+                )
+            })
             .collect();
 
         Ok(Select::new().items(&items).default(0).interact()?)
@@ -336,14 +381,20 @@ fn parse_boolean_reply(value: &str, default: bool) -> Result<bool> {
     if value.trim().is_empty() {
         return Ok(default);
     }
-    crate::core::boolean::parse(value).context("Prompt returned an unrecognized boolean value")
+    crate::core::boolean::parse(value).ok_or_else(|| {
+        anyhow::anyhow!(crate::common::i18n::text(
+            "ui.errors.unrecognized_boolean_reply"
+        ))
+    })
 }
 
-fn validate_boolean_reply(value: &str) -> std::result::Result<(), &'static str> {
+fn validate_boolean_reply(value: &str) -> std::result::Result<(), String> {
     if value.trim().is_empty() || crate::core::boolean::parse(value).is_some() {
         Ok(())
     } else {
-        Err("Enter a recognized truthy or falsey value")
+        Err(crate::common::i18n::text(
+            "ui.errors.boolean_reply_expected",
+        ))
     }
 }
 

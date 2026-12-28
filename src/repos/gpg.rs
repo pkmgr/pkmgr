@@ -19,22 +19,33 @@ impl GpgManager {
         let client = safe_http_client("pkmgr/1.0.0", std::time::Duration::from_secs(30))?;
         let key_data = self
             .output
-            .with_spinner("Downloading repository signing key", async {
-                let response = client
-                    .get(url)
-                    .send()
-                    .await
-                    .context("Failed to download GPG key")?;
+            .with_spinner(
+                &crate::common::i18n::text("domain.repos.gpg.downloading.repository.signing.key"),
+                async {
+                    let response =
+                        client
+                            .get(url)
+                            .send()
+                            .await
+                            .context(crate::common::i18n::text(
+                                "domain.repos.gpg.failed.to.download.gpg.key",
+                            ))?;
 
-                if !response.status().is_success() {
-                    bail!("Failed to download GPG key: HTTP {}", response.status());
-                }
+                    if !response.status().is_success() {
+                        bail!(
+                            "{}",
+                            crate::common::i18n::text_with(
+                                "domain.repos.gpg.download_failed",
+                                &[("status", &response.status().to_string())]
+                            )
+                        );
+                    }
 
-                response
-                    .bytes()
-                    .await
-                    .context("Failed to read downloaded GPG key")
-            })
+                    response.bytes().await.context(crate::common::i18n::text(
+                        "domain.repos.gpg.failed.to.read.downloaded.gpg.key",
+                    ))
+                },
+            )
             .await?;
 
         // Import the key
@@ -55,7 +66,7 @@ impl GpgManager {
     async fn import_key_from_file(&self, key_path: &Path) -> Result<String> {
         self.output
             .with_spinner(
-                "Importing repository signing key",
+                &crate::common::i18n::text("domain.repos.gpg.importing.repository.signing.key"),
                 self.import_key_from_file_inner(key_path),
             )
             .await
@@ -71,11 +82,19 @@ impl GpgManager {
                     .arg(key_path)
                     .output()
                     .await
-                    .context("Failed to import GPG key with apt-key")?;
+                    .context(crate::common::i18n::text(
+                        "domain.repos.gpg.failed.to.import.gpg.key.with.apt.key",
+                    ))?;
 
                 if !output.status.success() {
                     let stderr = String::from_utf8_lossy(&output.stderr);
-                    bail!("Failed to import GPG key: {}", stderr);
+                    bail!(
+                        "{}",
+                        crate::common::i18n::text_with(
+                            "domain.repos.gpg.import_failed",
+                            &[("details", stderr.trim())]
+                        )
+                    );
                 }
 
                 return self.get_key_fingerprint_from_file(key_path).await;
@@ -88,11 +107,19 @@ impl GpgManager {
                     .arg(key_path)
                     .output()
                     .await
-                    .context("Failed to import GPG key with rpm")?;
+                    .context(crate::common::i18n::text(
+                        "domain.repos.gpg.failed.to.import.gpg.key.with.rpm",
+                    ))?;
 
                 if !output.status.success() {
                     let stderr = String::from_utf8_lossy(&output.stderr);
-                    bail!("Failed to import GPG key: {}", stderr);
+                    bail!(
+                        "{}",
+                        crate::common::i18n::text_with(
+                            "domain.repos.gpg.import_failed",
+                            &[("details", stderr.trim())]
+                        )
+                    );
                 }
 
                 return self.get_key_fingerprint_from_file(key_path).await;
@@ -105,11 +132,19 @@ impl GpgManager {
                     .arg(key_path)
                     .output()
                     .await
-                    .context("Failed to import GPG key with pacman-key")?;
+                    .context(crate::common::i18n::text(
+                        "domain.repos.gpg.failed.to.import.gpg.key.with.pacman.key",
+                    ))?;
 
                 if !output.status.success() {
                     let stderr = String::from_utf8_lossy(&output.stderr);
-                    bail!("Failed to import GPG key: {}", stderr);
+                    bail!(
+                        "{}",
+                        crate::common::i18n::text_with(
+                            "domain.repos.gpg.import_failed",
+                            &[("details", stderr.trim())]
+                        )
+                    );
                 }
 
                 let fingerprint = self.get_key_fingerprint_from_file(key_path).await?;
@@ -118,11 +153,19 @@ impl GpgManager {
                     .arg(&fingerprint)
                     .output()
                     .await
-                    .context("Failed to locally trust the imported GPG key")?;
+                    .context(crate::common::i18n::text(
+                        "domain.repos.gpg.failed.to.locally.trust.the.imported.gpg.key",
+                    ))?;
                 if !signing.status.success() {
                     bail!(
-                        "Failed to locally trust GPG key {fingerprint}: {}",
-                        String::from_utf8_lossy(&signing.stderr).trim()
+                        "{}",
+                        crate::common::i18n::text_with(
+                            "domain.repos.gpg.failed.to.locally.trust.gpg.key.fingerprint",
+                            &[
+                                ("fingerprint", &fingerprint.to_string()),
+                                ("value0", String::from_utf8_lossy(&signing.stderr).trim())
+                            ]
+                        )
                     );
                 }
 
@@ -136,11 +179,19 @@ impl GpgManager {
             .arg(key_path)
             .output()
             .await
-            .context("Failed to import GPG key with gpg")?;
+            .context(crate::common::i18n::text(
+                "domain.repos.gpg.failed.to.import.gpg.key.with.gpg",
+            ))?;
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            bail!("Failed to import GPG key: {}", stderr);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.repos.gpg.import_failed",
+                    &[("details", stderr.trim())]
+                )
+            );
         }
 
         self.get_key_fingerprint_from_file(key_path).await
@@ -154,7 +205,9 @@ impl GpgManager {
             .arg(key_path)
             .output()
             .await
-            .context("Failed to get key fingerprint")?;
+            .context(crate::common::i18n::text(
+                "domain.repos.gpg.failed.to.get.key.fingerprint",
+            ))?;
 
         let output_str = String::from_utf8_lossy(&output.stdout);
 
@@ -181,7 +234,12 @@ impl GpgManager {
                 }
             }
         }
-        bail!("Could not extract a valid fingerprint from key")
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.repos.gpg.could.not.extract.a.valid.fingerprint.from.key"
+            )
+        )
     }
 }
 

@@ -87,13 +87,15 @@ impl ShellDetector {
         let output = Command::new("ps")
             .args(["-p", &std::process::id().to_string(), "-o", "ppid="])
             .output()
-            .context("Failed to get parent PID")?;
+            .context(crate::common::i18n::text("shell.errors.parent_pid_failed"))?;
 
         let ppid_str = String::from_utf8_lossy(&output.stdout);
         let ppid = ppid_str
             .trim()
             .parse::<u32>()
-            .context("Failed to parse parent PID")?;
+            .context(crate::common::i18n::text(
+                "shell.errors.parent_pid_parse_failed",
+            ))?;
 
         Ok(ppid)
     }
@@ -106,14 +108,18 @@ impl ShellDetector {
         if std::path::Path::new(&proc_path).exists() {
             return std::fs::read_to_string(proc_path)
                 .map(|s| s.trim().to_string())
-                .context("Failed to read /proc/PID/comm");
+                .context(crate::common::i18n::text(
+                    "shell.errors.proc_command_read_failed",
+                ));
         }
 
         // Fall back to ps command (works on macOS and other Unix)
         let output = Command::new("ps")
             .args(["-p", &pid.to_string(), "-o", "comm="])
             .output()
-            .context("Failed to get process command")?;
+            .context(crate::common::i18n::text(
+                "shell.errors.process_command_failed",
+            ))?;
 
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
     }
@@ -123,10 +129,10 @@ impl ShellDetector {
     fn get_shell_from_passwd() -> Result<ShellType> {
         let username = env::var("USER")
             .or_else(|_| env::var("USERNAME"))
-            .context("Failed to get username")?;
+            .context(crate::common::i18n::text("shell.errors.username_failed"))?;
 
-        let passwd =
-            std::fs::read_to_string("/etc/passwd").context("Failed to read /etc/passwd")?;
+        let passwd = std::fs::read_to_string("/etc/passwd")
+            .context(crate::common::i18n::text("shell.errors.passwd_read_failed"))?;
 
         for line in passwd.lines() {
             if line.starts_with(&format!("{}:", username)) {
@@ -138,7 +144,10 @@ impl ShellDetector {
             }
         }
 
-        anyhow::bail!("User not found in /etc/passwd")
+        anyhow::bail!(
+            "{}",
+            crate::common::i18n::text("shell.errors.user_not_found")
+        )
     }
 
     /// Check if shell integration is already installed

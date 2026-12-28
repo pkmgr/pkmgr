@@ -28,6 +28,312 @@ pub mod usb;
 pub mod whatis;
 pub mod where_pkg;
 
+pub fn localize_help(command: &mut clap::Command, key_path: &str) {
+    let mut localized = command.clone();
+    if localized.get_about().is_some() {
+        let key = format!("{key_path}.about");
+        localized = localized.about(crate::common::i18n::text(&key));
+    }
+    if localized.get_long_about().is_some() {
+        let key = format!("{key_path}.long_about");
+        localized = localized.long_about(crate::common::i18n::text(&key));
+    }
+    if localized.get_before_help().is_some() {
+        let key = format!("{key_path}.before_help");
+        localized = localized.before_help(crate::common::i18n::text(&key));
+    }
+    if localized.get_after_help().is_some() {
+        let key = format!("{key_path}.after_help");
+        localized = localized.after_help(crate::common::i18n::text(&key));
+    }
+
+    let arguments_heading = crate::common::i18n::text_static("cli.help.arguments_heading");
+    let options_heading = crate::common::i18n::text_static("cli.help.options_heading");
+    localized = localized.mut_args(|argument| {
+        if argument.is_positional() {
+            argument.help_heading(arguments_heading)
+        } else {
+            argument.help_heading(options_heading)
+        }
+    });
+    localized = localized.subcommand_help_heading(crate::common::i18n::text_static(
+        "cli.help.commands_heading",
+    ));
+    let template = format!(
+        "{{before-help}}{{name}} {{version}}\n{{author-with-newline}}{{about-with-newline}}{} {{usage}}\n\n{{all-args}}{{after-help}}",
+        crate::common::i18n::text("cli.help.usage_heading")
+    );
+    let mut completed = localized.help_template(template);
+    std::mem::swap(command, &mut completed);
+
+    for subcommand in command.get_subcommands_mut() {
+        let subcommand_name = subcommand.get_name().replace('-', "_");
+        localize_help(
+            subcommand,
+            &format!("{key_path}.commands.{subcommand_name}"),
+        );
+    }
+}
+
+pub fn localize_parse_error(error: &clap::Error, fallback_usage: &str) -> String {
+    use clap::error::{ContextKind, ContextValue, ErrorKind};
+
+    let context = |kind| {
+        error.get(kind).map(|value| match value {
+            ContextValue::String(value) => value.clone(),
+            ContextValue::Strings(values) => values.join(", "),
+            ContextValue::Number(value) => value.to_string(),
+            value => value.to_string(),
+        })
+    };
+    let text = crate::common::i18n::text;
+    let text_with = crate::common::i18n::text_with;
+    let message = match error.kind() {
+        ErrorKind::ArgumentConflict => text_with(
+            "cli.errors.parse.argument_conflict",
+            &[
+                (
+                    "argument",
+                    context(ContextKind::InvalidArg).as_deref().unwrap_or(""),
+                ),
+                (
+                    "prior",
+                    context(ContextKind::PriorArg).as_deref().unwrap_or(""),
+                ),
+            ],
+        ),
+        ErrorKind::NoEquals => text_with(
+            "cli.errors.parse.no_equals",
+            &[(
+                "argument",
+                context(ContextKind::InvalidArg).as_deref().unwrap_or(""),
+            )],
+        ),
+        ErrorKind::InvalidValue => {
+            let argument = context(ContextKind::InvalidArg).unwrap_or_default();
+            let value = context(ContextKind::InvalidValue).unwrap_or_default();
+            let base = if value.is_empty() {
+                text_with(
+                    "cli.errors.parse.invalid_value_required",
+                    &[("argument", &argument)],
+                )
+            } else {
+                text_with(
+                    "cli.errors.parse.invalid_value",
+                    &[("value", &value), ("argument", &argument)],
+                )
+            };
+            context(ContextKind::ValidValue)
+                .filter(|values| !values.is_empty())
+                .map_or(base.clone(), |values| {
+                    format!(
+                        "{base}\n{}",
+                        text_with("cli.errors.parse.valid_values", &[("values", &values)])
+                    )
+                })
+        }
+        ErrorKind::InvalidSubcommand => text_with(
+            "cli.errors.parse.invalid_subcommand",
+            &[(
+                "subcommand",
+                context(ContextKind::InvalidSubcommand)
+                    .as_deref()
+                    .unwrap_or(""),
+            )],
+        ),
+        ErrorKind::MissingRequiredArgument => text_with(
+            "cli.errors.parse.missing_required",
+            &[(
+                "arguments",
+                context(ContextKind::InvalidArg).as_deref().unwrap_or(""),
+            )],
+        ),
+        ErrorKind::MissingSubcommand => text_with(
+            "cli.errors.parse.missing_subcommand",
+            &[(
+                "command",
+                context(ContextKind::InvalidSubcommand)
+                    .as_deref()
+                    .unwrap_or(""),
+            )],
+        ),
+        ErrorKind::TooManyValues => text_with(
+            "cli.errors.parse.too_many_values",
+            &[
+                (
+                    "value",
+                    context(ContextKind::InvalidValue).as_deref().unwrap_or(""),
+                ),
+                (
+                    "argument",
+                    context(ContextKind::InvalidArg).as_deref().unwrap_or(""),
+                ),
+            ],
+        ),
+        ErrorKind::TooFewValues => text_with(
+            "cli.errors.parse.too_few_values",
+            &[
+                (
+                    "minimum",
+                    context(ContextKind::MinValues).as_deref().unwrap_or(""),
+                ),
+                (
+                    "argument",
+                    context(ContextKind::InvalidArg).as_deref().unwrap_or(""),
+                ),
+                (
+                    "actual",
+                    context(ContextKind::ActualNumValues)
+                        .as_deref()
+                        .unwrap_or(""),
+                ),
+            ],
+        ),
+        ErrorKind::WrongNumberOfValues => text_with(
+            "cli.errors.parse.wrong_value_count",
+            &[
+                (
+                    "expected",
+                    context(ContextKind::ExpectedNumValues)
+                        .as_deref()
+                        .unwrap_or(""),
+                ),
+                (
+                    "argument",
+                    context(ContextKind::InvalidArg).as_deref().unwrap_or(""),
+                ),
+                (
+                    "actual",
+                    context(ContextKind::ActualNumValues)
+                        .as_deref()
+                        .unwrap_or(""),
+                ),
+            ],
+        ),
+        ErrorKind::ValueValidation => text_with(
+            "cli.errors.parse.value_validation",
+            &[
+                (
+                    "value",
+                    context(ContextKind::InvalidValue).as_deref().unwrap_or(""),
+                ),
+                (
+                    "argument",
+                    context(ContextKind::InvalidArg).as_deref().unwrap_or(""),
+                ),
+            ],
+        ),
+        ErrorKind::UnknownArgument => text_with(
+            "cli.errors.parse.unknown_argument",
+            &[(
+                "argument",
+                context(ContextKind::InvalidArg).as_deref().unwrap_or(""),
+            )],
+        ),
+        ErrorKind::InvalidUtf8 => text("cli.errors.parse.invalid_utf8"),
+        ErrorKind::DisplayHelp
+        | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
+        | ErrorKind::DisplayVersion
+        | ErrorKind::Io
+        | ErrorKind::Format => text("cli.errors.parse.generic"),
+        _ => text("cli.errors.parse.generic"),
+    };
+    let usage = context(ContextKind::Usage).unwrap_or_else(|| fallback_usage.to_string());
+    text_with(
+        "cli.errors.parse.with_usage",
+        &[
+            ("message", &message),
+            (
+                "usage_heading",
+                &crate::common::i18n::text("cli.help.usage_heading"),
+            ),
+            ("usage", &usage),
+        ],
+    )
+}
+
+#[cfg(test)]
+mod localization_tests {
+    use super::Cli;
+    use clap::CommandFactory;
+
+    #[test]
+    fn every_clap_help_key_is_present_in_all_locales() {
+        let mut command = Cli::command();
+        let mut keys = Vec::new();
+        collect_help_keys(&mut command, "cli", &mut keys);
+
+        let missing = keys
+            .iter()
+            .filter(|key| !crate::common::i18n::has_catalog_key("en", key))
+            .cloned()
+            .collect::<Vec<_>>();
+        assert!(
+            missing.is_empty(),
+            "missing English help catalog keys: {missing:#?}"
+        );
+        crate::common::i18n::validate_catalogs()
+            .unwrap_or_else(|error| panic!("locale catalog validation failed: {error}"));
+        for language in crate::common::i18n::available_languages() {
+            for key in [
+                "cli.help.usage_heading",
+                "cli.help.commands_heading",
+                "cli.help.arguments_heading",
+                "cli.help.options_heading",
+                "cli.errors.parse.argument_conflict",
+                "cli.errors.parse.no_equals",
+                "cli.errors.parse.invalid_value_required",
+                "cli.errors.parse.invalid_value",
+                "cli.errors.parse.valid_values",
+                "cli.errors.parse.invalid_subcommand",
+                "cli.errors.parse.missing_required",
+                "cli.errors.parse.missing_subcommand",
+                "cli.errors.parse.too_many_values",
+                "cli.errors.parse.too_few_values",
+                "cli.errors.parse.wrong_value_count",
+                "cli.errors.parse.value_validation",
+                "cli.errors.parse.unknown_argument",
+                "cli.errors.parse.invalid_utf8",
+                "cli.errors.parse.generic",
+                "cli.errors.parse.with_usage",
+            ] {
+                assert!(
+                    !crate::common::i18n::text_for(language, key).is_empty(),
+                    "help heading key is empty for {language}: {key}"
+                );
+            }
+        }
+    }
+
+    fn collect_help_keys(command: &mut clap::Command, path: &str, keys: &mut Vec<String>) {
+        if command.get_about().is_some() {
+            keys.push(format!("{path}.about"));
+        }
+        if command.get_long_about().is_some() {
+            keys.push(format!("{path}.long_about"));
+        }
+        if command.get_before_help().is_some() {
+            keys.push(format!("{path}.before_help"));
+        }
+        if command.get_after_help().is_some() {
+            keys.push(format!("{path}.after_help"));
+        }
+        for argument in command.get_arguments() {
+            let id = argument.get_id().to_string().replace('-', "_");
+            if argument.get_help().is_some() {
+                keys.push(format!("{path}.arguments.{id}.help"));
+            }
+            if argument.get_long_help().is_some() {
+                keys.push(format!("{path}.arguments.{id}.long_help"));
+            }
+        }
+        for subcommand in command.get_subcommands_mut() {
+            let name = subcommand.get_name().replace('-', "_");
+            collect_help_keys(subcommand, &format!("{path}.commands.{name}"), keys);
+        }
+    }
+}
+
 fn parse_color_argument(value: &str) -> std::result::Result<String, String> {
     let normalized = value.trim();
     if normalized.eq_ignore_ascii_case("auto") {
@@ -36,8 +342,9 @@ fn parse_color_argument(value: &str) -> std::result::Result<String, String> {
     match crate::core::boolean::parse(normalized) {
         Some(true) => Ok("on".to_owned()),
         Some(false) => Ok("off".to_owned()),
-        None => Err(format!(
-            "invalid color value `{value}`; expected auto or a boolean word"
+        None => Err(crate::common::i18n::text_with(
+            "cli.errors.invalid_color",
+            &[("value", value)],
         )),
     }
 }
@@ -384,7 +691,9 @@ pub async fn execute(cli: Cli, config: Config, output: Output) -> Result<()> {
                         let branch = UpdateBranch::parse(&branch_name)?;
                         manager.set_branch(branch)?;
                     } else {
-                        output.error("❌ Branch name required. Valid: stable, beta, daily");
+                        output.error(&crate::common::i18n::text(
+                            "commands.update_self.branch_required",
+                        ));
                         std::process::exit(1);
                     }
                 }

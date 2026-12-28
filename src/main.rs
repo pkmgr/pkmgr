@@ -4,7 +4,9 @@
 #![allow(clippy::module_inception)]
 
 use std::env;
+use std::error::Error;
 use std::ffi::OsString;
+use std::fmt::{Display, Formatter};
 use std::future::Future;
 use std::io::IsTerminal;
 use std::path::Path;
@@ -23,7 +25,10 @@ async fn main() -> std::process::ExitCode {
         .install_default()
         .is_err()
     {
-        eprintln!("error: failed to install the TLS cryptography provider");
+        eprintln!(
+            "{}",
+            pkmgr::common::i18n::text("app.errors.tls_provider_initialization")
+        );
         return std::process::ExitCode::from(69);
     }
 
@@ -32,9 +37,18 @@ async fn main() -> std::process::ExitCode {
         log::error!("Fatal panic occurred");
         if cfg!(debug_assertions) {
             let details = pkmgr::core::logging::sanitize(&panic_info.to_string());
-            eprintln!("error: unexpected internal failure: {details}");
+            eprintln!(
+                "{}",
+                pkmgr::common::i18n::text_with(
+                    "app.errors.internal_failure_details",
+                    &[("details", &details)],
+                )
+            );
         } else {
-            eprintln!("error: unexpected internal failure");
+            eprintln!(
+                "{}",
+                pkmgr::common::i18n::text("app.errors.internal_failure")
+            );
         }
     }));
 
@@ -44,13 +58,22 @@ async fn main() -> std::process::ExitCode {
         Err(error) => {
             log::error!("Application operation failed");
             let message = pkmgr::core::logging::sanitize(&error.to_string());
-            eprintln!("error: {message}");
+            eprintln!(
+                "{}",
+                pkmgr::common::i18n::text_with(
+                    "app.errors.operation_failed",
+                    &[("message", &message)],
+                )
+            );
             std::process::ExitCode::from(application_exit_code(&error))
         }
     }
 }
 
 fn application_exit_code(error: &anyhow::Error) -> u8 {
+    if error.downcast_ref::<CliParseError>().is_some() {
+        return 2;
+    }
     if error.downcast_ref::<toml::de::Error>().is_some() {
         return 78;
     }
@@ -81,6 +104,17 @@ fn application_exit_code(error: &anyhow::Error) -> u8 {
 
     1
 }
+
+#[derive(Debug)]
+struct CliParseError(String);
+
+impl Display for CliParseError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
+impl Error for CliParseError {}
 
 fn request_exit_code(error: &reqwest::Error) -> u8 {
     if error.is_timeout() || error.is_connect() || error.is_body() {
@@ -122,7 +156,12 @@ where
             }
             operation.abort();
             let _ = operation.await;
-            signal.and_then(|()| Err(anyhow::anyhow!("Operation interrupted; shutdown requested")))
+            signal.and_then(|()| {
+                Err(anyhow::anyhow!(
+                    "{}",
+                    pkmgr::common::i18n::text("app.errors.operation_interrupted")
+                ))
+            })
         }
     }
 }
@@ -197,10 +236,27 @@ async fn run() -> Result<()> {
     pkmgr::shell::completion::complete_from_environment(program_name.clone());
 
     // Parse CLI arguments for normal pkmgr invocation
-    let matches = Cli::command()
+    let mut command = Cli::command()
         .bin_name(program_name.clone())
-        .version(pkmgr::core::build_info::VERSION)
-        .get_matches_from(args);
+        .version(pkmgr::core::build_info::VERSION);
+    pkmgr::commands::localize_help(&mut command, "cli");
+    let usage = command.render_usage().to_string();
+    let matches = match command.try_get_matches_from(args) {
+        Ok(matches) => matches,
+        Err(error) => match error.kind() {
+            clap::error::ErrorKind::DisplayHelp
+            | clap::error::ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
+            | clap::error::ErrorKind::DisplayVersion => {
+                error.print()?;
+                return Ok(());
+            }
+            _ => {
+                return Err(anyhow::Error::new(CliParseError(
+                    pkmgr::commands::localize_parse_error(&error, &usage),
+                )));
+            }
+        },
+    };
     let cli = Cli::from_arg_matches(&matches)?;
 
     if let Some(shell_args) = cli.shell_flag.as_deref() {
@@ -216,11 +272,16 @@ async fn run() -> Result<()> {
 
     if cli.licenses {
         println!(
-            "{} {} ({}), built {}",
-            program_name,
-            pkmgr::core::build_info::VERSION,
-            pkmgr::core::build_info::COMMIT_ID,
-            pkmgr::core::build_info::display_build_date()
+            "{}",
+            pkmgr::common::i18n::text_with(
+                "app.version.build_info",
+                &[
+                    ("program", &program_name),
+                    ("version", pkmgr::core::build_info::VERSION),
+                    ("commit", pkmgr::core::build_info::COMMIT_ID),
+                    ("date", &pkmgr::core::build_info::display_build_date(),),
+                ],
+            )
         );
         if !pkmgr::core::build_info::OFFICIAL_SITE.is_empty() {
             println!("{}", pkmgr::core::build_info::OFFICIAL_SITE);
@@ -232,6 +293,7 @@ async fn run() -> Result<()> {
     // If no command provided, show help
     if cli.command.is_none() {
         let mut command = Cli::command().bin_name(program_name);
+        pkmgr::commands::localize_help(&mut command, "cli");
         command.print_help()?;
         println!();
         return Ok(());
@@ -277,7 +339,10 @@ async fn run() -> Result<()> {
             .as_deref()
             .is_some_and(pkmgr::core::boolean::is_falsey);
     if machine_output_requested && matches!(cli.ui, Some(pkmgr::core::ui_mode::UiMode::Tui)) {
-        anyhow::bail!("machine-readable or plain output cannot be combined with `--ui tui`");
+        anyhow::bail!(
+            "{}",
+            pkmgr::common::i18n::text("cli.errors.machine_output_with_tui")
+        );
     }
     let selected_ui = if machine_output_requested && cli.ui.is_none() {
         Some(pkmgr::core::ui_mode::UiMode::Cli)
@@ -300,7 +365,10 @@ async fn run() -> Result<()> {
         },
     )?;
     if ui_mode == pkmgr::core::ui_mode::DetectedUiMode::Gui {
-        anyhow::bail!("GUI mode is not included in this project; use `--ui tui` or `--ui cli`");
+        anyhow::bail!(
+            "{}",
+            pkmgr::common::i18n::text("cli.errors.gui_not_included")
+        );
     }
     let theme = pkmgr::ui::theme::Theme::from_setting(&config.defaults.theme)?;
     let output = Output::with_color_override_and_theme(

@@ -157,8 +157,8 @@ pub async fn execute(
                 output.warn(&profile_apply_warning(&name));
 
                 let prompt = output.prompt();
-                if !prompt.confirm("Continue?")? {
-                    output.info("Profile application cancelled");
+                if !prompt.confirm(&crate::common::i18n::text("commands.profile.confirm_apply"))? {
+                    output.info(&crate::common::i18n::text("commands.profile.cancelled"));
                     return Ok(());
                 }
             }
@@ -177,12 +177,17 @@ pub async fn execute(
 fn show_templates(output: &Output) -> Result<()> {
     use crate::profile::get_profile_templates;
 
-    output.section("Available Profile Templates");
+    output.section(&crate::common::i18n::text(
+        "commands.profile.templates_title",
+    ));
 
     let templates = get_profile_templates();
 
     for (name, profile) in templates {
-        output.info(&format!("{} - {}", name, profile.description));
+        output.info(&crate::common::i18n::text_with(
+            "commands.profile.template",
+            &[("name", &name), ("description", &profile.description)],
+        ));
 
         // Show some packages as examples
         let pkg_count = profile.packages.system.len()
@@ -195,23 +200,23 @@ fn show_templates(output: &Output) -> Result<()> {
             + profile.packages.binaries.len();
 
         if pkg_count > 0 {
-            output.info(&format!(
-                "  Contains {} packages",
-                output.format_count(pkg_count as u64)
+            output.info(&crate::common::i18n::text_with(
+                "commands.profile.template_package_count",
+                &[("count", &output.format_count(pkg_count as u64))],
             ));
         }
     }
 
-    output.info("\nCreate a profile from template with:");
-    output.info("  pkmgr profile create <name> --from-template <template>");
+    output.info(&crate::common::i18n::text("commands.profile.create_hint"));
+    output.info(&crate::common::i18n::text(
+        "commands.profile.create_command",
+    ));
 
     Ok(())
 }
 
 fn profile_apply_warning(name: &str) -> String {
-    format!(
-        "This will apply all supported settings and packages from profile '{name}'. Shell commands stored in a profile are not executed."
-    )
+    crate::common::i18n::text_with("commands.profile.apply_warning", &[("name", name)])
 }
 
 #[cfg(test)]

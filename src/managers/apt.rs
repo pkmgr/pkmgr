@@ -16,7 +16,10 @@ impl AptManager {
         #[cfg(unix)]
         if needs_admin && unsafe { libc::geteuid() != 0 } {
             bail!(
-                "This operation requires administrator privileges. Rerun it explicitly, for example: sudo pkmgr --global install <package>"
+                "{}",
+                crate::common::i18n::text(
+                    "domain.managers.apt.this.operation.requires.administrator.privileges.rerun"
+                )
             );
         }
         #[cfg(not(unix))]
@@ -30,11 +33,20 @@ impl AptManager {
         let output = command
             .output()
             .await
-            .context(format!("Failed to execute {} command", cmd))?;
+            .context(crate::common::i18n::text_with(
+                "domain.managers.apt.command_execution_failed",
+                &[("command", cmd)],
+            ))?;
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            bail!("{} command failed: {}", cmd, stderr);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.managers.apt.command_failed_with_details",
+                    &[("manager", cmd), ("details", stderr.trim())]
+                )
+            );
         }
 
         Ok(String::from_utf8_lossy(&output.stdout).to_string())

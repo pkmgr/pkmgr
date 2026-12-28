@@ -30,7 +30,9 @@ impl WingetManager {
             return Ok(true);
         }
 
-        self.output.info("Windows Package Manager is not installed; install App Installer from Microsoft, then retry");
+        self.output.info(&crate::common::i18n::text(
+            "domain.managers.winget.windows.package.manager.is.not.insta",
+        ));
         Ok(false)
     }
 
@@ -42,7 +44,9 @@ impl WingetManager {
             .stderr(Stdio::piped())
             .output()
             .await
-            .context("Failed to execute winget command")
+            .context(crate::common::i18n::text(
+                "domain.managers.winget.failed.to.execute.winget.command",
+            ))
     }
 
     /// Parse winget search output

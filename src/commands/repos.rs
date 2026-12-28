@@ -2,7 +2,7 @@ use crate::commands::Cli;
 use crate::commands::scope::require_system_scope;
 use crate::core::config::Config;
 use crate::core::platform::Platform;
-use crate::repos::manager::RepositoryManager;
+use crate::repos::{RepositoryType, TrustLevel, manager::RepositoryManager};
 use crate::ui::output::Output;
 use anyhow::Result;
 use clap::Subcommand;
@@ -53,17 +53,17 @@ pub async fn execute(
         }
         ReposCommands::Add { repo } => {
             require_system_scope(cli, "Repository addition")?;
-            output.section("Adding Repository");
+            output.section(&crate::common::i18n::text("commands.repos.add_title"));
             manager.add(&repo).await?;
         }
         ReposCommands::Remove { repo } => {
             require_system_scope(cli, "Repository removal")?;
-            output.section("Removing Repository");
+            output.section(&crate::common::i18n::text("commands.repos.remove_title"));
             manager.remove(&repo).await?;
         }
         ReposCommands::Update => {
             require_system_scope(cli, "Repository metadata update")?;
-            output.section("Updating Repository Metadata");
+            output.section(&crate::common::i18n::text("commands.repos.update_title"));
             manager.update_cache().await?;
         }
         ReposCommands::Info { repo } => {
@@ -75,12 +75,14 @@ pub async fn execute(
 }
 
 fn list_repositories(manager: &RepositoryManager, output: &Output) -> Result<()> {
-    output.section("Configured Repositories");
+    output.section(&crate::common::i18n::text(
+        "commands.repos.configured_title",
+    ));
 
     let repos = manager.list()?;
 
     if repos.is_empty() {
-        output.info("No additional repositories configured");
+        output.info(&crate::common::i18n::text("commands.repos.none_configured"));
         return Ok(());
     }
 
@@ -100,38 +102,80 @@ fn list_repositories(manager: &RepositoryManager, output: &Output) -> Result<()>
     }
 
     if !official.is_empty() {
-        output.info("Official Repositories:");
+        output.info(&crate::common::i18n::text("commands.repos.official_title"));
         for repo in official {
-            let status = if repo.enabled { "enabled" } else { "disabled" };
-            output.info(&format!("  {} - {} [{}]", repo.name, repo.url, status));
+            let status = crate::common::i18n::text(if repo.enabled {
+                "commands.repos.enabled"
+            } else {
+                "commands.repos.disabled"
+            });
+            output.info(&crate::common::i18n::text_with(
+                "commands.repos.entry",
+                &[
+                    ("name", &repo.name),
+                    ("url", &repo.url),
+                    ("status", &status),
+                ],
+            ));
         }
     }
 
     if !verified.is_empty() {
-        output.info("\nVerified Vendor Repositories:");
+        output.info(&crate::common::i18n::text("commands.repos.verified_title"));
         for repo in verified {
-            let status = if repo.enabled { "enabled" } else { "disabled" };
+            let status = crate::common::i18n::text(if repo.enabled {
+                "commands.repos.enabled"
+            } else {
+                "commands.repos.disabled"
+            });
             let vendor = repo.metadata.vendor.as_ref().unwrap_or(&repo.name);
-            output.info(&format!(
-                "  {} ({}) - {} [{}]",
-                repo.name, vendor, repo.url, status
+            output.info(&crate::common::i18n::text_with(
+                "commands.repos.vendor_entry",
+                &[
+                    ("name", &repo.name),
+                    ("vendor", vendor),
+                    ("url", &repo.url),
+                    ("status", &status),
+                ],
             ));
         }
     }
 
     if !community.is_empty() {
-        output.info("\nCommunity Repositories:");
+        output.info(&crate::common::i18n::text("commands.repos.community_title"));
         for repo in community {
-            let status = if repo.enabled { "enabled" } else { "disabled" };
-            output.info(&format!("  {} - {} [{}]", repo.name, repo.url, status));
+            let status = crate::common::i18n::text(if repo.enabled {
+                "commands.repos.enabled"
+            } else {
+                "commands.repos.disabled"
+            });
+            output.info(&crate::common::i18n::text_with(
+                "commands.repos.entry",
+                &[
+                    ("name", &repo.name),
+                    ("url", &repo.url),
+                    ("status", &status),
+                ],
+            ));
         }
     }
 
     if !unknown.is_empty() {
-        output.info("\nUser-Added Repositories:");
+        output.info(&crate::common::i18n::text("commands.repos.user_title"));
         for repo in unknown {
-            let status = if repo.enabled { "enabled" } else { "disabled" };
-            output.info(&format!("  {} - {} [{}]", repo.name, repo.url, status));
+            let status = crate::common::i18n::text(if repo.enabled {
+                "commands.repos.enabled"
+            } else {
+                "commands.repos.disabled"
+            });
+            output.info(&crate::common::i18n::text_with(
+                "commands.repos.entry",
+                &[
+                    ("name", &repo.name),
+                    ("url", &repo.url),
+                    ("status", &status),
+                ],
+            ));
         }
     }
 
@@ -142,60 +186,137 @@ fn show_repository_details(manager: &RepositoryManager, name: &str, output: &Out
     let repos = manager.list()?;
 
     if let Some(repo) = repos.iter().find(|r| r.name == name) {
-        output.section(&format!("Repository: {}", repo.name));
-
-        output.info(&format!("URL: {}", repo.url));
-        output.info(&format!("Type: {}", repo.repo_type));
-        output.info(&format!(
-            "Status: {}",
-            if repo.enabled { "Enabled" } else { "Disabled" }
+        output.section(&crate::common::i18n::text_with(
+            "commands.repos.details_title",
+            &[("name", &repo.name)],
         ));
-        output.info(&format!("Trust Level: {}", repo.metadata.trust_level));
+
+        output.info(&crate::common::i18n::text_with(
+            "commands.repos.url",
+            &[("url", &repo.url)],
+        ));
+        output.info(&crate::common::i18n::text_with(
+            "commands.repos.type",
+            &[("type", &repository_type_label(&repo.repo_type))],
+        ));
+        output.info(&crate::common::i18n::text_with(
+            "commands.repos.status",
+            &[(
+                "status",
+                &crate::common::i18n::text(if repo.enabled {
+                    "commands.repos.enabled"
+                } else {
+                    "commands.repos.disabled"
+                }),
+            )],
+        ));
+        output.info(&crate::common::i18n::text_with(
+            "commands.repos.trust_level",
+            &[("level", &trust_level_label(&repo.metadata.trust_level))],
+        ));
 
         if let Some(ref vendor) = repo.metadata.vendor {
-            output.info(&format!("Vendor: {}", vendor));
+            output.info(&crate::common::i18n::text_with(
+                "commands.repos.vendor",
+                &[("vendor", vendor)],
+            ));
         }
 
         if let Some(ref desc) = repo.metadata.description {
-            output.info(&format!("Description: {}", desc));
+            output.info(&crate::common::i18n::text_with(
+                "commands.repos.description",
+                &[("description", desc)],
+            ));
         }
 
         if !repo.suites.is_empty() {
-            output.info(&format!("Suites: {}", repo.suites.join(", ")));
+            output.info(&crate::common::i18n::text_with(
+                "commands.repos.suites",
+                &[("suites", &repo.suites.join(", "))],
+            ));
         }
 
         if !repo.components.is_empty() {
-            output.info(&format!("Components: {}", repo.components.join(", ")));
+            output.info(&crate::common::i18n::text_with(
+                "commands.repos.components",
+                &[("components", &repo.components.join(", "))],
+            ));
         }
 
         if let Some(ref key) = repo.gpg_key {
-            output.info("\nGPG Key Information:");
+            output.info(&crate::common::i18n::text("commands.repos.gpg_title"));
             if !key.fingerprint.is_empty() {
-                output.info(&format!("  Fingerprint: {}", key.fingerprint));
+                output.info(&crate::common::i18n::text_with(
+                    "commands.repos.fingerprint",
+                    &[("fingerprint", &key.fingerprint)],
+                ));
             }
             if let Some(ref url) = key.key_url {
-                output.info(&format!("  Key URL: {}", url));
+                output.info(&crate::common::i18n::text_with(
+                    "commands.repos.key_url",
+                    &[("url", url)],
+                ));
             }
             if let Some(expires) = key.expires {
-                output.info(&format!("  Expires: {}", crate::format::datetime(&expires)));
+                output.info(&crate::common::i18n::text_with(
+                    "commands.repos.expires",
+                    &[("date", &crate::format::datetime(&expires))],
+                ));
             }
 
             if repo.is_expired() {
-                output.error("  WARNING: GPG key is expired!");
+                output.error(&crate::common::i18n::text("commands.repos.key_expired"));
             } else if repo.needs_refresh() {
-                output.warn("  GPG key needs refresh (older than 30 days)");
+                output.warn(&crate::common::i18n::text(
+                    "commands.repos.key_refresh_needed",
+                ));
             }
         }
 
         if let Some(count) = repo.metadata.package_count {
-            output.info(&format!(
-                "\nPackages: {} available",
-                output.format_count(count as u64)
+            output.info(&crate::common::i18n::text_with(
+                "commands.repos.package_count",
+                &[("count", &output.format_count(count as u64))],
             ));
         }
     } else {
-        output.error(&format!("Repository '{}' not found", name));
+        output.error(&crate::common::i18n::text_with(
+            "commands.repos.not_found",
+            &[("name", name)],
+        ));
     }
 
     Ok(())
+}
+
+fn repository_type_label(repository_type: &RepositoryType) -> String {
+    use crate::common::i18n::text;
+    match repository_type {
+        RepositoryType::Apt => text("commands.repos.types.apt"),
+        RepositoryType::Yum => text("commands.repos.types.yum"),
+        RepositoryType::Dnf => text("commands.repos.types.dnf"),
+        RepositoryType::Zypper => text("commands.repos.types.zypper"),
+        RepositoryType::Pacman => text("commands.repos.types.pacman"),
+        RepositoryType::Aur => text("commands.repos.types.aur"),
+        RepositoryType::Homebrew => text("commands.repos.types.homebrew"),
+        RepositoryType::Winget => text("commands.repos.types.winget"),
+        RepositoryType::Chocolatey => text("commands.repos.types.chocolatey"),
+        RepositoryType::Scoop => text("commands.repos.types.scoop"),
+        RepositoryType::Flatpak => text("commands.repos.types.flatpak"),
+        RepositoryType::Snap => text("commands.repos.types.snap"),
+        RepositoryType::AppImage => text("commands.repos.types.appimage"),
+        RepositoryType::Custom(value) => {
+            crate::common::i18n::text_with("commands.repos.types.custom", &[("value", value)])
+        }
+    }
+}
+
+fn trust_level_label(level: &TrustLevel) -> String {
+    crate::common::i18n::text(match level {
+        TrustLevel::Official => "commands.repos.trust.official",
+        TrustLevel::Verified => "commands.repos.trust.verified",
+        TrustLevel::Community => "commands.repos.trust.community",
+        TrustLevel::Corporate => "commands.repos.trust.corporate",
+        TrustLevel::Unknown => "commands.repos.trust.unknown",
+    })
 }

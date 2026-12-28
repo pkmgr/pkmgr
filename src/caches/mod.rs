@@ -137,7 +137,9 @@ impl CacheConfig {
 
         if config_path.exists() {
             let content = std::fs::read_to_string(&config_path)?;
-            toml::from_str(&content).context("Failed to parse cache config")
+            toml::from_str(&content).context(crate::common::i18n::text(
+                "domain.caches.mod.failed.to.parse.cache.config",
+            ))
         } else {
             Ok(Self::default())
         }
@@ -153,9 +155,9 @@ impl CacheConfig {
     }
 
     fn save_to_path(&self, config_path: &Path) -> Result<()> {
-        let config_dir = config_path
-            .parent()
-            .context("Cache configuration path has no parent directory")?;
+        let config_dir = config_path.parent().context(crate::common::i18n::text(
+            "domain.caches.mod.cache.configuration.path.has.no.parent.directory",
+        ))?;
 
         std::fs::create_dir_all(config_dir)?;
         set_private_dir(config_dir)?;

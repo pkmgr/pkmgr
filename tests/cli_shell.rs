@@ -93,5 +93,7 @@ fn unsupported_shell_completions_exit_with_usage_status_and_stderr_message() {
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
     let error = String::from_utf8(output.stderr).expect("UTF-8 stderr");
-    assert!(error.contains("completions are not supported for `sh`"));
+    let expected =
+        pkmgr::common::i18n::text_with("shell.builtin.completions_unsupported", &[("shell", "sh")]);
+    assert!(error.contains(&expected));
 }

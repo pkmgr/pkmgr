@@ -4,11 +4,21 @@ use crate::commands::Cli;
 
 pub fn require_system_scope(cli: &Cli, operation: &str) -> Result<()> {
     if cli.user {
-        bail!("{operation} uses the native system package manager and has no user-scope mode");
+        bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "commands.scope.user_scope_unavailable",
+                &[("operation", operation)]
+            )
+        );
     }
     if !cli.global {
         bail!(
-            "{operation} changes system package state; repeat the command with --global and invoke pkmgr with the required administrator privileges"
+            "{}",
+            crate::common::i18n::text_with(
+                "commands.scope.global_required",
+                &[("operation", operation)]
+            )
         );
     }
     Ok(())

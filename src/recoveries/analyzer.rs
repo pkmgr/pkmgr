@@ -18,15 +18,20 @@ impl ErrorAnalyzer {
             return Vec::new();
         }
 
-        self.output.progress("Analyzing error output...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.recoveries.analyzer.analyzing.error.output",
+        ));
 
         let platform_str = self.get_platform_string();
         let analyses = analyze_error(stdout, stderr, exit_code, Some(&platform_str));
 
         if !analyses.is_empty() {
-            self.output.info(&format!(
-                "Found {} potential fixes",
-                self.output.format_count(analyses.len() as u64)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.recoveries.analyzer.found.potential.fixes",
+                &[(
+                    "value0",
+                    &self.output.format_count(analyses.len() as u64).to_string(),
+                )],
             ));
         }
 
@@ -36,21 +41,27 @@ impl ErrorAnalyzer {
     /// Display error analysis results
     pub fn display_analysis(&self, analyses: &[ErrorAnalysis]) {
         if analyses.is_empty() {
-            self.output.info("No known error patterns matched");
+            self.output.info(&crate::common::i18n::text(
+                "domain.recoveries.analyzer.no.known.error.patterns.matched",
+            ));
             return;
         }
 
-        self.output.section("Error Analysis");
+        self.output.section(&crate::common::i18n::text(
+            "domain.recoveries.analyzer.error.analysis",
+        ));
 
         for (i, analysis) in analyses.iter().enumerate() {
             let pattern = &analysis.matched_pattern;
 
             // Show error info
-            self.output.info(&format!(
-                "{}. {} (confidence: {:.0}%)",
-                i + 1,
-                pattern.name,
-                analysis.confidence * 100.0
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.recoveries.analyzer.confidence.0",
+                &[
+                    ("value0", &format!("{}", i + 1)),
+                    ("value1", &pattern.name.to_string()),
+                    ("value2", &format!("{:.0}", analysis.confidence * 100.0)),
+                ],
             ));
 
             // Show severity
@@ -60,26 +71,38 @@ impl ErrorAnalyzer {
                 ErrorSeverity::Medium => "🟡",
                 ErrorSeverity::Low => "🟢",
             };
-            self.output.info(&format!(
-                "   {} Severity: {:?}",
-                severity_emoji, pattern.severity
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.recoveries.analyzer.severity",
+                &[
+                    ("value0", severity_emoji),
+                    ("value1", &format!("{:?}", pattern.severity)),
+                ],
             ));
 
             // Show description
-            self.output
-                .info(&format!("   Description: {}", pattern.description));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.recoveries.analyzer.description",
+                &[("value0", &pattern.description.to_string())],
+            ));
 
             // Show extracted data
             if !analysis.extracted_data.is_empty() {
-                self.output.info("   Extracted data:");
+                self.output.info(&crate::common::i18n::text(
+                    "domain.recoveries.analyzer.extracted.data",
+                ));
                 for (key, value) in &analysis.extracted_data {
-                    self.output.info(&format!("     {}: {}", key, value));
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.recoveries.analyzer.message",
+                        &[("value0", &key.to_string()), ("value1", &value.to_string())],
+                    ));
                 }
             }
 
             // Show suggested fixes
             if !analysis.suggested_fixes.is_empty() {
-                self.output.info("   Suggested fixes:");
+                self.output.info(&crate::common::i18n::text(
+                    "domain.recoveries.analyzer.suggested.fixes",
+                ));
                 for (j, fix) in analysis.suggested_fixes.iter().enumerate() {
                     let risk_emoji = match fix.risk_level {
                         RiskLevel::Safe => "✅",
@@ -88,17 +111,20 @@ impl ErrorAnalyzer {
                         RiskLevel::High => "🔥",
                     };
 
-                    self.output.info(&format!(
-                        "     {}. {} {} (success rate: {:.0}%)",
-                        j + 1,
-                        risk_emoji,
-                        fix.description,
-                        fix.estimated_success * 100.0
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.recoveries.analyzer.success.rate.0",
+                        &[
+                            ("value0", &format!("{}", j + 1)),
+                            ("value1", risk_emoji),
+                            ("value2", &fix.description.to_string()),
+                            ("value3", &format!("{:.0}", fix.estimated_success * 100.0)),
+                        ],
                     ));
 
                     if fix.requires_sudo {
-                        self.output
-                            .info("        Requires administrator privileges");
+                        self.output.info(&crate::common::i18n::text(
+                            "domain.recoveries.analyzer.requires.administrator.privileges",
+                        ));
                     }
                 }
             }

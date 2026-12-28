@@ -1,3 +1,4 @@
+use crate::common::i18n::{text, text_with};
 use anyhow::{Context, Result};
 use bzip2_rs::DecoderReader;
 use flate2::read::GzDecoder;
@@ -46,7 +47,7 @@ impl Extractor {
     pub async fn extract(&self, archive_path: &Path, dest_dir: &Path) -> Result<()> {
         tokio::fs::create_dir_all(dest_dir)
             .await
-            .context("Failed to create destination directory")?;
+            .context(text("errors.archive.create_destination"))?;
 
         let archive_type = ArchiveType::from_path(archive_path);
 
@@ -63,66 +64,70 @@ impl Extractor {
     }
 
     async fn extract_tar_gz(&self, archive_path: &Path, dest_dir: &Path) -> Result<()> {
-        let file = File::open(archive_path).context("Failed to open archive")?;
+        let file = File::open(archive_path).context(text("errors.archive.open"))?;
         let decoder = GzDecoder::new(file);
         let mut archive = Archive::new(decoder);
 
         archive
             .unpack(dest_dir)
-            .context("Failed to extract tar.gz archive")?;
+            .context(text("errors.archive.extract_tar_gz"))?;
 
         Ok(())
     }
 
     async fn extract_tar_bz2(&self, archive_path: &Path, dest_dir: &Path) -> Result<()> {
-        let file = File::open(archive_path).context("Failed to open archive")?;
+        let file = File::open(archive_path).context(text("errors.archive.open"))?;
         let decoder = DecoderReader::new(file);
         let mut archive = Archive::new(decoder);
 
         archive
             .unpack(dest_dir)
-            .context("Failed to extract tar.bz2 archive")?;
+            .context(text("errors.archive.extract_tar_bz2"))?;
 
         Ok(())
     }
 
     async fn extract_tar(&self, archive_path: &Path, dest_dir: &Path) -> Result<()> {
-        let file = File::open(archive_path).context("Failed to open archive")?;
+        let file = File::open(archive_path).context(text("errors.archive.open"))?;
         let mut archive = Archive::new(file);
 
         archive
             .unpack(dest_dir)
-            .context("Failed to extract tar archive")?;
+            .context(text("errors.archive.extract_tar"))?;
 
         Ok(())
     }
 
     async fn extract_zip(&self, archive_path: &Path, dest_dir: &Path) -> Result<()> {
-        let file = File::open(archive_path).context("Failed to open archive")?;
-        let mut archive = ZipArchive::new(file).context("Failed to read zip archive")?;
+        let file = File::open(archive_path).context(text("errors.archive.open"))?;
+        let mut archive = ZipArchive::new(file).context(text("errors.archive.read_zip"))?;
 
         for i in 0..archive.len() {
             let mut file = archive
                 .by_index(i)
-                .context("Failed to access file in zip")?;
+                .context(text("errors.archive.access_zip_entry"))?;
 
             let relative_path = file.enclosed_name().ok_or_else(|| {
-                anyhow::anyhow!("ZIP entry path escapes the destination directory")
+                anyhow::anyhow!(text("errors.archive.zip_path_escapes_destination"))
             })?;
             let outpath = dest_dir.join(relative_path);
 
             if file.is_dir() {
-                std::fs::create_dir_all(&outpath).context("Failed to create directory")?;
+                std::fs::create_dir_all(&outpath)
+                    .context(text("errors.archive.create_directory"))?;
             } else {
                 if let Some(p) = outpath.parent()
                     && !p.exists()
                 {
-                    std::fs::create_dir_all(p).context("Failed to create parent directory")?;
+                    std::fs::create_dir_all(p)
+                        .context(text("errors.archive.create_parent_directory"))?;
                 }
 
-                let mut outfile = File::create(&outpath).context("Failed to create output file")?;
+                let mut outfile =
+                    File::create(&outpath).context(text("errors.archive.create_output_file"))?;
 
-                std::io::copy(&mut file, &mut outfile).context("Failed to extract file")?;
+                std::io::copy(&mut file, &mut outfile)
+                    .context(text("errors.archive.extract_file"))?;
             }
 
             // Set permissions on Unix
@@ -134,7 +139,7 @@ impl Extractor {
                         &outpath,
                         std::fs::Permissions::from_mode(mode & 0o777),
                     )
-                    .context("Failed to set permissions")?;
+                    .context(text("errors.archive.set_permissions"))?;
                 }
             }
         }
@@ -156,7 +161,7 @@ impl Extractor {
             return Ok(());
         }
 
-        anyhow::bail!("Unable to determine archive format")
+        anyhow::bail!(text("errors.archive.unknown_format"))
     }
 
     pub async fn extract_single_binary(
@@ -165,7 +170,7 @@ impl Extractor {
         binary_name: &str,
         dest: &Path,
     ) -> Result<()> {
-        let temp_dir = tempfile::tempdir().context("Failed to create temp directory")?;
+        let temp_dir = tempfile::tempdir().context(text("errors.archive.create_temp_directory"))?;
 
         self.extract(archive_path, temp_dir.path()).await?;
 
@@ -175,7 +180,7 @@ impl Extractor {
         // Copy the binary to the destination
         tokio::fs::copy(binary_path, dest)
             .await
-            .context("Failed to copy binary")?;
+            .context(text("errors.archive.copy_binary"))?;
 
         // Make it executable on Unix
         #[cfg(unix)]
@@ -207,7 +212,10 @@ impl Extractor {
             }
         }
 
-        anyhow::bail!("Binary '{}' not found in archive", name)
+        anyhow::bail!(text_with(
+            "errors.archive.binary_missing",
+            &[("name", name)],
+        ))
     }
 }
 

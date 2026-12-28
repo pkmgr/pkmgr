@@ -31,9 +31,9 @@ impl ChocolateyManager {
             return Ok(true);
         }
 
-        self.output.info(
-            "Chocolatey is not installed; install it using its official installer, then retry",
-        );
+        self.output.info(&crate::common::i18n::text(
+            "domain.managers.chocolatey.chocolatey.is.not.installed.install",
+        ));
         Ok(false)
     }
 
@@ -45,7 +45,9 @@ impl ChocolateyManager {
             .stderr(Stdio::piped())
             .output()
             .await
-            .context("Failed to execute chocolatey command")
+            .context(crate::common::i18n::text(
+                "domain.managers.chocolatey.failed.to.execute.chocolatey.command",
+            ))
     }
 
     /// Parse chocolatey search output

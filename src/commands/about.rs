@@ -8,6 +8,7 @@ use crossterm::{
 use dialoguer::Select;
 use std::io::{self, IsTerminal, Write};
 
+use crate::common::i18n::{text, text_with};
 use crate::core::build_info;
 use crate::ui::output::Output;
 
@@ -19,13 +20,17 @@ pub fn execute_about(output: &Output) -> Result<()> {
         && output.color_enabled
         && terminal::size().is_ok();
     if tui_available && output.ui_mode == crate::core::ui_mode::DetectedUiMode::Tui {
-        let choices = ["About pkmgr", "Licenses / Credits", "Quit"];
+        let choices = [
+            text("commands.about.menu.about"),
+            text("commands.about.menu.licenses"),
+            text("commands.about.menu.quit"),
+        ];
         let selected = Select::new()
-            .with_prompt("pkmgr")
+            .with_prompt(text("commands.about.menu.prompt"))
             .items(&choices)
             .default(0)
             .interact()
-            .context("Could not read the About menu selection")?;
+            .with_context(|| text("commands.about.menu.selection_failed"))?;
         match selected {
             0 => print_about(output),
             1 => show_licenses()?,
@@ -38,14 +43,26 @@ pub fn execute_about(output: &Output) -> Result<()> {
 }
 
 fn print_about(output: &Output) {
-    output.print(env!("CARGO_PKG_DESCRIPTION"));
-    output.print(&format!("Version: {}", build_info::VERSION));
-    output.print(&format!("Commit: {}", build_info::COMMIT_ID));
-    output.print(&format!("Built: {}", build_info::display_build_date()));
+    output.print(&text("app.description"));
+    output.print(&text_with(
+        "commands.about.version",
+        &[("version", build_info::VERSION)],
+    ));
+    output.print(&text_with(
+        "commands.about.commit",
+        &[("commit", build_info::COMMIT_ID)],
+    ));
+    output.print(&text_with(
+        "commands.about.built",
+        &[("date", &build_info::display_build_date())],
+    ));
     if !build_info::OFFICIAL_SITE.is_empty() {
-        output.print(&format!("Website: {}", build_info::OFFICIAL_SITE));
+        output.print(&text_with(
+            "commands.about.website",
+            &[("url", build_info::OFFICIAL_SITE)],
+        ));
     }
-    output.print("Run `pkmgr --licenses` for license and third-party attribution information.");
+    output.print(&text("commands.about.license_hint"));
 }
 
 fn show_licenses() -> Result<()> {
@@ -72,10 +89,15 @@ fn show_licenses() -> Result<()> {
         queue!(screen.stdout, MoveTo(0, 0), Clear(ClearType::All))?;
         writeln!(
             screen.stdout,
-            "pkmgr {} · {} · {}",
-            build_info::VERSION,
-            build_info::COMMIT_ID,
-            build_info::display_build_date()
+            "{}",
+            text_with(
+                "commands.about.license_title",
+                &[
+                    ("version", build_info::VERSION),
+                    ("commit", build_info::COMMIT_ID),
+                    ("date", &build_info::display_build_date())
+                ]
+            ),
         )?;
         for line in lines.iter().skip(first_line).take(visible_rows) {
             writeln!(screen.stdout, "{line}")?;
@@ -83,7 +105,8 @@ fn show_licenses() -> Result<()> {
         queue!(screen.stdout, MoveTo(0, rows.saturating_sub(1)))?;
         write!(
             screen.stdout,
-            "↑/↓ or PgUp/PgDn scroll · Home/End jump · q or Esc closes"
+            "{}",
+            crate::common::i18n::text("commands.about.license_navigation")
         )?;
         screen.stdout.flush()?;
 

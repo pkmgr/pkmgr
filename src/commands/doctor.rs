@@ -21,20 +21,26 @@ pub async fn execute(
 
     // Run appropriate checks
     let report = if full {
-        output.section("🏥 Running Full System Health Check");
+        output.section(&crate::common::i18n::text(
+            "commands.doctor.full_health_check",
+        ));
         checker.check_all().await?
     } else if packages {
-        output.section("📦 Checking Package Management Health");
+        output.section(&crate::common::i18n::text(
+            "commands.doctor.package_health_check",
+        ));
         checker.check_packages_only().await?
     } else if usb {
-        output.section("💾 Checking USB Device Health");
+        output.section(&crate::common::i18n::text(
+            "commands.doctor.usb_health_check",
+        ));
         checker.check_usb_only().await?
     } else if security {
-        output.section("🔐 Checking Security Status");
+        output.section(&crate::common::i18n::text("commands.doctor.security_check"));
         checker.check_security_only().await?
     } else {
         // Default: run standard checks
-        output.section("🏥 Running System Health Check");
+        output.section(&crate::common::i18n::text("commands.doctor.health_check"));
         checker.check_all().await?
     };
 

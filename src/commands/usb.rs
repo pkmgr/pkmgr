@@ -42,32 +42,34 @@ pub async fn execute(cmd: UsbCommands, cli: &Cli, _config: &Config, output: &Out
 fn list_usb_devices(output: &Output) -> Result<()> {
     use crate::usb::device::DeviceDetector;
 
-    output.section("USB Devices");
-    output.progress("Detecting USB devices...");
+    output.section(&crate::common::i18n::text("commands.usb.devices_title"));
+    output.progress(&crate::common::i18n::text("commands.usb.detecting"));
 
     let detector = DeviceDetector::new();
     let devices = detector.list_usb_devices()?;
 
     if devices.is_empty() {
-        output.warn("No USB devices detected");
+        output.warn(&crate::common::i18n::text("commands.usb.none_detected"));
         return Ok(());
     }
 
     for device in devices {
         let status = if device.is_mounted {
-            "mounted"
+            crate::common::i18n::text("commands.usb.mounted")
         } else {
-            "unmounted"
+            crate::common::i18n::text("commands.usb.unmounted")
         };
         let fs = device.filesystem.as_deref().unwrap_or("unknown");
 
-        output.info(&format!(
-            "{} - {} ({}, {}, {})",
-            device.path.display(),
-            device.name,
-            output.format_size(device.size_bytes),
-            fs,
-            status
+        output.info(&crate::common::i18n::text_with(
+            "commands.usb.device_line",
+            &[
+                ("path", &device.path.display().to_string()),
+                ("name", &device.name),
+                ("size", &output.format_size(device.size_bytes)),
+                ("filesystem", fs),
+                ("status", &status),
+            ],
         ));
     }
 
@@ -84,7 +86,10 @@ async fn erase_device(
     use crate::usb::writer::UsbWriter;
     use std::path::PathBuf;
 
-    output.print_header(&format!("🔥 Erasing USB Device: {}", device_path));
+    output.print_header(&crate::common::i18n::text_with(
+        "commands.usb.erase_header",
+        &[("path", device_path)],
+    ));
 
     let detector = DeviceDetector::new();
     let devices = detector.list_usb_devices()?;
@@ -93,20 +98,35 @@ async fn erase_device(
     let device = devices
         .iter()
         .find(|d| d.path == device_pathbuf)
-        .ok_or_else(|| anyhow::anyhow!("Device {} not found", device_path))?;
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "commands.usb.device_not_found",
+                    &[("path", device_path)]
+                )
+            )
+        })?;
 
     // Confirm with user
     let prompt = output.prompt();
 
-    output.warn(&format!(
-        "This will PERMANENTLY ERASE all data on {} ({} - {})",
-        device.path.display(),
-        device.name,
-        output.format_size(device.size_bytes)
+    output.warn(&crate::common::i18n::text_with(
+        "commands.usb.erase_warning",
+        &[
+            ("path", &device.path.display().to_string()),
+            ("name", &device.name),
+            ("size", &output.format_size(device.size_bytes)),
+        ],
     ));
 
-    if !yes && !prompt.destructive_confirm("Erase the selected USB device?", "YES")? {
-        output.info("Operation cancelled");
+    if !yes
+        && !prompt.destructive_confirm(
+            &crate::common::i18n::text("commands.usb.erase_confirm"),
+            "YES",
+        )?
+    {
+        output.info(&crate::common::i18n::text("commands.usb.cancelled"));
         return Ok(());
     }
 
@@ -121,12 +141,15 @@ async fn write_iso(iso_file: &str, device_path: &str, yes: bool, output: &Output
     use crate::usb::writer::UsbWriter;
     use std::path::{Path, PathBuf};
 
-    output.print_header("💿 Writing ISO to USB Device");
+    output.print_header(&crate::common::i18n::text("commands.usb.write_header"));
 
     // Check ISO exists
     let iso_path = Path::new(iso_file);
     if !iso_path.exists() {
-        anyhow::bail!("ISO file '{}' not found", iso_file);
+        anyhow::bail!(
+            "{}",
+            crate::common::i18n::text_with("commands.usb.iso_not_found", &[("path", iso_file)])
+        );
     }
 
     let (checksum_path, signature_path) = crate::iso::manager::sidecar_paths(iso_path);
@@ -139,7 +162,10 @@ async fn write_iso(iso_file: &str, device_path: &str, yes: bool, output: &Output
         )
         .await?;
     if !verified && (checksum_path.is_some() || signature_path.is_some()) {
-        anyhow::bail!("ISO verification failed; refusing to write it to the USB device");
+        anyhow::bail!(
+            "{}",
+            crate::common::i18n::text("commands.usb.iso_verification_failed")
+        );
     }
 
     // Find device
@@ -150,20 +176,30 @@ async fn write_iso(iso_file: &str, device_path: &str, yes: bool, output: &Output
     let device = devices
         .iter()
         .find(|d| d.path == device_pathbuf)
-        .ok_or_else(|| anyhow::anyhow!("Device {} not found", device_path))?;
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "commands.usb.device_not_found",
+                    &[("path", device_path)]
+                )
+            )
+        })?;
 
     // Confirm with user
     let prompt = output.prompt();
 
-    output.warn(&format!(
-        "This will overwrite all data on {} ({} - {})",
-        device.path.display(),
-        device.name,
-        output.format_size(device.size_bytes)
+    output.warn(&crate::common::i18n::text_with(
+        "commands.usb.overwrite_warning",
+        &[
+            ("path", &device.path.display().to_string()),
+            ("name", &device.name),
+            ("size", &output.format_size(device.size_bytes)),
+        ],
     ));
 
-    if !yes && !prompt.confirm("Continue?")? {
-        output.info("Operation cancelled");
+    if !yes && !prompt.confirm(&crate::common::i18n::text("commands.usb.continue_confirm"))? {
+        output.info(&crate::common::i18n::text("commands.usb.cancelled"));
         return Ok(());
     }
 

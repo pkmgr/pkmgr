@@ -19,7 +19,12 @@ pub(crate) fn validate_package_argument(value: &str, allow_whitespace: bool) -> 
         || value.chars().any(char::is_control)
         || (!allow_whitespace && value.chars().any(char::is_whitespace))
     {
-        bail!("Invalid package or query argument: {value:?}");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.managers.mod.invalid.package.or.query.argument.value"
+            )
+        );
     }
     Ok(())
 }

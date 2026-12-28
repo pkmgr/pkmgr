@@ -167,62 +167,109 @@ impl CacheManager {
 
     /// List cache contents
     pub fn list(&self) -> Result<()> {
-        self.output.section("Cache Contents");
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.manager.cache.contents",
+        ));
 
         let stats = self.get_stats()?;
 
         // Show summary
-        self.output.info(&format!(
-            "📊 Total size: {} ({} entries)",
-            self.output.format_size(stats.total_size),
-            self.output.format_count(stats.total_entries as u64)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.manager.total.size.entries",
+            &[
+                (
+                    "value0",
+                    &self.output.format_size(stats.total_size).to_string(),
+                ),
+                (
+                    "value1",
+                    &self
+                        .output
+                        .format_count(stats.total_entries as u64)
+                        .to_string(),
+                ),
+            ],
         ));
 
         if stats.expired_entries > 0 {
-            self.output.warn(&format!(
-                "⏰ Expired entries: {} (can be cleaned)",
-                self.output.format_count(stats.expired_entries as u64)
+            self.output.warn(&crate::common::i18n::text_with(
+                "domain.caches.manager.expired.entries.can.be.cleaned",
+                &[(
+                    "value0",
+                    &self
+                        .output
+                        .format_count(stats.expired_entries as u64)
+                        .to_string(),
+                )],
             ));
         }
 
         if stats.stale_entries > 0 {
-            self.output.info(&format!(
-                "📅 Stale entries: {} (not accessed in {})",
-                self.output.format_count(stats.stale_entries as u64),
-                self.output
-                    .format_quantity(self.config.stale_days as u64, "format.days_other")
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.caches.manager.stale.entries.not.accessed.in",
+                &[
+                    (
+                        "value0",
+                        &self
+                            .output
+                            .format_count(stats.stale_entries as u64)
+                            .to_string(),
+                    ),
+                    (
+                        "value1",
+                        &self
+                            .output
+                            .format_quantity(self.config.stale_days as u64, "format.days_other")
+                            .to_string(),
+                    ),
+                ],
             ));
         }
 
         // Show by type
-        self.output.section("Cache by Type");
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.manager.cache.by.type",
+        ));
         for (cache_type, size, count) in &stats.by_type {
             if *count > 0 {
-                self.output.info(&format!(
-                    "  {} {}: {} ({} items)",
-                    self.get_type_emoji(cache_type),
-                    cache_type.display_name(),
-                    self.output.format_size(*size),
-                    self.output.format_count(*count as u64)
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.caches.manager.items_label",
+                    &[
+                        ("value0", self.get_type_emoji(cache_type)),
+                        ("value1", cache_type.display_name()),
+                        ("value2", &self.output.format_size(*size).to_string()),
+                        (
+                            "value3",
+                            &self.output.format_count(*count as u64).to_string(),
+                        ),
+                    ],
                 ));
             }
         }
 
         // Show disk usage
-        self.output.section("Disk Usage");
-        self.output.info(&format!(
-            "💾 Cache limit: {}",
-            self.output.format_size(self.config.max_size)
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.manager.disk.usage",
         ));
-        self.output.info(&format!(
-            "📊 Cache usage: {:.1}%",
-            stats.cache_usage_percent
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.manager.cache.limit",
+            &[(
+                "value0",
+                &self.output.format_size(self.config.max_size).to_string(),
+            )],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.manager.cache.usage.1",
+            &[("value0", &format!("{:.1}", stats.cache_usage_percent))],
         ));
 
         if stats.disk_free > 0 {
-            self.output.info(&format!(
-                "💿 Disk free: {}",
-                self.output.format_size(stats.disk_free)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.caches.manager.disk.free",
+                &[(
+                    "value0",
+                    &self.output.format_size(stats.disk_free).to_string(),
+                )],
             ));
         }
 
@@ -234,42 +281,68 @@ impl CacheManager {
 
     /// Show information about cache
     pub fn info(&self) -> Result<()> {
-        self.output.section("Cache Information");
-
-        self.output.info(&format!(
-            "📁 Cache directory: {}",
-            self.config.base_dir.display()
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.manager.cache.information",
         ));
 
-        self.output.info("⚙️  Configuration:");
-        self.output.info(&format!(
-            "   • Max size: {}",
-            self.output.format_size(self.config.max_size)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.manager.cache.directory",
+            &[("value0", &format!("{}", self.config.base_dir.display()))],
         ));
-        self.output.info(&format!(
-            "   • Cleanup threshold: {:.0}%",
-            self.config.cleanup_threshold * 100.0
+
+        self.output.info(&crate::common::i18n::text(
+            "domain.caches.manager.configuration",
         ));
-        self.output.info(&format!(
-            "   • Min free space: {}",
-            self.output.format_size(self.config.min_free_space)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.manager.max.size",
+            &[(
+                "value0",
+                &self.output.format_size(self.config.max_size).to_string(),
+            )],
         ));
-        self.output.info(&format!(
-            "   • Auto cleanup: {}",
-            if self.config.auto_cleanup {
-                "enabled"
-            } else {
-                "disabled"
-            }
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.manager.cleanup.threshold.0",
+            &[(
+                "value0",
+                &format!("{:.0}", self.config.cleanup_threshold * 100.0),
+            )],
         ));
-        self.output.info(&format!(
-            "   • Stale after: {}",
-            self.output
-                .format_quantity(self.config.stale_days as u64, "format.days_other")
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.manager.min.free.space",
+            &[(
+                "value0",
+                &self
+                    .output
+                    .format_size(self.config.min_free_space)
+                    .to_string(),
+            )],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.manager.auto.cleanup",
+            &[(
+                "value0",
+                if self.config.auto_cleanup {
+                    "enabled"
+                } else {
+                    "disabled"
+                },
+            )],
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.caches.manager.stale.after",
+            &[(
+                "value0",
+                &self
+                    .output
+                    .format_quantity(self.config.stale_days as u64, "format.days_other")
+                    .to_string(),
+            )],
         ));
 
         // Show TTL settings
-        self.output.section("Cache TTL Settings");
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.manager.cache.ttl.settings",
+        ));
         for cache_type in &[
             CacheType::PackageMetadata,
             CacheType::RepositoryIndex,
@@ -288,14 +361,19 @@ impl CacheManager {
                 })
                 .unwrap_or_else(|| "Never expires".to_string());
 
-            self.output
-                .info(&format!("   • {}: {}", cache_type.display_name(), ttl));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.caches.manager.ttl_item",
+                &[("cache_type", cache_type.display_name()), ("ttl", &ttl)],
+            ));
         }
 
         // Show cleanup priority
-        self.output.section("Cleanup Priority");
-        self.output
-            .info("Items are cleaned in this order when space is needed:");
+        self.output.section(&crate::common::i18n::text(
+            "domain.caches.manager.cleanup.priority",
+        ));
+        self.output.info(&crate::common::i18n::text(
+            "domain.caches.manager.items.are.cleaned.in.this.order.when",
+        ));
 
         let mut types: Vec<_> = vec![
             CacheType::Temporary,
@@ -310,8 +388,13 @@ impl CacheManager {
         types.sort_by_key(|t| std::cmp::Reverse(t.cleanup_priority()));
 
         for (i, cache_type) in types.iter().enumerate() {
-            self.output
-                .info(&format!("   {}. {}", i + 1, cache_type.display_name()));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.caches.manager.cleanup_priority_item",
+                &[
+                    ("priority", &(i + 1).to_string()),
+                    ("cache_type", cache_type.display_name()),
+                ],
+            ));
         }
 
         Ok(())
@@ -320,16 +403,30 @@ impl CacheManager {
     /// Refresh cache metadata
     pub fn refresh(&mut self) -> Result<()> {
         let output = self.output.clone();
-        let stats = output.with_spinner_sync("Refreshing cache metadata", || {
-            self.index.clear();
-            self.scan_cache_directories()?;
-            self.save_index()?;
-            self.get_stats()
-        })?;
-        self.output.success(&format!(
-            "✅ Cache refreshed: {} entries, {}",
-            self.output.format_count(stats.total_entries as u64),
-            self.output.format_size(stats.total_size)
+        let stats = output.with_spinner_sync(
+            &crate::common::i18n::text("domain.caches.manager.refreshing.cache.metadata"),
+            || {
+                self.index.clear();
+                self.scan_cache_directories()?;
+                self.save_index()?;
+                self.get_stats()
+            },
+        )?;
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.caches.manager.cache.refreshed.entries",
+            &[
+                (
+                    "value0",
+                    &self
+                        .output
+                        .format_count(stats.total_entries as u64)
+                        .to_string(),
+                ),
+                (
+                    "value1",
+                    &self.output.format_size(stats.total_size).to_string(),
+                ),
+            ],
         ));
 
         Ok(())
@@ -366,8 +463,9 @@ impl CacheManager {
                 let required_bytes = stats.total_size.saturating_sub(self.config.max_size);
                 let mut cleaner = super::cleaner::CacheCleaner::new(self.output.clone(), false)?;
                 if !cleaner.clean_to_free(required_bytes).await? {
-                    self.output
-                        .warn("Automatic cache cleanup could not free enough space");
+                    self.output.warn(&crate::common::i18n::text(
+                        "domain.caches.manager.automatic.cache.cleanup.could.not.fr",
+                    ));
                 }
             }
         }
@@ -405,7 +503,9 @@ impl CacheManager {
         entries.sort_by_key(|entry| std::cmp::Reverse(entry.size));
 
         if !entries.is_empty() {
-            self.output.section("Largest Cache Files");
+            self.output.section(&crate::common::i18n::text(
+                "domain.caches.manager.largest.cache.files",
+            ));
             for (i, entry) in entries.iter().take(limit).enumerate() {
                 let age = Timestamp::now() - entry.last_accessed;
                 let age_seconds = age.as_secs().max(0) as u64;
@@ -419,16 +519,21 @@ impl CacheManager {
                     "recently".to_string()
                 };
 
-                self.output.info(&format!(
-                    "  {}. {} - {} (accessed {})",
-                    i + 1,
-                    self.output.format_size(entry.size),
-                    entry
-                        .path
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("unknown"),
-                    age_str
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.caches.manager.accessed",
+                    &[
+                        ("value0", &format!("{}", i + 1)),
+                        ("value1", &self.output.format_size(entry.size).to_string()),
+                        (
+                            "value2",
+                            entry
+                                .path
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("unknown"),
+                        ),
+                        ("value3", &age_str.to_string()),
+                    ],
                 ));
             }
         }

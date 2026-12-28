@@ -22,11 +22,19 @@ impl HomebrewManager {
             .stderr(Stdio::piped())
             .output()
             .await
-            .context("Failed to execute brew command")?;
+            .context(crate::common::i18n::text(
+                "domain.managers.homebrew.failed.to.execute.brew.command",
+            ))?;
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            bail!("Brew command failed: {}", stderr);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.managers.homebrew.command_failed",
+                    &[("manager", "Brew"), ("details", stderr.trim())]
+                )
+            );
         }
 
         Ok(String::from_utf8_lossy(&output.stdout).to_string())

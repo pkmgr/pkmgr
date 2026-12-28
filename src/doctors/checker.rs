@@ -29,10 +29,15 @@ impl HealthChecker {
     pub async fn check_all(&self) -> Result<HealthReport> {
         if self.auto_fix {
             anyhow::bail!(
-                "Automated repairs are not supported by the health checker; use `pkmgr fix` to inspect known recovery actions"
+                "{}",
+                crate::common::i18n::text(
+                    "domain.doctors.checker.automated.repairs.are.not.supported.by.the.health.check"
+                )
             )
         }
-        self.output.section("🏥 Running System Health Checks");
+        self.output.section(&crate::common::i18n::text(
+            "domain.doctors.checker.running.system.health.checks",
+        ));
 
         let system_info = SystemInfo::gather()?;
         let mut report = HealthReport::new(system_info);
@@ -91,7 +96,9 @@ impl HealthChecker {
 
     /// Check system basics
     async fn check_system(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking system...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.system",
+        ));
 
         // Check OS support
         let supported_os = matches!(
@@ -100,23 +107,28 @@ impl HealthChecker {
         );
         if supported_os {
             report.add_finding(Finding::new(
-                "System",
-                "OS Support",
+                crate::common::i18n::text("domain.doctors.checker.category.system"),
+                crate::common::i18n::text("domain.doctors.checker.name.os.support"),
                 Severity::Ok,
-                format!("Operating system {:?} is supported", self.platform.platform),
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.operating.system.is.supported",
+                    &[("value0", &format!("{:?}", self.platform.platform))],
+                ),
             ));
         } else {
             report.add_finding(
                 Finding::new(
-                    "System",
-                    "OS Support",
+                    crate::common::i18n::text("domain.doctors.checker.category.system"),
+                    crate::common::i18n::text("domain.doctors.checker.name.os.support"),
                     Severity::Warning,
-                    format!(
-                        "Operating system {:?} has limited support",
-                        self.platform.platform
+                    crate::common::i18n::text_with(
+                        "domain.doctors.checker.message.operating.system.has.limited.support",
+                        &[("value0", &format!("{:?}", self.platform.platform))],
                     ),
                 )
-                .with_details("Some features may not work correctly"),
+                .with_details(crate::common::i18n::text(
+                    "domain.doctors.checker.details.some.features.may.not.work.correctly",
+                )),
             );
         }
 
@@ -127,19 +139,22 @@ impl HealthChecker {
         );
         if supported_arch {
             report.add_finding(Finding::new(
-                "System",
-                "Architecture",
+                crate::common::i18n::text("domain.doctors.checker.category.system"),
+                crate::common::i18n::text("domain.doctors.checker.name.architecture"),
                 Severity::Ok,
-                format!("Architecture {:?} is supported", self.platform.architecture),
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.architecture.is.supported",
+                    &[("value0", &format!("{:?}", self.platform.architecture))],
+                ),
             ));
         } else {
             report.add_finding(Finding::new(
-                "System",
-                "Architecture",
+                crate::common::i18n::text("domain.doctors.checker.category.system"),
+                crate::common::i18n::text("domain.doctors.checker.name.architecture"),
                 Severity::Warning,
-                format!(
-                    "Architecture {:?} has limited support",
-                    self.platform.architecture
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.architecture.has.limited.support",
+                    &[("value0", &format!("{:?}", self.platform.architecture))],
                 ),
             ));
         }
@@ -150,35 +165,40 @@ impl HealthChecker {
         {
             report.add_finding(
                 Finding::new(
-                    "System",
-                    "Recent Reboot",
+                    crate::common::i18n::text("domain.doctors.checker.category.system"),
+                    crate::common::i18n::text("domain.doctors.checker.name.recent.reboot"),
                     Severity::Info,
-                    "System was recently rebooted",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.system.was.recently.rebooted",
+                    ),
                 )
-                .with_details(format!("Uptime: {}", report.system_info.uptime)),
+                .with_details(crate::common::i18n::text_with(
+                    "domain.doctors.checker.details.uptime",
+                    &[("value0", &report.system_info.uptime.to_string())],
+                )),
             );
         }
 
         // Check CPU
         if report.system_info.cpu_count < 2 {
             report.add_finding(
-                Finding::new(
-                    "System",
-                    "CPU Cores",
-                    Severity::Warning,
-                    "System has limited CPU cores",
-                )
-                .with_details("Performance may be impacted for parallel operations"),
+                Finding::new(crate::common::i18n::text("domain.doctors.checker.category.system"), crate::common::i18n::text("domain.doctors.checker.name.cpu.cores"), Severity::Warning, crate::common::i18n::text("domain.doctors.checker.message.system.has.limited.cpu.cores"), )
+                .with_details(crate::common::i18n::text("domain.doctors.checker.details.performance.may.be.impacted.for.parallel.operation")),
             );
         } else {
             report.add_finding(Finding::new(
-                "System",
-                "CPU Cores",
+                crate::common::i18n::text("domain.doctors.checker.category.system"),
+                crate::common::i18n::text("domain.doctors.checker.name.cpu.cores"),
                 Severity::Ok,
-                format!(
-                    "{} CPU cores available",
-                    self.output
-                        .format_count(report.system_info.cpu_count as u64)
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.cpu.cores.available",
+                    &[(
+                        "value0",
+                        &self
+                            .output
+                            .format_count(report.system_info.cpu_count as u64)
+                            .to_string(),
+                    )],
                 ),
             ));
         }
@@ -189,26 +209,53 @@ impl HealthChecker {
         if memory_available_gb < 1 {
             report.add_finding(
                 Finding::new(
-                    "System",
-                    "Memory",
+                    crate::common::i18n::text("domain.doctors.checker.category.system"),
+                    crate::common::i18n::text("domain.doctors.checker.name.memory"),
                     Severity::Warning,
-                    "Low available memory",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.low.available.memory",
+                    ),
                 )
-                .with_details(format!(
-                    "{} available of {} total",
-                    self.output.format_size(report.system_info.memory_available),
-                    self.output.format_size(report.system_info.memory_total)
+                .with_details(crate::common::i18n::text_with(
+                    "domain.doctors.checker.details.available.of.total",
+                    &[
+                        (
+                            "value0",
+                            &self
+                                .output
+                                .format_size(report.system_info.memory_available)
+                                .to_string(),
+                        ),
+                        (
+                            "value1",
+                            &self
+                                .output
+                                .format_size(report.system_info.memory_total)
+                                .to_string(),
+                        ),
+                    ],
                 ))
-                .with_fix("Close unnecessary applications to free memory", false),
+                .with_fix(
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.fix.close.unnecessary.applications.to.free.memory",
+                    ),
+                    false,
+                ),
             );
         } else {
             report.add_finding(Finding::new(
-                "System",
-                "Memory",
+                crate::common::i18n::text("domain.doctors.checker.category.system"),
+                crate::common::i18n::text("domain.doctors.checker.name.memory"),
                 Severity::Ok,
-                format!(
-                    "{} memory available",
-                    self.output.format_size(report.system_info.memory_available)
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.memory.available",
+                    &[(
+                        "value0",
+                        &self
+                            .output
+                            .format_size(report.system_info.memory_available)
+                            .to_string(),
+                    )],
                 ),
             ));
         }
@@ -218,7 +265,9 @@ impl HealthChecker {
 
     /// Check package managers
     async fn check_packages(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking package management...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.package.management",
+        ));
 
         // Check for package manager
         let pm_check = match self.platform.platform {
@@ -230,10 +279,13 @@ impl HealthChecker {
 
         if let Ok(Some(pm_name)) = pm_check {
             report.add_finding(Finding::new(
-                "Packages",
-                "Package Manager",
+                crate::common::i18n::text("domain.doctors.checker.category.packages"),
+                crate::common::i18n::text("domain.doctors.checker.name.package.manager"),
                 Severity::Ok,
-                format!("{} is available", pm_name),
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.is.available",
+                    &[("value0", &pm_name.to_string())],
+                ),
             ));
 
             // Check for updates
@@ -247,12 +299,19 @@ impl HealthChecker {
         } else {
             report.add_finding(
                 Finding::new(
-                    "Packages",
-                    "Package Manager",
+                    crate::common::i18n::text("domain.doctors.checker.category.packages"),
+                    crate::common::i18n::text("domain.doctors.checker.name.package.manager"),
                     Severity::Critical,
-                    "No package manager detected",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.no.package.manager.detected",
+                    ),
                 )
-                .with_fix("Install a supported package manager", false),
+                .with_fix(
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.fix.install.a.supported.package.manager",
+                    ),
+                    false,
+                ),
             );
         }
 
@@ -261,7 +320,9 @@ impl HealthChecker {
 
     /// Check storage
     async fn check_storage(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking storage...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.storage",
+        ));
 
         // Check disk space
         let disk_available = report.system_info.disk_available;
@@ -284,28 +345,51 @@ impl HealthChecker {
         };
 
         let message = if severity == Severity::Ok {
-            format!(
-                "{} disk space available",
-                self.output.format_size(report.system_info.disk_available)
+            crate::common::i18n::text_with(
+                "domain.doctors.checker.message.disk_space_available",
+                &[(
+                    "available",
+                    &self.output.format_size(report.system_info.disk_available),
+                )],
             )
         } else {
-            format!(
-                "Low disk space: {} available ({}% used)",
-                self.output.format_size(report.system_info.disk_available),
-                disk_usage_percent
+            crate::common::i18n::text_with(
+                "domain.doctors.checker.message.low_disk_space",
+                &[
+                    (
+                        "available",
+                        &self.output.format_size(report.system_info.disk_available),
+                    ),
+                    ("used_percent", &disk_usage_percent.to_string()),
+                ],
             )
         };
 
-        let mut finding = Finding::new("Storage", "Disk Space", severity.clone(), message);
+        let mut finding = Finding::new(
+            crate::common::i18n::text("domain.doctors.checker.category.storage"),
+            crate::common::i18n::text("domain.doctors.checker.name.disk.space"),
+            severity.clone(),
+            message,
+        );
 
         if severity != Severity::Ok {
             finding = finding
-                .with_details(format!(
-                    "{} of {} total",
-                    self.output.format_size(disk_available),
-                    self.output.format_size(disk_total)
+                .with_details(crate::common::i18n::text_with(
+                    "domain.doctors.checker.details.of.total",
+                    &[
+                        (
+                            "value0",
+                            &self.output.format_size(disk_available).to_string(),
+                        ),
+                        ("value1", &self.output.format_size(disk_total).to_string()),
+                    ],
                 ))
-                .with_fix("Run 'pkmgr cache clean' to free space", true);
+                .with_fix(
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.fix.run.pkmgr.cache.clean.to.free.space",
+                    ),
+                    true,
+                );
         }
 
         report.add_finding(finding);
@@ -318,27 +402,36 @@ impl HealthChecker {
 
     /// Check network connectivity
     async fn check_network(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking network...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.network",
+        ));
 
         // Check DNS resolution
         let dns_check = Command::new("nslookup").args(["github.com"]).output();
 
         if dns_check.is_ok() && dns_check.unwrap().status.success() {
             report.add_finding(Finding::new(
-                "Network",
-                "DNS Resolution",
+                crate::common::i18n::text("domain.doctors.checker.category.network"),
+                crate::common::i18n::text("domain.doctors.checker.name.dns.resolution"),
                 Severity::Ok,
-                "DNS resolution working",
+                crate::common::i18n::text("domain.doctors.checker.message.dns.resolution.working"),
             ));
         } else {
             report.add_finding(
                 Finding::new(
-                    "Network",
-                    "DNS Resolution",
+                    crate::common::i18n::text("domain.doctors.checker.category.network"),
+                    crate::common::i18n::text("domain.doctors.checker.name.dns.resolution"),
                     Severity::Error,
-                    "DNS resolution failing",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.dns.resolution.failing",
+                    ),
                 )
-                .with_fix("Check network settings and DNS configuration", false),
+                .with_fix(
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.fix.check.network.settings.and.dns.configuration",
+                    ),
+                    false,
+                ),
             );
         }
 
@@ -349,20 +442,26 @@ impl HealthChecker {
 
         if ping_check.is_ok() && ping_check.unwrap().status.success() {
             report.add_finding(Finding::new(
-                "Network",
-                "Internet Connectivity",
+                crate::common::i18n::text("domain.doctors.checker.category.network"),
+                crate::common::i18n::text("domain.doctors.checker.name.internet.connectivity"),
                 Severity::Ok,
-                "Internet connection available",
+                crate::common::i18n::text(
+                    "domain.doctors.checker.message.internet.connection.available",
+                ),
             ));
         } else {
             report.add_finding(
                 Finding::new(
-                    "Network",
-                    "Internet Connectivity",
+                    crate::common::i18n::text("domain.doctors.checker.category.network"),
+                    crate::common::i18n::text("domain.doctors.checker.name.internet.connectivity"),
                     Severity::Warning,
-                    "Internet connection issues detected",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.internet.connection.issues.detected",
+                    ),
                 )
-                .with_details("Package downloads may fail"),
+                .with_details(crate::common::i18n::text(
+                    "domain.doctors.checker.details.package.downloads.may.fail",
+                )),
             );
         }
 
@@ -370,12 +469,16 @@ impl HealthChecker {
         if std::env::var("HTTP_PROXY").is_ok() || std::env::var("HTTPS_PROXY").is_ok() {
             report.add_finding(
                 Finding::new(
-                    "Network",
-                    "Proxy Configuration",
+                    crate::common::i18n::text("domain.doctors.checker.category.network"),
+                    crate::common::i18n::text("domain.doctors.checker.name.proxy.configuration"),
                     Severity::Info,
-                    "Proxy settings detected",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.proxy.settings.detected",
+                    ),
                 )
-                .with_details("Using configured proxy for network requests"),
+                .with_details(crate::common::i18n::text(
+                    "domain.doctors.checker.details.using.configured.proxy.for.network.requests",
+                )),
             );
         }
 
@@ -384,26 +487,40 @@ impl HealthChecker {
 
     /// Check security settings
     async fn check_security(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking security...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.security",
+        ));
 
         // Check GPG
         let gpg_check = Command::new("gpg").arg("--version").output();
 
         if gpg_check.is_ok() && gpg_check.unwrap().status.success() {
             report.add_finding(Finding::new(
-                "Security",
-                "GPG",
+                crate::common::i18n::text("domain.doctors.checker.category.security"),
+                crate::common::i18n::text("domain.doctors.checker.name.gpg_tool"),
                 Severity::Ok,
-                "GPG is installed",
+                crate::common::i18n::text("domain.doctors.checker.message.gpg.is.installed"),
             ));
 
             // Check for expired keys
             self.check_gpg_keys(report).await?;
         } else {
             report.add_finding(
-                Finding::new("Security", "GPG", Severity::Warning, "GPG not installed")
-                    .with_details("Package signature verification will be limited")
-                    .with_fix("Install GPG for package verification", false),
+                Finding::new(
+                    crate::common::i18n::text("domain.doctors.checker.category.security"),
+                    crate::common::i18n::text("domain.doctors.checker.name.gpg_tool"),
+                    Severity::Warning,
+                    crate::common::i18n::text("domain.doctors.checker.message.gpg.not.installed"),
+                )
+                .with_details(crate::common::i18n::text(
+                    "domain.doctors.checker.details.package.signature.verification.will.be.limited",
+                ))
+                .with_fix(
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.fix.install.gpg.for.package.verification",
+                    ),
+                    false,
+                ),
             );
         }
 
@@ -418,7 +535,9 @@ impl HealthChecker {
 
     /// Check repositories
     async fn check_repositories(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking repositories...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.repositories",
+        ));
 
         let repo_manager = RepositoryManager::new(self.output.clone(), self.platform.clone());
         let repos = match repo_manager.list() {
@@ -429,12 +548,7 @@ impl HealthChecker {
                     .contains("is not supported for package manager") =>
             {
                 report.add_finding(
-                    Finding::new(
-                        "Repository",
-                        "Repository List",
-                        Severity::Info,
-                        "Repository listing is not supported on this platform",
-                    )
+                    Finding::new(crate::common::i18n::text("domain.doctors.checker.category.repository"), crate::common::i18n::text("domain.doctors.checker.name.repository.list"), Severity::Info, crate::common::i18n::text("domain.doctors.checker.message.repository.listing.is.not.supported.on.this.platfo"), )
                     .with_details(error.to_string()),
                 );
                 return Ok(());
@@ -445,21 +559,28 @@ impl HealthChecker {
         if repos.is_empty() {
             report.add_finding(
                 Finding::new(
-                    "Repository",
-                    "Repository List",
+                    crate::common::i18n::text("domain.doctors.checker.category.repository"),
+                    crate::common::i18n::text("domain.doctors.checker.name.repository.list"),
                     Severity::Warning,
-                    "No repositories configured",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.no.repositories.configured",
+                    ),
                 )
-                .with_details("Limited packages available"),
+                .with_details(crate::common::i18n::text(
+                    "domain.doctors.checker.details.limited.packages.available",
+                )),
             );
         } else {
             report.add_finding(Finding::new(
-                "Repository",
-                "Repository Count",
+                crate::common::i18n::text("domain.doctors.checker.category.repository"),
+                crate::common::i18n::text("domain.doctors.checker.name.repository.count"),
                 Severity::Ok,
-                format!(
-                    "{} repositories configured",
-                    self.output.format_count(repos.len() as u64)
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.repositories.configured",
+                    &[(
+                        "value0",
+                        &self.output.format_count(repos.len() as u64).to_string(),
+                    )],
                 ),
             ));
 
@@ -475,16 +596,31 @@ impl HealthChecker {
                     if age_days > 7 {
                         report.add_finding(
                             Finding::new(
-                                "Repository",
-                                format!("Repository: {}", repo.name),
+                                crate::common::i18n::text(
+                                    "domain.doctors.checker.category.repository",
+                                ),
+                                crate::common::i18n::text_with(
+                                    "domain.doctors.checker.name.repository_item",
+                                    &[("name", &repo.name)],
+                                ),
                                 Severity::Info,
-                                format!(
-                                    "Repository metadata is {} old",
-                                    self.output
-                                        .format_quantity(age_days as u64, "format.days_other")
+                                crate::common::i18n::text_with(
+                                    "domain.doctors.checker.message.repository.metadata.is.old",
+                                    &[(
+                                        "value0",
+                                        &self
+                                            .output
+                                            .format_quantity(age_days as u64, "format.days_other")
+                                            .to_string(),
+                                    )],
                                 ),
                             )
-                            .with_fix("Run 'pkmgr repos update' to refresh", true),
+                            .with_fix(
+                                crate::common::i18n::text(
+                                    "domain.doctors.checker.fix.run_pkmgr_repos_update_refresh",
+                                ),
+                                true,
+                            ),
                         );
                     }
                 }
@@ -496,7 +632,9 @@ impl HealthChecker {
 
     /// Check language versions
     async fn check_languages(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking language versions...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.language.versions",
+        ));
 
         let languages = vec![
             ("python", "python3", "--version"),
@@ -514,10 +652,16 @@ impl HealthChecker {
 
             if check.is_ok() && check.unwrap().status.success() {
                 report.add_finding(Finding::new(
-                    "Languages",
-                    format!("{} Version", name),
+                    crate::common::i18n::text("domain.doctors.checker.category.languages"),
+                    crate::common::i18n::text_with(
+                        "domain.doctors.checker.name.language_version",
+                        &[("language", name)],
+                    ),
                     Severity::Ok,
-                    format!("{} is installed", name),
+                    crate::common::i18n::text_with(
+                        "domain.doctors.checker.message.is.installed",
+                        &[("value0", name)],
+                    ),
                 ));
             }
         }
@@ -527,7 +671,9 @@ impl HealthChecker {
 
     /// Check cache
     async fn check_cache(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking cache...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.cache",
+        ));
 
         let cache_manager = CacheManager::new(self.output.clone())?;
         let stats = cache_manager.get_stats()?;
@@ -541,31 +687,52 @@ impl HealthChecker {
 
         report.add_finding(
             Finding::new(
-                "Cache",
-                "Cache Usage",
+                crate::common::i18n::text("domain.doctors.checker.category.cache"),
+                crate::common::i18n::text("domain.doctors.checker.name.cache.usage"),
                 severity,
-                format!(
-                    "Cache using {} ({:.0}% of limit)",
-                    self.output.format_size(stats.total_size),
-                    stats.cache_usage_percent
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.cache.using.0.of.limit",
+                    &[
+                        (
+                            "value0",
+                            &self.output.format_size(stats.total_size).to_string(),
+                        ),
+                        ("value1", &format!("{:.0}", stats.cache_usage_percent)),
+                    ],
                 ),
             )
-            .with_fix("Run 'pkmgr cache clean' to free space", true),
+            .with_fix(
+                crate::common::i18n::text(
+                    "domain.doctors.checker.fix.run.pkmgr.cache.clean.to.free.space",
+                ),
+                true,
+            ),
         );
 
         // Check expired entries
         if stats.expired_entries > 0 {
             report.add_finding(
                 Finding::new(
-                    "Cache",
-                    "Expired Entries",
+                    crate::common::i18n::text("domain.doctors.checker.category.cache"),
+                    crate::common::i18n::text("domain.doctors.checker.name.expired.entries"),
                     Severity::Info,
-                    format!(
-                        "{} expired cache entries",
-                        self.output.format_count(stats.expired_entries as u64)
+                    crate::common::i18n::text_with(
+                        "domain.doctors.checker.message.expired.cache.entries",
+                        &[(
+                            "value0",
+                            &self
+                                .output
+                                .format_count(stats.expired_entries as u64)
+                                .to_string(),
+                        )],
                     ),
                 )
-                .with_fix("Run 'pkmgr cache clean --expired'", true),
+                .with_fix(
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.fix.run.pkmgr.cache.clean.expired",
+                    ),
+                    true,
+                ),
             );
         }
 
@@ -574,27 +741,35 @@ impl HealthChecker {
 
     /// Check configuration
     async fn check_configuration(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking configuration...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.configuration",
+        ));
 
         // Check config file
         let config_path = config_file_path()?;
 
         if config_path.exists() {
             report.add_finding(Finding::new(
-                "Configuration",
-                "Config File",
+                crate::common::i18n::text("domain.doctors.checker.category.configuration"),
+                crate::common::i18n::text("domain.doctors.checker.name.config.file"),
                 Severity::Ok,
-                "Configuration file exists",
+                crate::common::i18n::text(
+                    "domain.doctors.checker.message.configuration.file.exists",
+                ),
             ));
         } else {
             report.add_finding(
                 Finding::new(
-                    "Configuration",
-                    "Config File",
+                    crate::common::i18n::text("domain.doctors.checker.category.configuration"),
+                    crate::common::i18n::text("domain.doctors.checker.name.config.file"),
                     Severity::Info,
-                    "Using default configuration",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.using.default.configuration",
+                    ),
                 )
-                .with_details("Create config with 'pkmgr config set'"),
+                .with_details(crate::common::i18n::text(
+                    "domain.doctors.checker.details.create.config.with.pkmgr.config.set",
+                )),
             );
         }
 
@@ -606,20 +781,27 @@ impl HealthChecker {
 
         if path.contains(local_bin.to_str().unwrap_or("")) {
             report.add_finding(Finding::new(
-                "Configuration",
-                "PATH Configuration",
+                crate::common::i18n::text("domain.doctors.checker.category.configuration"),
+                crate::common::i18n::text("domain.doctors.checker.name.path.configuration"),
                 Severity::Ok,
-                "~/.local/bin is in PATH",
+                crate::common::i18n::text("domain.doctors.checker.message.local.bin.is.in.path"),
             ));
         } else {
             report.add_finding(
                 Finding::new(
-                    "Configuration",
-                    "PATH Configuration",
+                    crate::common::i18n::text("domain.doctors.checker.category.configuration"),
+                    crate::common::i18n::text("domain.doctors.checker.name.path.configuration"),
                     Severity::Warning,
-                    "~/.local/bin not in PATH",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.local.bin.not.in.path",
+                    ),
                 )
-                .with_fix("Run 'eval $(pkmgr shell add)'", true),
+                .with_fix(
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.fix.run.eval.pkmgr.shell.add",
+                    ),
+                    true,
+                ),
             );
         }
 
@@ -628,7 +810,9 @@ impl HealthChecker {
 
     /// Check shell integration
     async fn check_shell(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking shell integration...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.shell.integration",
+        ));
 
         use crate::shell::ShellType;
         use crate::shell::detector::ShellDetector;
@@ -637,60 +821,68 @@ impl HealthChecker {
 
         if shell != ShellType::Unknown {
             report.add_finding(Finding::new(
-                "Shell",
-                "Shell Detection",
+                crate::common::i18n::text("domain.doctors.checker.category.shell"),
+                crate::common::i18n::text("domain.doctors.checker.name.shell.detection"),
                 Severity::Ok,
-                format!("{} shell detected", shell.display_name()),
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.shell.detected",
+                    &[("value0", shell.display_name())],
+                ),
             ));
 
             // Check if integration installed
             if ShellDetector::is_integration_installed(&shell) {
                 report.add_finding(Finding::new(
-                    "Shell",
-                    "Shell Integration",
+                    crate::common::i18n::text("domain.doctors.checker.category.shell"),
+                    crate::common::i18n::text("domain.doctors.checker.name.shell.integration"),
                     Severity::Ok,
-                    "Shell integration is installed",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.shell.integration.is.installed",
+                    ),
                 ));
             } else {
                 report.add_finding(
                     Finding::new(
-                        "Shell",
-                        "Shell Integration",
+                        crate::common::i18n::text("domain.doctors.checker.category.shell"),
+                        crate::common::i18n::text("domain.doctors.checker.name.shell.integration"),
                         Severity::Info,
-                        "Shell integration not installed",
+                        crate::common::i18n::text(
+                            "domain.doctors.checker.message.shell.integration.not.installed",
+                        ),
                     )
-                    .with_fix("Run 'eval $(pkmgr shell load)'", false),
+                    .with_fix(
+                        crate::common::i18n::text(
+                            "domain.doctors.checker.fix.run.eval.pkmgr.shell.load",
+                        ),
+                        false,
+                    ),
                 );
             }
 
             // Check if completions installed
             if ShellDetector::are_completions_installed(&shell) {
                 report.add_finding(Finding::new(
-                    "Shell",
-                    "Shell Completions",
+                    crate::common::i18n::text("domain.doctors.checker.category.shell"),
+                    crate::common::i18n::text("domain.doctors.checker.name.shell.completions"),
                     Severity::Ok,
-                    "Shell completions are installed",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.shell.completions.are.installed",
+                    ),
                 ));
             } else {
                 report.add_finding(
-                    Finding::new(
-                        "Shell",
-                        "Shell Completions",
-                        Severity::Info,
-                        "Shell completions not installed",
-                    )
-                    .with_fix(
-                        "Run 'eval \"$(pkmgr --shell init)\"' or write 'pkmgr --shell completions <shell>' to the shell's completion directory",
-                        false,
-                    ),
+                    Finding::new(crate::common::i18n::text("domain.doctors.checker.category.shell"), crate::common::i18n::text("domain.doctors.checker.name.shell.completions"), Severity::Info, crate::common::i18n::text("domain.doctors.checker.message.shell.completions.not.installed"), )
+                    .with_fix(crate::common::i18n::text("domain.doctors.checker.fix.run.eval.pkmgr.shell.init.or.write.pkmgr.shell.com"), false, ),
                 );
             }
         } else {
             report.add_finding(Finding::new(
-                "Shell",
-                "Shell Detection",
+                crate::common::i18n::text("domain.doctors.checker.category.shell"),
+                crate::common::i18n::text("domain.doctors.checker.name.shell.detection"),
                 Severity::Info,
-                "Could not detect shell type",
+                crate::common::i18n::text(
+                    "domain.doctors.checker.message.could.not.detect.shell.type",
+                ),
             ));
         }
 
@@ -699,7 +891,9 @@ impl HealthChecker {
 
     /// Check USB devices
     async fn check_usb_devices(&self, report: &mut HealthReport) -> Result<()> {
-        self.output.progress("Checking USB devices...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.doctors.checker.checking.usb.devices",
+        ));
 
         use crate::usb::device::DeviceDetector;
 
@@ -708,38 +902,60 @@ impl HealthChecker {
 
         if devices.is_empty() {
             report.add_finding(Finding::new(
-                "USB",
-                "USB Devices",
+                crate::common::i18n::text("domain.doctors.checker.category.usb"),
+                crate::common::i18n::text("domain.doctors.checker.name.usb.devices"),
                 Severity::Info,
-                "No USB storage devices detected",
+                crate::common::i18n::text(
+                    "domain.doctors.checker.message.no.usb.storage.devices.detected",
+                ),
             ));
         } else {
             report.add_finding(Finding::new(
-                "USB",
-                "USB Devices",
+                crate::common::i18n::text("domain.doctors.checker.category.usb"),
+                crate::common::i18n::text("domain.doctors.checker.name.usb.devices"),
                 Severity::Ok,
-                format!(
-                    "{} USB storage devices detected",
-                    self.output.format_count(devices.len() as u64)
+                crate::common::i18n::text_with(
+                    "domain.doctors.checker.message.usb.storage.devices.detected",
+                    &[(
+                        "value0",
+                        &self.output.format_count(devices.len() as u64).to_string(),
+                    )],
                 ),
             ));
 
             for device in &devices {
                 report.add_finding(
                     Finding::new(
-                        "USB",
-                        format!("Device: {}", device.name),
+                        crate::common::i18n::text("domain.doctors.checker.category.usb"),
+                        crate::common::i18n::text_with(
+                            "domain.doctors.checker.name.usb_device",
+                            &[("device", &device.name)],
+                        ),
                         Severity::Info,
-                        format!(
-                            "{} - {}",
-                            device.model.as_ref().unwrap_or(&"Unknown".to_string()),
-                            self.output.format_size(device.size_bytes)
+                        crate::common::i18n::text_with(
+                            "domain.doctors.checker.message.message",
+                            &[
+                                (
+                                    "value0",
+                                    &device
+                                        .model
+                                        .as_ref()
+                                        .unwrap_or(&"Unknown".to_string())
+                                        .to_string(),
+                                ),
+                                (
+                                    "value1",
+                                    &self.output.format_size(device.size_bytes).to_string(),
+                                ),
+                            ],
                         ),
                     )
-                    .with_details(format!(
-                        "Path: {}, Filesystem: {:?}",
-                        device.path.display(),
-                        device.filesystem
+                    .with_details(crate::common::i18n::text_with(
+                        "domain.doctors.checker.details.path.filesystem",
+                        &[
+                            ("value0", &format!("{}", device.path.display())),
+                            ("value1", &format!("{:?}", device.filesystem)),
+                        ],
                     )),
                 );
             }
@@ -794,37 +1010,14 @@ impl HealthChecker {
     async fn check_package_updates(&self, report: &mut HealthReport, pm: &str) -> Result<()> {
         match run_package_update_query(pm) {
             Ok(Some(update_count)) if update_count > 0 => report.add_finding(
-                Finding::new(
-                    "Packages",
-                    "Package Updates",
-                    Severity::Warning,
-                    format!(
-                        "{} updates available from {pm}'s cached package data",
-                        self.output.format_count(update_count as u64)
-                    ),
-                )
-                .with_details("This check did not refresh repositories or install updates"),
+                Finding::new(crate::common::i18n::text("domain.doctors.checker.category.packages"), crate::common::i18n::text("domain.doctors.checker.name.package.updates"), Severity::Warning, crate::common::i18n::text_with("domain.doctors.checker.message.updates.available.from.pm.s.cached.package.data", &[("value0", &self.output.format_count(update_count as u64).to_string()), ("pm", pm)]), )
+                .with_details(crate::common::i18n::text("domain.doctors.checker.details.this.check.did.not.refresh.repositories.or.install")),
             ),
-            Ok(Some(_)) => report.add_finding(Finding::new(
-                "Packages",
-                "Package Updates",
-                Severity::Ok,
-                format!("No updates found in {pm}'s current package data"),
-            )),
-            Ok(None) => report.add_finding(Finding::new(
-                "Packages",
-                "Package Updates",
-                Severity::Info,
-                format!("Read-only update checks are not supported for {pm}"),
-            )),
+            Ok(Some(_)) => report.add_finding(Finding::new(crate::common::i18n::text("domain.doctors.checker.category.packages"), crate::common::i18n::text("domain.doctors.checker.name.package.updates"), Severity::Ok, crate::common::i18n::text_with("domain.doctors.checker.message.no.updates.found.in.pm.s.current.package.data", &[("pm", pm)]), )),
+            Ok(None) => report.add_finding(Finding::new(crate::common::i18n::text("domain.doctors.checker.category.packages"), crate::common::i18n::text("domain.doctors.checker.name.package.updates"), Severity::Info, crate::common::i18n::text_with("domain.doctors.checker.message.read.only.update.checks.are.not.supported.for.pm", &[("pm", pm)]), )),
             Err(_) => report.add_finding(
-                Finding::new(
-                    "Packages",
-                    "Package Updates",
-                    Severity::Info,
-                    format!("Could not check updates with {pm}; no changes were made"),
-                )
-                .with_details("The package manager query failed or was unavailable"),
+                Finding::new(crate::common::i18n::text("domain.doctors.checker.category.packages"), crate::common::i18n::text("domain.doctors.checker.name.package.updates"), Severity::Info, crate::common::i18n::text_with("domain.doctors.checker.message.could.not.check.updates.with.pm.no.changes.were.ma", &[("pm", pm)]), )
+                .with_details(crate::common::i18n::text("domain.doctors.checker.details.the.package.manager.query.failed.or.was.unavailabl")),
             ),
         }
         Ok(())
@@ -844,20 +1037,29 @@ impl HealthChecker {
             if let Ok(output) = check {
                 if output.stdout.is_empty() && output.status.success() {
                     report.add_finding(Finding::new(
-                        "Packages",
-                        "Package Integrity",
+                        crate::common::i18n::text("domain.doctors.checker.category.packages"),
+                        crate::common::i18n::text("domain.doctors.checker.name.package.integrity"),
                         Severity::Ok,
-                        "No broken packages detected",
+                        crate::common::i18n::text(
+                            "domain.doctors.checker.message.no.broken.packages.detected",
+                        ),
                     ));
                 } else {
                     report.add_finding(
                         Finding::new(
-                            "Packages",
-                            "Package Integrity",
+                            crate::common::i18n::text("domain.doctors.checker.category.packages"),
+                            crate::common::i18n::text(
+                                "domain.doctors.checker.name.package.integrity",
+                            ),
                             Severity::Error,
-                            "Broken packages detected",
+                            crate::common::i18n::text(
+                                "domain.doctors.checker.message.broken.packages.detected",
+                            ),
                         )
-                        .with_fix("Run 'pkmgr fix'", true),
+                        .with_fix(
+                            crate::common::i18n::text("domain.doctors.checker.fix.run.pkmgr.fix"),
+                            true,
+                        ),
                     );
                 }
             }
@@ -882,15 +1084,20 @@ impl HealthChecker {
                 let held_count = String::from_utf8_lossy(&output.stdout).lines().count();
                 report.add_finding(
                     Finding::new(
-                        "Packages",
-                        "Held Packages",
+                        crate::common::i18n::text("domain.doctors.checker.category.packages"),
+                        crate::common::i18n::text("domain.doctors.checker.name.held.packages"),
                         Severity::Info,
-                        format!(
-                            "{} packages are held",
-                            self.output.format_count(held_count as u64)
+                        crate::common::i18n::text_with(
+                            "domain.doctors.checker.message.packages.are.held",
+                            &[(
+                                "value0",
+                                &self.output.format_count(held_count as u64).to_string(),
+                            )],
                         ),
                     )
-                    .with_details("Held packages will not be updated"),
+                    .with_details(crate::common::i18n::text(
+                        "domain.doctors.checker.details.held.packages.will.not.be.updated",
+                    )),
                 );
             }
         }
@@ -906,15 +1113,23 @@ impl HealthChecker {
             if file_count > 10000 {
                 report.add_finding(
                     Finding::new(
-                        "Storage",
-                        "Temp Directory",
+                        crate::common::i18n::text("domain.doctors.checker.category.storage"),
+                        crate::common::i18n::text("domain.doctors.checker.name.temp.directory"),
                         Severity::Warning,
-                        format!(
-                            "Temp directory has {} files",
-                            self.output.format_count(file_count as u64)
+                        crate::common::i18n::text_with(
+                            "domain.doctors.checker.message.temp.directory.has.files",
+                            &[(
+                                "value0",
+                                &self.output.format_count(file_count as u64).to_string(),
+                            )],
                         ),
                     )
-                    .with_fix("Clean temp directory", false),
+                    .with_fix(
+                        crate::common::i18n::text(
+                            "domain.doctors.checker.fix.clean.temp.directory",
+                        ),
+                        false,
+                    ),
                 );
             }
         }
@@ -937,22 +1152,32 @@ impl HealthChecker {
             if expired_count > 0 {
                 report.add_finding(
                     Finding::new(
-                        "Security",
-                        "GPG Keys",
+                        crate::common::i18n::text("domain.doctors.checker.category.security"),
+                        crate::common::i18n::text("domain.doctors.checker.name.gpg.keys"),
                         Severity::Warning,
-                        format!(
-                            "{} GPG keys are expired",
-                            self.output.format_count(expired_count as u64)
+                        crate::common::i18n::text_with(
+                            "domain.doctors.checker.message.gpg.keys.are.expired",
+                            &[(
+                                "value0",
+                                &self.output.format_count(expired_count as u64).to_string(),
+                            )],
                         ),
                     )
-                    .with_fix("Run 'pkmgr repos update' to refresh keys", true),
+                    .with_fix(
+                        crate::common::i18n::text(
+                            "domain.doctors.checker.fix.run.pkmgr.repos.update.to.refresh.keys",
+                        ),
+                        true,
+                    ),
                 );
             } else {
                 report.add_finding(Finding::new(
-                    "Security",
-                    "GPG Keys",
+                    crate::common::i18n::text("domain.doctors.checker.category.security"),
+                    crate::common::i18n::text("domain.doctors.checker.name.gpg.keys"),
                     Severity::Ok,
-                    "All GPG keys are valid",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.all.gpg.keys.are.valid",
+                    ),
                 ));
             }
         }
@@ -973,24 +1198,23 @@ impl HealthChecker {
 
         if is_elevated {
             report.add_finding(Finding::new(
-                "Security",
-                "Admin Access",
+                crate::common::i18n::text("domain.doctors.checker.category.security"),
+                crate::common::i18n::text("domain.doctors.checker.name.admin.access"),
                 Severity::Ok,
-                "Running with administrator privileges",
+                crate::common::i18n::text(
+                    "domain.doctors.checker.message.running.with.administrator.privileges",
+                ),
             ));
         } else if which::which("sudo").is_ok() {
-            report.add_finding(Finding::new(
-                "Security",
-                "Admin Access",
-                Severity::Info,
-                "sudo is installed; pkmgr does not test or invoke it automatically",
-            ));
+            report.add_finding(Finding::new(crate::common::i18n::text("domain.doctors.checker.category.security"), crate::common::i18n::text("domain.doctors.checker.name.admin.access"), Severity::Info, crate::common::i18n::text("domain.doctors.checker.message.sudo.is.installed.pkmgr.does.not.test.or.invoke.it"), ));
         } else {
             report.add_finding(Finding::new(
-                "Security",
-                "Admin Access",
+                crate::common::i18n::text("domain.doctors.checker.category.security"),
+                crate::common::i18n::text("domain.doctors.checker.name.admin.access"),
                 Severity::Warning,
-                "Not running with administrator privileges",
+                crate::common::i18n::text(
+                    "domain.doctors.checker.message.not.running.with.administrator.privileges",
+                ),
             ));
         }
 
@@ -1008,10 +1232,12 @@ impl HealthChecker {
         for path in cert_paths {
             if Path::new(path).exists() {
                 report.add_finding(Finding::new(
-                    "Security",
-                    "SSL Certificates",
+                    crate::common::i18n::text("domain.doctors.checker.category.security"),
+                    crate::common::i18n::text("domain.doctors.checker.name.ssl.certificates"),
                     Severity::Ok,
-                    "SSL certificate store found",
+                    crate::common::i18n::text(
+                        "domain.doctors.checker.message.ssl.certificate.store.found",
+                    ),
                 ));
                 return Ok(());
             }
@@ -1019,12 +1245,16 @@ impl HealthChecker {
 
         report.add_finding(
             Finding::new(
-                "Security",
-                "SSL Certificates",
+                crate::common::i18n::text("domain.doctors.checker.category.security"),
+                crate::common::i18n::text("domain.doctors.checker.name.ssl.certificates"),
                 Severity::Warning,
-                "SSL certificate store not found",
+                crate::common::i18n::text(
+                    "domain.doctors.checker.message.ssl.certificate.store.not.found",
+                ),
             )
-            .with_details("HTTPS connections may fail"),
+            .with_details(crate::common::i18n::text(
+                "domain.doctors.checker.details.https.connections.may.fail",
+            )),
         );
 
         Ok(())
@@ -1062,8 +1292,11 @@ fn run_package_update_query(pm: &str) -> Result<Option<usize>> {
         && output.status.code() == Some(100);
     if !output.status.success() && !dnf_has_updates {
         anyhow::bail!(
-            "package manager update query exited with status {:?}",
-            output.status.code()
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.doctors.checker.package.manager.update.query.exited.with.status",
+                &[("value0", &format!("{:?}", output.status.code()))]
+            )
         );
     }
 

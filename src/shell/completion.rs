@@ -46,7 +46,13 @@ impl CompletionGenerator {
                 "pkmgr",
                 &mut output,
             )?,
-            _ => anyhow::bail!("Unsupported shell for completions: {:?}", self.shell),
+            _ => anyhow::bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "shell.errors.unsupported_completion_shell",
+                    &[("shell", &format!("{:?}", self.shell))]
+                )
+            ),
         }
         Ok(String::from_utf8(output)?)
     }
@@ -220,7 +226,7 @@ impl clap_complete::engine::ValueCompleter for ShellArgumentCompleter {
 }
 
 pub fn completion_command() -> clap::Command {
-    Cli::command()
+    let mut command = Cli::command()
         .mut_arg("profile", |arg| {
             arg.add(clap_complete::engine::ArgValueCompleter::new(
                 profile_completions,
@@ -230,7 +236,9 @@ pub fn completion_command() -> clap::Command {
             arg.add(clap_complete::engine::ArgValueCompleter::new(
                 color_completions,
             ))
-        })
+        });
+    crate::commands::localize_help(&mut command, "cli");
+    command
 }
 
 fn color_completions(current: &std::ffi::OsStr) -> Vec<clap_complete::CompletionCandidate> {

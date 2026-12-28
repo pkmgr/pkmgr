@@ -1,3 +1,4 @@
+use crate::common::i18n::text_with;
 use anyhow::{Result, bail};
 use clap::ValueEnum;
 use std::collections::HashMap;
@@ -126,7 +127,10 @@ fn parse_mode(value: &str, source: &str) -> Result<Option<UiMode>> {
         "gui" => Ok(Some(UiMode::Gui)),
         "tui" => Ok(Some(UiMode::Tui)),
         "cli" => Ok(Some(UiMode::Cli)),
-        _ => bail!("invalid UI mode `{value}` from {source}; expected auto, gui, tui, or cli"),
+        _ => bail!(text_with(
+            "errors.ui.invalid_mode",
+            &[("value", value), ("source", source)],
+        )),
     }
 }
 

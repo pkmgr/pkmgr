@@ -1,3 +1,4 @@
+use crate::common::i18n::{text, text_with};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -293,16 +294,16 @@ impl Config {
         if config_file.exists() {
             let content = fs::read_to_string(&config_file)
                 .await
-                .context("Failed to read config file")?;
+                .context(text("errors.config.read_file"))?;
 
-            let mut stored =
-                toml::from_str::<toml::Value>(&content).context("Failed to parse config file")?;
+            let mut stored = toml::from_str::<toml::Value>(&content)
+                .context(text("errors.config.parse_file"))?;
             let defaults = toml::Value::try_from(Self::default())
-                .context("Failed to serialize default configuration")?;
+                .context(text("errors.config.serialize_defaults"))?;
             merge_missing_config_values(&mut stored, defaults);
             let mut config: Config = stored
                 .try_into()
-                .context("Failed to deserialize merged config file")?;
+                .context(text("errors.config.deserialize_merged"))?;
             if config.normalize_legacy_paths() {
                 config.save().await?;
             }
@@ -319,7 +320,7 @@ impl Config {
 
     fn apply_environment_overrides(&mut self) -> Result<()> {
         let mut value = toml::Value::try_from(self.clone())
-            .context("Failed to prepare configuration environment overrides")?;
+            .context(text("errors.config.prepare_environment_overrides"))?;
         let mut overrides = std::env::vars()
             .filter(|(name, _)| name.starts_with("PKMGR_CONFIG__"))
             .collect::<Vec<_>>();
@@ -339,7 +340,7 @@ impl Config {
         apply_environment_overrides(&mut value, overrides.into_iter())?;
         *self = value
             .try_into()
-            .context("Failed to apply configuration environment overrides")?;
+            .context(text("errors.config.apply_environment_overrides"))?;
         Ok(())
     }
 
@@ -349,7 +350,7 @@ impl Config {
         set_private_dir(&config_dir)?;
 
         let config_file = config_dir.join("config.toml");
-        let content = toml::to_string_pretty(self).context("Failed to serialize config")?;
+        let content = toml::to_string_pretty(self).context(text("errors.config.serialize"))?;
 
         fs::write(&config_file, content).await?;
         set_private_file(&config_file)?;
@@ -358,17 +359,17 @@ impl Config {
 
     pub async fn save_theme_setting(&self, theme: &str) -> Result<()> {
         if !matches!(theme, "dark" | "light" | "auto") {
-            anyhow::bail!("theme must be dark, light, or auto");
+            anyhow::bail!(text("errors.config.invalid_theme"));
         }
         let config_dir = Self::get_config_dir()?;
         let config_file = config_dir.join("config.toml");
         let content = fs::read_to_string(&config_file)
             .await
-            .context("Failed to read configuration before saving theme")?;
+            .context(text("errors.config.read_before_theme_save"))?;
         let content = set_theme_in_config(&content, theme)?;
         fs::write(&config_file, content)
             .await
-            .context("Failed to save theme setting")?;
+            .context(text("errors.config.save_theme"))?;
         set_private_file(&config_file)?;
         Ok(())
     }
@@ -454,7 +455,7 @@ fn stable_user_dir(kind: &str) -> Result<PathBuf> {
         "cache" => dirs::cache_dir(),
         _ => None,
     }
-    .context("Could not locate a platform user directory")?;
+    .context(text("errors.config.user_directory"))?;
     path.push(crate::core::build_info::INTERNAL_ORG);
     path.push(crate::core::build_info::INTERNAL_NAME);
 
@@ -527,13 +528,14 @@ pub(crate) fn set_private_dir(path: &std::path::Path) -> Result<()> {
 }
 
 fn set_theme_in_config(content: &str, theme: &str) -> Result<String> {
-    let mut config: toml::Value = toml::from_str(content).context("Failed to parse config file")?;
+    let mut config: toml::Value =
+        toml::from_str(content).context(text("errors.config.parse_file"))?;
     let defaults = config
         .get_mut("defaults")
         .and_then(toml::Value::as_table_mut)
-        .context("Configuration has no defaults table")?;
+        .context(text("errors.config.missing_defaults"))?;
     defaults.insert("theme".to_owned(), toml::Value::String(theme.to_owned()));
-    toml::to_string_pretty(&config).context("Failed to serialize updated config")
+    toml::to_string_pretty(&config).context(text("errors.config.serialize_updated"))
 }
 
 pub(crate) fn set_private_file(path: &std::path::Path) -> Result<()> {
@@ -552,24 +554,32 @@ fn apply_environment_overrides(
     for (name, raw_value) in overrides {
         let path = name
             .strip_prefix("PKMGR_CONFIG__")
-            .with_context(|| format!("Invalid configuration environment variable {name}"))?
+            .with_context(|| {
+                text_with(
+                    "errors.config.invalid_environment_variable",
+                    &[("name", &name)],
+                )
+            })?
             .split("__")
             .map(str::to_ascii_lowercase)
             .collect::<Vec<_>>();
-        let (key, parents) = path
-            .split_last()
-            .with_context(|| format!("Invalid configuration environment variable {name}"))?;
+        let (key, parents) = path.split_last().with_context(|| {
+            text_with(
+                "errors.config.invalid_environment_variable",
+                &[("name", &name)],
+            )
+        })?;
         let mut parent = &mut *config;
         for segment in parents {
             parent = parent
                 .as_table_mut()
                 .and_then(|table| table.get_mut(segment))
-                .with_context(|| format!("Unknown configuration key in {name}"))?;
+                .with_context(|| text_with("errors.config.unknown_key", &[("name", &name)]))?;
         }
         let target = parent
             .as_table_mut()
             .and_then(|table| table.get_mut(key))
-            .with_context(|| format!("Unknown configuration key in {name}"))?;
+            .with_context(|| text_with("errors.config.unknown_key", &[("name", &name)]))?;
         let converted = match target {
             toml::Value::String(_) => toml::Value::String(raw_value),
             toml::Value::Boolean(_) if raw_value.trim().is_empty() => continue,
@@ -580,23 +590,26 @@ fn apply_environment_overrides(
                     continue;
                 }
             },
-            toml::Value::Integer(_) => toml::Value::Integer(
-                raw_value
-                    .parse()
-                    .with_context(|| format!("Invalid integer value for {name}"))?,
-            ),
-            toml::Value::Float(_) => toml::Value::Float(
-                raw_value
-                    .parse()
-                    .with_context(|| format!("Invalid number value for {name}"))?,
-            ),
+            toml::Value::Integer(_) => {
+                toml::Value::Integer(raw_value.parse().with_context(|| {
+                    text_with("errors.config.invalid_integer", &[("name", &name)])
+                })?)
+            }
+            toml::Value::Float(_) => {
+                toml::Value::Float(raw_value.parse().with_context(|| {
+                    text_with("errors.config.invalid_number", &[("name", &name)])
+                })?)
+            }
             toml::Value::Array(_) => toml::Value::Array(
                 raw_value
                     .split(',')
                     .map(|item| toml::Value::String(item.trim().to_owned()))
                     .collect(),
             ),
-            _ => anyhow::bail!("Unsupported configuration value for {name}"),
+            _ => anyhow::bail!(text_with(
+                "errors.config.unsupported_value",
+                &[("name", &name)],
+            )),
         };
         target.clone_from(&converted);
     }

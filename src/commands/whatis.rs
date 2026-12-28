@@ -1,4 +1,5 @@
 use crate::commands::Cli;
+use crate::common::i18n::{text, text_with};
 use crate::core::config::Config;
 use crate::core::platform::PlatformInfo;
 use crate::managers::PackageManagerFactory;
@@ -7,93 +8,123 @@ use anyhow::{Context, Result};
 use std::process::Command;
 
 pub async fn execute(package: String, _cli: &Cli, _config: &Config, output: &Output) -> Result<()> {
-    output.print_header(&format!("📚 Package Description: {}", package));
+    output.print_header(&text_with(
+        "commands.whatis.header",
+        &[("package", &package)],
+    ));
 
     let mut found_info = false;
 
     // Check system man pages first
-    output.info("🔍 Checking system documentation...");
+    output.info(&text("commands.whatis.check_system_docs"));
     if let Some(man_desc) = get_man_description(&package) {
-        output.success("✅ Found in system documentation:");
-        output.info(&format!("📖 {}", man_desc));
+        output.success(&text("commands.whatis.system_docs_found"));
+        output.info(&text_with(
+            "commands.whatis.man_description",
+            &[("description", &man_desc)],
+        ));
         found_info = true;
     }
 
     // Check package manager information
     let platform_info = PlatformInfo::detect_async().await?;
     let package_manager = PackageManagerFactory::create(&platform_info)
-        .context("Failed to create package manager")?;
+        .with_context(|| text("commands.whatis.manager_create_failed"))?;
 
-    output.info(&format!(
-        "🔍 Checking {} for package info...",
-        package_manager.name()
+    output.info(&text_with(
+        "commands.whatis.check_manager",
+        &[("manager", package_manager.name())],
     ));
 
     match package_manager.info(&package).await {
         Ok(Some(info)) => {
             found_info = true;
-            output.success(&format!("✅ Found in {}", package_manager.name()));
+            output.success(&text_with(
+                "commands.whatis.found_manager",
+                &[("manager", package_manager.name())],
+            ));
 
-            output.info(&format!("📦 Name: {}", info.name));
-            output.info(&format!("🏷️  Version: {}", info.version));
+            output.info(&text_with("commands.whatis.name", &[("name", &info.name)]));
+            output.info(&text_with(
+                "commands.whatis.version",
+                &[("version", &info.version)],
+            ));
 
             if let Some(description) = &info.description {
-                output.info(&format!("📚 Description: {}", description));
+                output.info(&text_with(
+                    "commands.whatis.description",
+                    &[("description", description)],
+                ));
             } else {
-                output.info("📚 Description: No description available");
+                output.info(&text("commands.whatis.no_description"));
             }
 
-            output.info(&format!("📂 Source: {}", info.source));
-            output.info(&format!(
-                "📥 Status: {}",
-                if info.installed {
-                    "Installed"
-                } else {
-                    "Available"
-                }
+            output.info(&text_with(
+                "commands.whatis.source",
+                &[("source", &info.source)],
             ));
+            output.info(&text(if info.installed {
+                "commands.whatis.status_installed"
+            } else {
+                "commands.whatis.status_available"
+            }));
         }
         Ok(None) => {
-            output.info(&format!(
-                "❌ Package '{}' not found in {}",
-                package,
-                package_manager.name()
+            output.info(&text_with(
+                "commands.whatis.not_found",
+                &[("package", &package), ("manager", package_manager.name())],
             ));
         }
         Err(e) => {
-            output.warn(&format!("⚠️  Error checking package manager: {}", e));
+            output.warn(&text_with(
+                "commands.whatis.manager_error",
+                &[("reason", &e.to_string())],
+            ));
         }
     }
 
     // Check language-specific package managers
-    output.info("🔍 Checking language package managers...");
+    output.info(&text("commands.whatis.check_language_managers"));
     check_language_packages(&package, output, &mut found_info).await;
 
     // If nothing found, try searching
     if !found_info {
-        output.warn(&format!("⚠️  No description found for '{}'", package));
-        output.info("🔍 Searching for similar packages...");
+        output.warn(&text_with(
+            "commands.whatis.description_not_found",
+            &[("package", &package)],
+        ));
+        output.info(&text("commands.whatis.search_similar"));
 
         match package_manager.search(&package).await {
             Ok(search_result) => {
                 if !search_result.packages.is_empty() {
-                    output.info("📋 Similar packages found:");
+                    output.info(&text("commands.whatis.similar_found"));
                     for (i, pkg) in search_result.packages.iter().take(5).enumerate() {
                         let desc = pkg.description.as_deref().unwrap_or("No description");
-                        output.info(&format!("  {}. {} - {}", i + 1, pkg.name, desc));
+                        output.info(&text_with(
+                            "commands.whatis.similar_result",
+                            &[
+                                ("index", &(i + 1).to_string()),
+                                ("name", &pkg.name),
+                                ("description", desc),
+                            ],
+                        ));
                     }
                 } else {
-                    output.info("❌ No similar packages found");
+                    output.info(&text("commands.whatis.no_similar"));
                 }
             }
             Err(e) => {
-                output.warn(&format!("⚠️  Search failed: {}", e));
+                output.warn(&text_with(
+                    "commands.whatis.search_failed",
+                    &[("reason", &e.to_string())],
+                ));
             }
         }
 
-        output.info(&format!(
-            "💡 Try: pkmgr search {} to find packages",
-            package
+        output.info(&text_with(
+            "commands.whatis.search_hint",
+            &[("package", &package)],
         ));
     }
 
@@ -139,8 +170,11 @@ async fn check_language_packages(package: &str, output: &Output, found_info: &mu
             let summary = summary_line.strip_prefix("Summary:").unwrap_or("").trim();
             if !summary.is_empty() {
                 *found_info = true;
-                output.success("✅ Found Python package:");
-                output.info(&format!("🐍 {}", summary));
+                output.success(&text("commands.whatis.python_found"));
+                output.info(&text_with(
+                    "commands.whatis.python_summary",
+                    &[("summary", summary)],
+                ));
             }
         }
     }
@@ -156,8 +190,11 @@ async fn check_language_packages(package: &str, output: &Output, found_info: &mu
             .to_string();
         if !description.is_empty() && description != "undefined" {
             *found_info = true;
-            output.success("✅ Found npm package:");
-            output.info(&format!("📦 {}", description));
+            output.success(&text("commands.whatis.npm_found"));
+            output.info(&text_with(
+                "commands.whatis.npm_description",
+                &[("description", &description)],
+            ));
         }
     }
 
@@ -175,8 +212,11 @@ async fn check_language_packages(package: &str, output: &Output, found_info: &mu
             let summary = summary_line.split(':').nth(1).unwrap_or("").trim();
             if !summary.is_empty() {
                 *found_info = true;
-                output.success("✅ Found Ruby gem:");
-                output.info(&format!("💎 {}", summary));
+                output.success(&text("commands.whatis.ruby_found"));
+                output.info(&text_with(
+                    "commands.whatis.ruby_summary",
+                    &[("summary", summary)],
+                ));
             }
         }
     }
@@ -192,8 +232,11 @@ async fn check_language_packages(package: &str, output: &Output, found_info: &mu
             && first_line.contains(package)
         {
             *found_info = true;
-            output.success("✅ Found Rust crate:");
-            output.info(&format!("🦀 {}", first_line.trim()));
+            output.success(&text("commands.whatis.rust_found"));
+            output.info(&text_with(
+                "commands.whatis.rust_summary",
+                &[("summary", first_line.trim())],
+            ));
         }
     }
 }

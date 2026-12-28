@@ -47,103 +47,190 @@ impl ReportFormatter {
             Severity::Critical => "System Health: Critical",
         };
 
-        self.output.section(&format!("{} {}", emoji, title));
+        self.output.section(&crate::common::i18n::text_with(
+            "domain.doctors.report.health_heading",
+            &[("emoji", emoji), ("title", title)],
+        ));
     }
 
     /// Display summary statistics
     fn display_summary(&self, report: &HealthReport) {
-        self.output.info("📊 Health Check Summary:");
-        self.output.info(&format!(
-            "   • Total checks: {}",
-            self.output.format_count(report.stats.total() as u64)
+        self.output.info(&crate::common::i18n::text(
+            "domain.doctors.report.health.check.summary",
+        ));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.total.checks",
+            &[(
+                "value0",
+                &self
+                    .output
+                    .format_count(report.stats.total() as u64)
+                    .to_string(),
+            )],
         ));
 
         if report.stats.ok_count > 0 {
-            self.output.info(&format!(
-                "   {} {} passed",
-                Severity::Ok.emoji(),
-                self.output.format_count(report.stats.ok_count as u64)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.doctors.report.passed",
+                &[
+                    ("value0", Severity::Ok.emoji()),
+                    (
+                        "value1",
+                        &self
+                            .output
+                            .format_count(report.stats.ok_count as u64)
+                            .to_string(),
+                    ),
+                ],
             ));
         }
 
         if report.stats.info_count > 0 {
-            self.output.info(&format!(
-                "   {} {} informational",
-                Severity::Info.emoji(),
-                self.output.format_count(report.stats.info_count as u64)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.doctors.report.informational",
+                &[
+                    ("value0", Severity::Info.emoji()),
+                    (
+                        "value1",
+                        &self
+                            .output
+                            .format_count(report.stats.info_count as u64)
+                            .to_string(),
+                    ),
+                ],
             ));
         }
 
         if report.stats.warning_count > 0 {
-            self.output.warn(&format!(
-                "   {} {} warnings",
-                Severity::Warning.emoji(),
-                self.output.format_count(report.stats.warning_count as u64)
+            self.output.warn(&crate::common::i18n::text_with(
+                "domain.doctors.report.warnings",
+                &[
+                    ("value0", Severity::Warning.emoji()),
+                    (
+                        "value1",
+                        &self
+                            .output
+                            .format_count(report.stats.warning_count as u64)
+                            .to_string(),
+                    ),
+                ],
             ));
         }
 
         if report.stats.error_count > 0 {
-            self.output.error(&format!(
-                "   {} {} errors",
-                Severity::Error.emoji(),
-                self.output.format_count(report.stats.error_count as u64)
+            self.output.error(&crate::common::i18n::text_with(
+                "domain.doctors.report.errors",
+                &[
+                    ("value0", Severity::Error.emoji()),
+                    (
+                        "value1",
+                        &self
+                            .output
+                            .format_count(report.stats.error_count as u64)
+                            .to_string(),
+                    ),
+                ],
             ));
         }
 
         if report.stats.critical_count > 0 {
-            self.output.error(&format!(
-                "   {} {} critical",
-                Severity::Critical.emoji(),
-                self.output.format_count(report.stats.critical_count as u64)
+            self.output.error(&crate::common::i18n::text_with(
+                "domain.doctors.report.critical",
+                &[
+                    ("value0", Severity::Critical.emoji()),
+                    (
+                        "value1",
+                        &self
+                            .output
+                            .format_count(report.stats.critical_count as u64)
+                            .to_string(),
+                    ),
+                ],
             ));
         }
 
         if report.stats.fixable_count > 0 {
-            self.output.info(&format!(
-                "   🔧 {} auto-fixable",
-                self.output.format_count(report.stats.fixable_count as u64)
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.doctors.report.auto.fixable",
+                &[(
+                    "value0",
+                    &self
+                        .output
+                        .format_count(report.stats.fixable_count as u64)
+                        .to_string(),
+                )],
             ));
         }
     }
 
     /// Display system information
     fn display_system_info(&self, report: &HealthReport) {
-        self.output.section("System Information");
+        self.output.section(&crate::common::i18n::text(
+            "domain.doctors.report.system.information",
+        ));
 
         let info = &report.system_info;
 
-        self.output.info(&format!(
-            "🖥️  System: {} {} ({})",
-            info.distribution, info.version, info.architecture
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.system_status",
+            &[
+                ("value0", &info.distribution.to_string()),
+                ("value1", &info.version.to_string()),
+                ("value2", &info.architecture.to_string()),
+            ],
         ));
 
-        self.output.info(&format!("🐧 Kernel: {}", info.kernel));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.kernel",
+            &[("value0", &info.kernel.to_string())],
+        ));
 
-        self.output.info(&format!("🏠 Hostname: {}", info.hostname));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.hostname",
+            &[("value0", &info.hostname.to_string())],
+        ));
 
-        self.output.info(&format!("⏰ Uptime: {}", info.uptime));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.uptime",
+            &[("value0", &info.uptime.to_string())],
+        ));
 
-        self.output.info(&format!(
-            "🧠 CPU: {} cores",
-            self.output.format_count(info.cpu_count as u64)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.cpu.cores",
+            &[(
+                "value0",
+                &self.output.format_count(info.cpu_count as u64).to_string(),
+            )],
         ));
 
         let mem_used = info.memory_total.saturating_sub(info.memory_available);
-        self.output.info(&format!(
-            "💾 Memory: {} / {}",
-            self.output.format_size(mem_used),
-            self.output.format_size(info.memory_total)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.memory",
+            &[
+                ("value0", &self.output.format_size(mem_used).to_string()),
+                (
+                    "value1",
+                    &self.output.format_size(info.memory_total).to_string(),
+                ),
+            ],
         ));
 
         let disk_used = info.disk_total.saturating_sub(info.disk_available);
-        self.output.info(&format!(
-            "💿 Disk: {} / {}",
-            self.output.format_size(disk_used),
-            self.output.format_size(info.disk_total)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.disk",
+            &[
+                ("value0", &self.output.format_size(disk_used).to_string()),
+                (
+                    "value1",
+                    &self.output.format_size(info.disk_total).to_string(),
+                ),
+            ],
         ));
 
-        self.output
-            .info(&format!("📦 pkmgr: v{}", info.pkmgr_version));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.pkmgr.v",
+            &[("value0", &info.pkmgr_version.to_string())],
+        ));
     }
 
     /// Display findings grouped by category
@@ -188,7 +275,10 @@ impl ReportFormatter {
                 _ => "📋",
             };
 
-            self.output.section(&format!("{} {}", emoji, category));
+            self.output.section(&crate::common::i18n::text_with(
+                "domain.doctors.report.category_heading",
+                &[("emoji", emoji), ("category", &category)],
+            ));
 
             for finding in findings {
                 self.display_finding(finding);
@@ -214,12 +304,18 @@ impl ReportFormatter {
         }
 
         if let Some(details) = &finding.details {
-            self.output.info(&format!("     {}", details));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.doctors.report.finding_details",
+                &[("details", details)],
+            ));
         }
 
         if let Some(fix) = &finding.fix_hint {
             let fix_emoji = if finding.auto_fixable { "🔧" } else { "💡" };
-            self.output.info(&format!("     {} {}", fix_emoji, fix));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.doctors.report.finding_fix",
+                &[("emoji", fix_emoji), ("fix", fix)],
+            ));
         }
     }
 
@@ -229,32 +325,46 @@ impl ReportFormatter {
             return;
         }
 
-        self.output.section("💡 Recommendations");
+        self.output.section(&crate::common::i18n::text(
+            "domain.doctors.report.recommendations",
+        ));
 
         for recommendation in &report.recommendations {
-            self.output.info(&format!("• {}", recommendation));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.doctors.report.recommendation",
+                &[("recommendation", recommendation)],
+            ));
         }
     }
 
     /// Display footer
     fn display_footer(&self, report: &HealthReport) {
-        self.output.section("Next Steps");
+        self.output.section(&crate::common::i18n::text(
+            "domain.doctors.report.next.steps",
+        ));
 
         if report.stats.fixable_count > 0 {
-            self.output
-                .info("🔧 Run 'pkmgr doctor --fix' to apply automatic fixes");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.report.run.pkmgr.doctor.fix.to.apply.automa",
+            ));
         }
 
         if report.stats.has_issues() {
-            self.output
-                .info("📖 Review findings above and apply suggested fixes");
+            self.output.info(&crate::common::i18n::text(
+                "domain.doctors.report.review.findings.above.and.apply.sugg",
+            ));
         } else {
-            self.output.success("✅ Your system is healthy!");
+            self.output.success(&crate::common::i18n::text(
+                "domain.doctors.report.your.system.is.healthy",
+            ));
         }
 
-        self.output.info(&format!(
-            "🕐 Check completed at {}",
-            crate::format::datetime(&report.timestamp)
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.doctors.report.check.completed.at",
+            &[(
+                "value0",
+                &crate::format::datetime(&report.timestamp).to_string(),
+            )],
         ));
     }
 
@@ -284,8 +394,10 @@ impl ReportFormatter {
         });
 
         fs::write(&filename, content)?;
-        self.output
-            .success(&format!("📄 Report saved to: {}", filename.display()));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.doctors.report.report.saved.to",
+            &[("value0", &format!("{}", filename.display()))],
+        ));
 
         Ok(())
     }
@@ -507,7 +619,9 @@ impl ReportFormatter {
 
     /// Export as JSON
     fn export_json(&self, report: &HealthReport) -> Result<String> {
-        serde_json::to_string_pretty(report).context("Failed to serialize report to JSON")
+        serde_json::to_string_pretty(report).context(crate::common::i18n::text(
+            "domain.doctors.report.failed.to.serialize.report.to.json",
+        ))
     }
 
     /// Export as HTML

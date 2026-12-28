@@ -1,0 +1,6909 @@
+{
+  "meta": {
+    "language": "zh",
+    "name": "Simplified Chinese",
+    "native_name": "简体中文",
+    "direction": "ltr",
+    "version": "1.0.0",
+    "plural_categories": [
+      "other"
+    ]
+  },
+  "format": {
+    "date": "%Y年%B%d日",
+    "time": "%H:%M:%S %Z",
+    "datetime": "%Y年%B%d日 %H:%M:%S %Z",
+    "months": {
+      "month_01": "一月",
+      "month_02": "二月",
+      "month_03": "三月",
+      "month_04": "四月",
+      "month_05": "五月",
+      "month_06": "六月",
+      "month_07": "七月",
+      "month_08": "八月",
+      "month_09": "九月",
+      "month_10": "十月",
+      "month_11": "十一月",
+      "month_12": "十二月"
+    },
+    "digits": "0123456789",
+    "day_periods": {
+      "am": "上午",
+      "pm": "下午"
+    },
+    "numbers": {
+      "decimal_separator": ".",
+      "group_separator": ","
+    },
+    "rate_per_second": "每秒 {size}"
+  },
+  "plurals": {
+    "format": {
+      "bytes": {
+        "other": "{count} 字节"
+      },
+      "days": {
+        "other": "{count} 天"
+      },
+      "gigabytes": {
+        "other": "{count} 吉字节"
+      },
+      "hours": {
+        "other": "{count} 小时"
+      },
+      "kilobytes": {
+        "other": "{count} 千字节"
+      },
+      "megabytes": {
+        "other": "{count} 兆字节"
+      },
+      "minutes": {
+        "other": "{count} 分钟"
+      },
+      "seconds": {
+        "other": "{count} 秒钟"
+      },
+      "terabytes": {
+        "other": "{count} 太字节"
+      }
+    }
+  },
+  "errors": {
+    "config": {
+      "read_file": "读取配置文件失败",
+      "parse_file": "解析配置文件失败",
+      "serialize_defaults": "序列化默认配置失败",
+      "deserialize_merged": "反序列化合并后的配置文件失败",
+      "prepare_environment_overrides": "准备配置环境变量覆盖项失败",
+      "apply_environment_overrides": "应用配置环境变量覆盖项失败",
+      "serialize": "序列化配置失败",
+      "read_before_theme_save": "保存主题前读取配置失败",
+      "save_theme": "保存主题设置失败",
+      "user_directory": "无法找到平台用户目录",
+      "missing_defaults": "配置中没有默认值表",
+      "serialize_updated": "序列化更新后的配置失败",
+      "invalid_theme": "主题必须为 dark、light 或 auto",
+      "invalid_environment_variable": "配置环境变量无效：{name}",
+      "unknown_key": "{name} 中存在未知配置键",
+      "invalid_integer": "{name} 的整数值无效",
+      "invalid_number": "{name} 的数值无效",
+      "unsupported_value": "不支持 {name} 的配置值"
+    },
+    "logging": {
+      "configuration_lock": "日志配置锁已中毒",
+      "register_logger": "注册应用日志记录器失败",
+      "write_log": "错误：写入应用日志失败",
+      "duplicate_file_names": "应用日志与错误日志必须使用不同文件名",
+      "file_name_only": "日志文件必须是文件名，不能包含目录",
+      "unsupported_format": "不支持的日志格式：{format}",
+      "file_closed_during_rotation": "轮转期间日志文件已关闭",
+      "invalid_rotation": "日志轮转选项无效：{option}",
+      "invalid_retention_count": "日志保留数量无效",
+      "invalid_size": "日志大小无效",
+      "invalid_retention_age": "日志保留时长无效",
+      "missing_parent_directory": "日志文件没有父目录",
+      "invalid_level": "日志级别无效：{level}",
+      "user_home_directory": "无法找到用户主目录",
+      "local_data_directory": "无法找到本地应用数据目录",
+      "user_state_directory": "无法找到用户状态目录"
+    },
+    "archive": {
+      "access_zip_entry": "访问 ZIP 中的文件失败",
+      "binary_missing": "压缩包中未找到二进制文件“{name}”",
+      "copy_binary": "复制二进制文件失败",
+      "create_destination": "创建目标目录失败",
+      "create_directory": "创建目录失败",
+      "create_output_file": "创建输出文件失败",
+      "create_parent_directory": "创建父目录失败",
+      "create_temp_directory": "创建临时目录失败",
+      "extract_file": "解压文件失败",
+      "extract_tar": "解压 TAR 压缩包失败",
+      "extract_tar_bz2": "解压 TAR.BZ2 压缩包失败",
+      "extract_tar_gz": "解压 TAR.GZ 压缩包失败",
+      "open": "打开压缩包失败",
+      "read_zip": "读取 ZIP 压缩包失败",
+      "set_permissions": "设置权限失败",
+      "unknown_format": "无法确定压缩包格式",
+      "zip_path_escapes_destination": "ZIP 条目路径超出目标目录"
+    },
+    "download": {
+      "checksum_mismatch": "校验和不匹配：预期 {expected}，实际 {actual}",
+      "chunk": "下载数据块失败",
+      "install_completed": "安装已完成的下载失败",
+      "invalid_port": "下载 URL 没有有效端口",
+      "invalid_url": "下载 URL 无效",
+      "missing_host": "下载 URL 没有主机名",
+      "private_address": "下载 URL 解析到私有或保留地址",
+      "redirect_destination": "HTTP 重定向目标无效",
+      "redirect_limit": "超过 HTTP 重定向次数限制",
+      "redirect_location": "HTTP 重定向的 Location 标头无效",
+      "resolve_host": "无法解析下载主机名",
+      "send_http_request": "发送 HTTP 请求失败",
+      "send_request": "发送下载请求失败",
+      "unsafe_url_shape": "下载 URL 必须使用 HTTP(S) 和不含凭据的公共主机名",
+      "unsuccessful_status": "下载服务器返回失败状态",
+      "write_chunk": "将数据块写入文件失败"
+    },
+    "package": {
+      "docker_io_outdated": "❌ 请使用 'docker-ce'，不要使用 'docker.io'（版本过旧）"
+    },
+    "privilege": {
+      "requires_admin": "{operation} 需要管理员权限。请明确使用平台的管理员机制重新运行命令。"
+    },
+    "transaction": {
+      "rollback_unavailable": "本机包管理器不提供安全的反向操作，因此无法回滚事务"
+    },
+    "ui": {
+      "invalid_mode": "来自 {source} 的界面模式 `{value}` 无效；应为 auto、gui、tui 或 cli"
+    }
+  },
+  "privilege": {
+    "status": {
+      "heading": "当前权限状态",
+      "root": "正在以管理员权限运行",
+      "available": "可能可使用管理员权限；pkmgr 不会自动提升命令权限",
+      "none": "未检测到管理员权限；用户级功能仍可使用"
+    }
+  },
+  "utils": {
+    "download": {
+      "create_temp_file": "创建临时下载文件失败"
+    }
+  },
+  "app": {
+    "errors": {
+      "internal_failure": "错误：发生意外内部故障",
+      "internal_failure_details": "错误：发生意外内部故障：{details}",
+      "operation_failed": "错误：{message}",
+      "operation_interrupted": "操作已中断；已请求关闭",
+      "tls_provider_initialization": "错误：安装 TLS 加密提供程序失败"
+    },
+    "version": {
+      "build_info": "{program} {version}（{commit}），构建于 {date}"
+    },
+    "description": "CARGO_PKG_DESCRIPTION"
+  },
+  "cli": {
+    "errors": {
+      "gui_not_included": "此项目不包含 GUI 模式；请使用 `--ui tui` 或 `--ui cli`",
+      "invalid_color": "颜色值 `{value}` 无效；应为 auto 或布尔值词语",
+      "machine_output_with_tui": "机器可读或纯文本输出不能与 `--ui tui` 同时使用",
+      "parse": {
+        "argument_conflict": "参数 {argument} 不能与 {prior} 同时使用。",
+        "no_equals": "为 {argument} 赋值时必须使用等号。",
+        "invalid_value_required": "参数 {argument} 需要一个值，但未提供。",
+        "invalid_value": "参数 {argument} 的值 {value} 无效。",
+        "valid_values": "可用值：{values}",
+        "invalid_subcommand": "无法识别子命令 {subcommand}。",
+        "missing_required": "未提供以下必需参数：{arguments}",
+        "missing_subcommand": "命令 {command} 需要一个子命令。",
+        "too_many_values": "参数 {argument} 收到意外值 {value}；不接受更多值。",
+        "too_few_values": "参数 {argument} 至少需要 {minimum} 个值；实际收到 {actual} 个。",
+        "wrong_value_count": "参数 {argument} 需要 {expected} 个值；实际收到 {actual} 个。",
+        "value_validation": "参数 {argument} 的值 {value} 无效。",
+        "unknown_argument": "无法识别参数 {argument}。",
+        "invalid_utf8": "某个参数包含无效的 UTF-8。",
+        "generic": "命令行参数无效。",
+        "with_usage": "{message}\n{usage_heading} {usage}"
+      }
+    },
+    "about": "CasjaysDev 软件包管理器 - 以统一界面管理各种软件包",
+    "long_about": "通用软件包管理器，为所有软件包来源提供统一界面。\n作为现有工具的智能封装：不重复造轮子，只做增强。\n单一静态二进制文件，零依赖。",
+    "commands": {
+      "about": {
+        "about": "显示应用信息和交互式许可证界面",
+        "long_about": "显示应用信息和交互式许可证界面"
+      },
+      "install": {
+        "about": "通过系统软件包管理器安装软件包",
+        "long_about": "通过系统软件包管理器安装软件包",
+        "arguments": {
+          "packages": {
+            "help": "要安装的软件包名称",
+            "long_help": "要安装的软件包名称"
+          }
+        }
+      },
+      "remove": {
+        "about": "彻底删除软件包并执行清理",
+        "long_about": "彻底删除软件包并执行清理",
+        "arguments": {
+          "packages": {
+            "help": "要删除的软件包名称",
+            "long_help": "要删除的软件包名称"
+          }
+        }
+      },
+      "update": {
+        "about": "更新软件包（未指定目标时更新全部）",
+        "long_about": "更新软件包（未指定目标时更新全部）",
+        "arguments": {
+          "packages": {
+            "help": "要更新的软件包名称，或使用 \"all\" 更新全部",
+            "long_help": "要更新的软件包名称，或使用 \"all\" 更新全部"
+          }
+        }
+      },
+      "search": {
+        "about": "搜索系统软件包管理器",
+        "long_about": "搜索系统软件包管理器",
+        "arguments": {
+          "query": {
+            "help": "搜索词",
+            "long_help": "搜索词"
+          }
+        }
+      },
+      "list": {
+        "about": "列出软件包",
+        "long_about": "列出软件包",
+        "arguments": {
+          "list_type": {
+            "help": "列表类型：installed、available",
+            "long_help": "列表类型：installed、available"
+          }
+        }
+      },
+      "info": {
+        "about": "显示软件包详细信息",
+        "long_about": "显示软件包详细信息",
+        "arguments": {
+          "package": {
+            "help": "软件包名称",
+            "long_help": "软件包名称"
+          }
+        }
+      },
+      "where": {
+        "about": "显示安装位置/路径",
+        "long_about": "显示安装位置/路径",
+        "arguments": {
+          "package": {
+            "help": "软件包名称",
+            "long_help": "软件包名称"
+          }
+        }
+      },
+      "whatis": {
+        "about": "显示软件包说明",
+        "long_about": "显示软件包说明",
+        "arguments": {
+          "package": {
+            "help": "软件包名称",
+            "long_help": "软件包名称"
+          }
+        }
+      },
+      "fix": {
+        "about": "修复损坏的依赖和安装",
+        "long_about": "修复损坏的依赖和安装",
+        "arguments": {
+          "auto": {
+            "help": "自动应用安全修复，不进行提示",
+            "long_help": "自动应用安全修复，不进行提示"
+          },
+          "dry_run": {
+            "help": "显示将修复的内容，但不做更改",
+            "long_help": "显示将修复的内容，但不做更改"
+          },
+          "last_error": {
+            "help": "分析命令输出中的最近错误",
+            "long_help": "分析命令输出中的最近错误"
+          }
+        }
+      },
+      "node": {
+        "about": "语言版本管理",
+        "long_about": "语言版本管理",
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          },
+          "packages": {
+            "about": "对此语言运行软件包管理器操作",
+            "long_about": "对此语言运行软件包管理器操作",
+            "commands": {
+              "install": {
+                "about": "使用语言生态的软件包管理器安装软件包",
+                "long_about": "使用语言生态的软件包管理器安装软件包"
+              },
+              "remove": {
+                "about": "使用语言生态系统的包管理器移除软件包",
+                "long_about": "使用语言生态系统的包管理器移除软件包",
+                "arguments": {
+                  "packages": {
+                    "help": "要移除的软件包名称",
+                    "long_help": "要移除的软件包名称"
+                  }
+                }
+              },
+              "search": {
+                "about": "搜索语言生态系统的软件包注册表",
+                "long_about": "搜索语言生态系统的软件包注册表",
+                "arguments": {
+                  "query": {
+                    "help": "搜索词",
+                    "long_help": "搜索词"
+                  }
+                }
+              },
+              "info": {
+                "about": "显示语言软件包注册表中的软件包元数据",
+                "long_about": "显示语言软件包注册表中的软件包元数据",
+                "arguments": {
+                  "package": {
+                    "help": "软件包名称",
+                    "long_help": "软件包名称"
+                  }
+                }
+              }
+            }
+          },
+          "info": {
+            "about": "显示语言注册表中的软件包元数据",
+            "long_about": "显示语言注册表中的软件包元数据"
+          },
+          "search": {
+            "about": "搜索语言注册表",
+            "long_about": "搜索语言注册表"
+          }
+        }
+      },
+      "java": {
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          }
+        }
+      },
+      "binary": {
+        "about": "二进制程序管理",
+        "long_about": "二进制程序管理",
+        "commands": {
+          "search": {
+            "about": "搜索公开发布仓库",
+            "long_about": "搜索公开发布仓库"
+          },
+          "install": {
+            "about": "通过仓库 URL 或 owner/repository 安装发布版本",
+            "long_about": "通过仓库 URL 或 owner/repository 安装发布版本"
+          },
+          "list": {
+            "about": "列出已安装的二进制文件"
+          },
+          "update": {
+            "about": "更新一个或全部已安装的二进制文件"
+          },
+          "remove": {
+            "about": "移除已安装的二进制文件"
+          },
+          "info": {
+            "about": "显示仓库的发行版信息"
+          }
+        }
+      },
+      "iso": {
+        "about": "ISO 管理",
+        "long_about": "ISO 管理",
+        "commands": {
+          "list": {
+            "about": "显示所有支持的发行版或特定发行版版本",
+            "long_about": "显示所有支持的发行版或特定发行版版本",
+            "arguments": {
+              "distro": {
+                "help": "发行版名称（可选）",
+                "long_help": "发行版名称（可选）"
+              },
+              "downloaded": {
+                "help": "仅显示已下载的 ISO",
+                "long_help": "仅显示已下载的 ISO"
+              }
+            }
+          },
+          "install": {
+            "about": "下载 ISO",
+            "long_about": "下载 ISO",
+            "arguments": {
+              "distro": {
+                "help": "发行版名称",
+                "long_help": "发行版名称"
+              },
+              "version": {
+                "help": "版本（可选；未指定时使用当前版本）",
+                "long_help": "版本（可选；未指定时使用当前版本）"
+              }
+            }
+          },
+          "remove": {
+            "about": "删除已下载的 ISO 文件",
+            "long_about": "删除已下载的 ISO 文件",
+            "arguments": {
+              "iso_file": {
+                "help": "要删除的 ISO 文件名",
+                "long_help": "要删除的 ISO 文件名"
+              }
+            }
+          },
+          "info": {
+            "about": "显示发行版信息",
+            "long_about": "显示发行版信息",
+            "arguments": {
+              "distro": {
+                "help": "发行版名称",
+                "long_help": "发行版名称"
+              }
+            }
+          },
+          "verify": {
+            "about": "验证 ISO 校验和与签名",
+            "long_about": "验证 ISO 校验和与签名",
+            "arguments": {
+              "iso_file": {
+                "help": "要验证的 ISO 文件（可选；未指定时验证全部）",
+                "long_help": "要验证的 ISO 文件（可选；未指定时验证全部）"
+              }
+            }
+          },
+          "clean": {
+            "about": "删除旧版或重复的 ISO 文件",
+            "long_about": "删除旧版或重复的 ISO 文件"
+          }
+        }
+      },
+      "usb": {
+        "about": "USB 管理",
+        "long_about": "USB 管理",
+        "commands": {
+          "interactive": {
+            "about": "启动交互式 USB 向导",
+            "long_about": "启动交互式 USB 向导"
+          },
+          "list": {
+            "about": "列出 USB 设备",
+            "long_about": "列出 USB 设备"
+          },
+          "erase": {
+            "about": "彻底擦除 USB 设备",
+            "long_about": "彻底擦除 USB 设备"
+          },
+          "write": {
+            "about": "将单个 ISO 写入 USB（dd 方式）",
+            "long_about": "将单个 ISO 写入 USB（dd 方式）"
+          }
+        }
+      },
+      "repos": {
+        "about": "仓库管理",
+        "long_about": "仓库管理",
+        "commands": {
+          "list": {
+            "about": "列出所有已配置仓库",
+            "long_about": "列出所有已配置仓库",
+            "arguments": {
+              "name": {
+                "help": "显示指定仓库的详细信息",
+                "long_help": "显示指定仓库的详细信息"
+              }
+            }
+          },
+          "add": {
+            "about": "添加仓库",
+            "long_about": "添加仓库",
+            "arguments": {
+              "repo": {
+                "help": "要添加的仓库（URL、PPA 或软件包名称）",
+                "long_help": "要添加的仓库（URL、PPA 或软件包名称）"
+              }
+            }
+          },
+          "remove": {
+            "about": "删除仓库",
+            "long_about": "删除仓库",
+            "arguments": {
+              "repo": {
+                "help": "要删除的仓库名称",
+                "long_help": "要删除的仓库名称"
+              }
+            }
+          },
+          "update": {
+            "about": "更新仓库元数据",
+            "long_about": "更新仓库元数据"
+          },
+          "info": {
+            "about": "显示仓库信息",
+            "long_about": "显示仓库信息",
+            "arguments": {
+              "repo": {
+                "help": "仓库名称",
+                "long_help": "仓库名称"
+              }
+            }
+          }
+        }
+      },
+      "profile": {
+        "about": "配置档管理",
+        "long_about": "配置档管理",
+        "commands": {
+          "list": {
+            "about": "列出所有配置档",
+            "long_about": "列出所有配置档",
+            "arguments": {
+              "name": {
+                "help": "显示指定配置档的详细信息",
+                "long_help": "显示指定配置档的详细信息"
+              }
+            }
+          },
+          "create": {
+            "about": "创建新配置档",
+            "long_about": "创建新配置档",
+            "arguments": {
+              "name": {
+                "help": "配置档名称",
+                "long_help": "配置档名称"
+              },
+              "from_template": {
+                "help": "从模板创建（development、server、minimal、security、data-science、devops）",
+                "long_help": "从模板创建（development、server、minimal、security、data-science、devops）"
+              },
+              "copy_current": {
+                "help": "复制当前系统状态",
+                "long_help": "复制当前系统状态"
+              }
+            }
+          },
+          "use": {
+            "about": "切换到配置档",
+            "long_about": "切换到配置档",
+            "arguments": {
+              "name": {
+                "help": "配置档名称",
+                "long_help": "配置档名称"
+              }
+            }
+          },
+          "remove": {
+            "about": "删除配置档",
+            "long_about": "删除配置档",
+            "arguments": {
+              "name": {
+                "help": "配置档名称",
+                "long_help": "配置档名称"
+              }
+            }
+          },
+          "edit": {
+            "about": "使用 $EDITOR 编辑配置档",
+            "long_about": "使用 $EDITOR 编辑配置档",
+            "arguments": {
+              "name": {
+                "help": "配置档名称",
+                "long_help": "配置档名称"
+              }
+            }
+          },
+          "diff": {
+            "about": "比较两个配置档",
+            "long_about": "比较两个配置档",
+            "arguments": {
+              "profile1": {
+                "help": "第一个配置档",
+                "long_help": "第一个配置档"
+              },
+              "profile2": {
+                "help": "第二个配置档",
+                "long_help": "第二个配置档"
+              }
+            }
+          },
+          "export": {
+            "about": "将配置档导出到文件",
+            "long_about": "将配置档导出到文件",
+            "arguments": {
+              "name": {
+                "help": "配置档名称",
+                "long_help": "配置档名称"
+              },
+              "output": {
+                "help": "输出文件路径",
+                "long_help": "输出文件路径"
+              },
+              "format": {
+                "help": "导出格式（toml、json、shell、dockerfile）",
+                "long_help": "导出格式（toml、json、shell、dockerfile）"
+              }
+            }
+          },
+          "import": {
+            "about": "从文件导入配置档",
+            "long_about": "从文件导入配置档",
+            "arguments": {
+              "source": {
+                "help": "本地 TOML 或 JSON 文件路径",
+                "long_help": "本地 TOML 或 JSON 文件路径"
+              },
+              "name": {
+                "help": "覆盖配置档名称",
+                "long_help": "覆盖配置档名称"
+              }
+            }
+          },
+          "apply": {
+            "about": "应用配置档（安装所有软件包）",
+            "long_about": "应用配置档（安装所有软件包）",
+            "arguments": {
+              "name": {
+                "help": "配置档名称",
+                "long_help": "配置档名称"
+              },
+              "yes": {
+                "help": "跳过确认",
+                "long_help": "跳过确认"
+              }
+            }
+          },
+          "templates": {
+            "about": "显示可用模板",
+            "long_about": "显示可用模板"
+          }
+        }
+      },
+      "config": {
+        "about": "配置管理",
+        "long_about": "配置管理",
+        "commands": {
+          "list": {
+            "about": "列出当前生效的配置",
+            "long_about": "列出当前生效的配置"
+          },
+          "get": {
+            "about": "通过点分隔键读取当前生效的配置值",
+            "long_about": "通过点分隔键读取当前生效的配置值"
+          },
+          "set": {
+            "about": "将值保存到配置文件"
+          },
+          "remove": {
+            "about": "移除已保存的值并恢复默认值"
+          },
+          "reset": {
+            "about": "移除已保存的配置文件"
+          },
+          "theme": {
+            "about": "选择深色、浅色或自动主题"
+          }
+        }
+      },
+      "cache": {
+        "about": "缓存管理",
+        "long_about": "缓存管理",
+        "commands": {
+          "list": {
+            "about": "显示缓存内容和用量",
+            "long_about": "显示缓存内容和用量"
+          },
+          "clean": {
+            "about": "清理缓存（全部或指定类型）",
+            "long_about": "清理缓存（全部或指定类型）",
+            "arguments": {
+              "cache_type": {
+                "help": "清理指定类型的缓存",
+                "long_help": "清理指定类型的缓存"
+              },
+              "force": {
+                "help": "强制清理，不进行确认",
+                "long_help": "强制清理，不进行确认"
+              },
+              "expired": {
+                "help": "仅清理已过期条目",
+                "long_help": "仅清理已过期条目"
+              },
+              "stale": {
+                "help": "仅清理陈旧条目",
+                "long_help": "仅清理陈旧条目"
+              },
+              "orphaned": {
+                "help": "清理孤立文件",
+                "long_help": "清理孤立文件"
+              }
+            }
+          },
+          "info": {
+            "about": "显示缓存用量和位置",
+            "long_about": "显示缓存用量和位置"
+          },
+          "refresh": {
+            "about": "强制刷新所有缓存数据",
+            "long_about": "强制刷新所有缓存数据"
+          }
+        }
+      },
+      "tools": {
+        "about": "精选开发工具管理",
+        "long_about": "精选开发工具管理",
+        "commands": {
+          "list": {
+            "about": "列出精选开发工具目录或由 pkmgr 管理的安装项",
+            "long_about": "列出精选开发工具目录或由 pkmgr 管理的安装项"
+          },
+          "search": {
+            "about": "搜索精选工具目录",
+            "long_about": "搜索精选工具目录"
+          },
+          "update": {
+            "about": "更新一个或所有受管理工具",
+            "long_about": "更新一个或所有受管理工具"
+          },
+          "info": {
+            "about": "显示工具目录详情"
+          },
+          "install": {
+            "about": "安装一个或多个精选工具"
+          },
+          "configure": {
+            "about": "显示精选工具的配置指南"
+          },
+          "remove": {
+            "about": "移除由 pkmgr 管理的精选工具"
+          }
+        }
+      },
+      "doctor": {
+        "about": "系统健康检查",
+        "long_about": "系统健康检查",
+        "arguments": {
+          "full": {
+            "help": "完整全面检查",
+            "long_help": "完整全面检查"
+          },
+          "packages": {
+            "help": "仅检查软件包管理状态",
+            "long_help": "仅检查软件包管理状态"
+          },
+          "usb": {
+            "help": "USB 设备健康检查",
+            "long_help": "USB 设备健康检查"
+          },
+          "security": {
+            "help": "安全状态检查",
+            "long_help": "安全状态检查"
+          },
+          "fix": {
+            "help": "尽可能自动修复问题",
+            "long_help": "尽可能自动修复问题"
+          }
+        }
+      },
+      "shell": {
+        "about": "Shell 集成",
+        "long_about": "Shell 集成",
+        "commands": {
+          "load": {
+            "about": "加载 Shell 集成脚本",
+            "long_about": "加载 Shell 集成脚本",
+            "arguments": {
+              "shell": {
+                "help": "Shell 类型（未指定时自动检测）",
+                "long_help": "Shell 类型（未指定时自动检测）"
+              }
+            }
+          },
+          "completions": {
+            "about": "生成 Shell 补全",
+            "long_about": "生成 Shell 补全",
+            "arguments": {
+              "shell": {
+                "help": "Shell 类型（bash、zsh、fish、powershell）",
+                "long_help": "Shell 类型（bash、zsh、fish、powershell）"
+              }
+            }
+          },
+          "add": {
+            "about": "将 ~/.local/bin 添加到 PATH",
+            "long_about": "将 ~/.local/bin 添加到 PATH"
+          },
+          "remove": {
+            "about": "从 PATH 中移除 ~/.local/bin",
+            "long_about": "从 PATH 中移除 ~/.local/bin"
+          },
+          "env": {
+            "about": "显示 Shell 环境状态",
+            "long_about": "显示 Shell 环境状态"
+          }
+        }
+      },
+      "update_self": {
+        "about": "检查并执行 pkmgr 自身更新",
+        "long_about": "检查并执行 pkmgr 自身更新",
+        "arguments": {
+          "command": {
+            "help": "更新命令：check、yes 或 branch",
+            "long_help": "更新命令：check、yes 或 branch"
+          },
+          "branch": {
+            "help": "使用 branch 命令时的分支名称",
+            "long_help": "使用 branch 命令时的分支名称"
+          }
+        }
+      },
+      "python": {
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          },
+          "packages": {
+            "about": "对此语言运行软件包管理器操作",
+            "long_about": "对此语言运行软件包管理器操作",
+            "commands": {
+              "install": {
+                "about": "使用语言生态的软件包管理器安装软件包",
+                "long_about": "使用语言生态的软件包管理器安装软件包"
+              },
+              "remove": {
+                "about": "使用语言生态系统的包管理器移除软件包",
+                "long_about": "使用语言生态系统的包管理器移除软件包",
+                "arguments": {
+                  "packages": {
+                    "help": "要移除的软件包名称",
+                    "long_help": "要移除的软件包名称"
+                  }
+                }
+              },
+              "search": {
+                "about": "搜索语言生态系统的软件包注册表",
+                "long_about": "搜索语言生态系统的软件包注册表",
+                "arguments": {
+                  "query": {
+                    "help": "搜索词",
+                    "long_help": "搜索词"
+                  }
+                }
+              },
+              "info": {
+                "about": "显示语言软件包注册表中的软件包元数据",
+                "long_about": "显示语言软件包注册表中的软件包元数据",
+                "arguments": {
+                  "package": {
+                    "help": "软件包名称",
+                    "long_help": "软件包名称"
+                  }
+                }
+              }
+            }
+          },
+          "info": {
+            "about": "显示语言注册表中的软件包元数据",
+            "long_about": "显示语言注册表中的软件包元数据"
+          },
+          "search": {
+            "about": "搜索语言注册表",
+            "long_about": "搜索语言注册表"
+          }
+        }
+      },
+      "go": {
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          },
+          "packages": {
+            "about": "对此语言运行软件包管理器操作",
+            "long_about": "对此语言运行软件包管理器操作",
+            "commands": {
+              "install": {
+                "about": "使用语言生态的软件包管理器安装软件包",
+                "long_about": "使用语言生态的软件包管理器安装软件包"
+              },
+              "remove": {
+                "about": "使用语言生态系统的包管理器移除软件包",
+                "long_about": "使用语言生态系统的包管理器移除软件包",
+                "arguments": {
+                  "packages": {
+                    "help": "要移除的软件包名称",
+                    "long_help": "要移除的软件包名称"
+                  }
+                }
+              },
+              "search": {
+                "about": "搜索语言生态系统的软件包注册表",
+                "long_about": "搜索语言生态系统的软件包注册表",
+                "arguments": {
+                  "query": {
+                    "help": "搜索词",
+                    "long_help": "搜索词"
+                  }
+                }
+              },
+              "info": {
+                "about": "显示语言软件包注册表中的软件包元数据",
+                "long_about": "显示语言软件包注册表中的软件包元数据",
+                "arguments": {
+                  "package": {
+                    "help": "软件包名称",
+                    "long_help": "软件包名称"
+                  }
+                }
+              }
+            }
+          },
+          "info": {
+            "about": "显示语言注册表中的软件包元数据",
+            "long_about": "显示语言注册表中的软件包元数据"
+          },
+          "search": {
+            "about": "搜索语言注册表",
+            "long_about": "搜索语言注册表"
+          }
+        }
+      },
+      "rust": {
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          },
+          "packages": {
+            "about": "对此语言运行软件包管理器操作",
+            "long_about": "对此语言运行软件包管理器操作",
+            "commands": {
+              "install": {
+                "about": "使用语言生态的软件包管理器安装软件包",
+                "long_about": "使用语言生态的软件包管理器安装软件包"
+              },
+              "remove": {
+                "about": "使用语言生态系统的包管理器移除软件包",
+                "long_about": "使用语言生态系统的包管理器移除软件包",
+                "arguments": {
+                  "packages": {
+                    "help": "要移除的软件包名称",
+                    "long_help": "要移除的软件包名称"
+                  }
+                }
+              },
+              "search": {
+                "about": "搜索语言生态系统的软件包注册表",
+                "long_about": "搜索语言生态系统的软件包注册表",
+                "arguments": {
+                  "query": {
+                    "help": "搜索词",
+                    "long_help": "搜索词"
+                  }
+                }
+              },
+              "info": {
+                "about": "显示语言软件包注册表中的软件包元数据",
+                "long_about": "显示语言软件包注册表中的软件包元数据",
+                "arguments": {
+                  "package": {
+                    "help": "软件包名称",
+                    "long_help": "软件包名称"
+                  }
+                }
+              }
+            }
+          },
+          "info": {
+            "about": "显示语言注册表中的软件包元数据",
+            "long_about": "显示语言注册表中的软件包元数据"
+          },
+          "search": {
+            "about": "搜索语言注册表",
+            "long_about": "搜索语言注册表"
+          }
+        }
+      },
+      "ruby": {
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          },
+          "packages": {
+            "about": "对此语言运行软件包管理器操作",
+            "long_about": "对此语言运行软件包管理器操作",
+            "commands": {
+              "install": {
+                "about": "使用语言生态的软件包管理器安装软件包",
+                "long_about": "使用语言生态的软件包管理器安装软件包"
+              },
+              "remove": {
+                "about": "使用语言生态系统的包管理器移除软件包",
+                "long_about": "使用语言生态系统的包管理器移除软件包",
+                "arguments": {
+                  "packages": {
+                    "help": "要移除的软件包名称",
+                    "long_help": "要移除的软件包名称"
+                  }
+                }
+              },
+              "search": {
+                "about": "搜索语言生态系统的软件包注册表",
+                "long_about": "搜索语言生态系统的软件包注册表",
+                "arguments": {
+                  "query": {
+                    "help": "搜索词",
+                    "long_help": "搜索词"
+                  }
+                }
+              },
+              "info": {
+                "about": "显示语言软件包注册表中的软件包元数据",
+                "long_about": "显示语言软件包注册表中的软件包元数据",
+                "arguments": {
+                  "package": {
+                    "help": "软件包名称",
+                    "long_help": "软件包名称"
+                  }
+                }
+              }
+            }
+          },
+          "info": {
+            "about": "显示语言注册表中的软件包元数据",
+            "long_about": "显示语言注册表中的软件包元数据"
+          },
+          "search": {
+            "about": "搜索语言注册表",
+            "long_about": "搜索语言注册表"
+          }
+        }
+      },
+      "php": {
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          },
+          "packages": {
+            "about": "对此语言运行软件包管理器操作",
+            "long_about": "对此语言运行软件包管理器操作",
+            "commands": {
+              "install": {
+                "about": "使用语言生态的软件包管理器安装软件包",
+                "long_about": "使用语言生态的软件包管理器安装软件包"
+              },
+              "remove": {
+                "about": "使用语言生态系统的包管理器移除软件包",
+                "long_about": "使用语言生态系统的包管理器移除软件包",
+                "arguments": {
+                  "packages": {
+                    "help": "要移除的软件包名称",
+                    "long_help": "要移除的软件包名称"
+                  }
+                }
+              },
+              "search": {
+                "about": "搜索语言生态系统的软件包注册表",
+                "long_about": "搜索语言生态系统的软件包注册表",
+                "arguments": {
+                  "query": {
+                    "help": "搜索词",
+                    "long_help": "搜索词"
+                  }
+                }
+              },
+              "info": {
+                "about": "显示语言软件包注册表中的软件包元数据",
+                "long_about": "显示语言软件包注册表中的软件包元数据",
+                "arguments": {
+                  "package": {
+                    "help": "软件包名称",
+                    "long_help": "软件包名称"
+                  }
+                }
+              }
+            }
+          },
+          "info": {
+            "about": "显示语言注册表中的软件包元数据",
+            "long_about": "显示语言注册表中的软件包元数据"
+          },
+          "search": {
+            "about": "搜索语言注册表",
+            "long_about": "搜索语言注册表"
+          }
+        }
+      },
+      "dotnet": {
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          },
+          "packages": {
+            "about": "对此语言运行软件包管理器操作",
+            "long_about": "对此语言运行软件包管理器操作",
+            "commands": {
+              "install": {
+                "about": "使用语言生态的软件包管理器安装软件包",
+                "long_about": "使用语言生态的软件包管理器安装软件包"
+              },
+              "remove": {
+                "about": "使用语言生态系统的包管理器移除软件包",
+                "long_about": "使用语言生态系统的包管理器移除软件包",
+                "arguments": {
+                  "packages": {
+                    "help": "要移除的软件包名称",
+                    "long_help": "要移除的软件包名称"
+                  }
+                }
+              },
+              "search": {
+                "about": "搜索语言生态系统的软件包注册表",
+                "long_about": "搜索语言生态系统的软件包注册表",
+                "arguments": {
+                  "query": {
+                    "help": "搜索词",
+                    "long_help": "搜索词"
+                  }
+                }
+              },
+              "info": {
+                "about": "显示语言软件包注册表中的软件包元数据",
+                "long_about": "显示语言软件包注册表中的软件包元数据",
+                "arguments": {
+                  "package": {
+                    "help": "软件包名称",
+                    "long_help": "软件包名称"
+                  }
+                }
+              }
+            }
+          },
+          "info": {
+            "about": "显示语言注册表中的软件包元数据",
+            "long_about": "显示语言注册表中的软件包元数据"
+          },
+          "search": {
+            "about": "搜索语言注册表",
+            "long_about": "搜索语言注册表"
+          }
+        }
+      },
+      "perl": {
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          },
+          "packages": {
+            "about": "对此语言运行软件包管理器操作",
+            "long_about": "对此语言运行软件包管理器操作",
+            "commands": {
+              "install": {
+                "about": "使用语言生态的软件包管理器安装软件包",
+                "long_about": "使用语言生态的软件包管理器安装软件包"
+              },
+              "remove": {
+                "about": "使用语言生态系统的包管理器移除软件包",
+                "long_about": "使用语言生态系统的包管理器移除软件包",
+                "arguments": {
+                  "packages": {
+                    "help": "要移除的软件包名称",
+                    "long_help": "要移除的软件包名称"
+                  }
+                }
+              },
+              "search": {
+                "about": "搜索语言生态系统的软件包注册表",
+                "long_about": "搜索语言生态系统的软件包注册表",
+                "arguments": {
+                  "query": {
+                    "help": "搜索词",
+                    "long_help": "搜索词"
+                  }
+                }
+              },
+              "info": {
+                "about": "显示语言软件包注册表中的软件包元数据",
+                "long_about": "显示语言软件包注册表中的软件包元数据",
+                "arguments": {
+                  "package": {
+                    "help": "软件包名称",
+                    "long_help": "软件包名称"
+                  }
+                }
+              }
+            }
+          },
+          "info": {
+            "about": "显示语言注册表中的软件包元数据",
+            "long_about": "显示语言注册表中的软件包元数据"
+          },
+          "search": {
+            "about": "搜索语言注册表",
+            "long_about": "搜索语言注册表"
+          }
+        }
+      },
+      "lua": {
+        "commands": {
+          "install": {
+            "about": "安装运行时版本或语言软件包",
+            "long_about": "安装运行时版本或语言软件包"
+          },
+          "use": {
+            "about": "为此用户选择已安装的运行时版本",
+            "long_about": "为此用户选择已安装的运行时版本"
+          },
+          "list": {
+            "about": "列出由 pkmgr 安装的运行时版本",
+            "long_about": "列出由 pkmgr 安装的运行时版本"
+          },
+          "remove": {
+            "about": "删除由 pkmgr 安装的非活动运行时版本",
+            "long_about": "删除由 pkmgr 安装的非活动运行时版本"
+          },
+          "current": {
+            "about": "显示已选运行时版本",
+            "long_about": "显示已选运行时版本"
+          },
+          "packages": {
+            "about": "对此语言运行软件包管理器操作",
+            "long_about": "对此语言运行软件包管理器操作",
+            "commands": {
+              "install": {
+                "about": "使用语言生态的软件包管理器安装软件包",
+                "long_about": "使用语言生态的软件包管理器安装软件包"
+              },
+              "remove": {
+                "about": "使用语言生态系统的包管理器移除软件包",
+                "long_about": "使用语言生态系统的包管理器移除软件包",
+                "arguments": {
+                  "packages": {
+                    "help": "要移除的软件包名称",
+                    "long_help": "要移除的软件包名称"
+                  }
+                }
+              },
+              "search": {
+                "about": "搜索语言生态系统的软件包注册表",
+                "long_about": "搜索语言生态系统的软件包注册表",
+                "arguments": {
+                  "query": {
+                    "help": "搜索词",
+                    "long_help": "搜索词"
+                  }
+                }
+              },
+              "info": {
+                "about": "显示语言软件包注册表中的软件包元数据",
+                "long_about": "显示语言软件包注册表中的软件包元数据",
+                "arguments": {
+                  "package": {
+                    "help": "软件包名称",
+                    "long_help": "软件包名称"
+                  }
+                }
+              }
+            }
+          },
+          "info": {
+            "about": "显示语言注册表中的软件包元数据",
+            "long_about": "显示语言注册表中的软件包元数据"
+          },
+          "search": {
+            "about": "搜索语言注册表",
+            "long_about": "搜索语言注册表"
+          }
+        }
+      }
+    },
+    "after_help": "退出代码：\n  0  成功\n  1  一般或运行时故障\n  2  用法错误\n  65 输入数据无效\n  66 未找到输入或资源\n  69 所需服务或功能不可用\n  74 输入/输出错误\n  75 临时故障\n  77 权限被拒绝或身份验证失败\n  78 配置无效",
+    "help": {
+      "usage_heading": "用法：",
+      "commands_heading": "命令",
+      "arguments_heading": "参数",
+      "options_heading": "选项"
+    },
+    "arguments": {
+      "force": {
+        "help": "强制覆盖安全检查和确认"
+      },
+      "quiet": {
+        "help": "仅显示精简输出"
+      },
+      "verbose": {
+        "help": "显示操作详情"
+      },
+      "debug": {
+        "help": "启用调试输出"
+      },
+      "licenses": {
+        "help": "显示许可证和第三方署名信息"
+      },
+      "color": {
+        "help": "ANSI 输出：自动、开启或关闭"
+      },
+      "format": {
+        "help": "选择表格、JSON 或纯文本输出"
+      },
+      "ui": {
+        "help": "选择界面模式"
+      },
+      "shell_flag": {
+        "help": "显示 shell 补全代码或 rc 文件初始化命令"
+      },
+      "yes": {
+        "help": "自动确认所有提示"
+      },
+      "dry_run": {
+        "help": "显示执行前的预期结果"
+      },
+      "explain": {
+        "help": "显示将要执行的底层命令"
+      },
+      "profile": {
+        "help": "使用指定的配置配置文件"
+      },
+      "arch": {
+        "help": "指定目标架构"
+      },
+      "target_version": {
+        "help": "指定目标版本"
+      },
+      "global": {
+        "help": "强制进行系统级安装"
+      },
+      "user": {
+        "help": "强制安装到用户空间"
+      }
+    }
+  },
+  "commands": {
+    "about": {
+      "built": "构建时间：{date}",
+      "commit": "提交：{commit}",
+      "license_hint": "运行 `pkmgr --licenses` 查看许可证和第三方归属信息。",
+      "license_title": "pkmgr {version} · {commit} · {date}",
+      "menu": {
+        "about": "关于 pkmgr",
+        "licenses": "许可证 / 致谢",
+        "prompt": "pkmgr",
+        "quit": "退出",
+        "selection_failed": "无法读取“关于”菜单的选择"
+      },
+      "version": "版本：{version}",
+      "website": "网站：{url}",
+      "license_navigation": "↑/↓ 或 PgUp/PgDn 滚动 · Home/End 跳转 · q 或 Esc 关闭"
+    },
+    "doctor": {
+      "full_health_check": "🏥 正在执行完整系统健康检查",
+      "health_check": "🏥 正在执行系统健康检查",
+      "package_health_check": "📦 正在检查软件包管理状态",
+      "security_check": "🔐 正在检查安全状态",
+      "usb_health_check": "💾 正在检查 USB 设备健康状态"
+    },
+    "info": {
+      "description": "📚 说明：{description}",
+      "failed": "❌ 获取软件包信息失败：{reason}",
+      "found": "✅ 找到软件包：{name}",
+      "header": "📌 软件包信息：{package}",
+      "installed": "📥 已安装：{status}",
+      "manager_create_failed": "创建软件包管理器失败",
+      "name": "📦 名称：{name}",
+      "no_similar": "❌ 未找到相似软件包",
+      "not_found": "⚠️  在 {manager} 中未找到软件包“{package}”",
+      "search_failed": "⚠️  搜索失败：{reason}",
+      "searching": "🔍 正在使用 {manager} 搜索软件包信息",
+      "similar_found": "📋 找到相似软件包：",
+      "similar_result": "  • {name} - {description}",
+      "similar_search": "🔍 正在搜索相似软件包...",
+      "size": "💾 大小：{size}",
+      "source": "📂 来源：{source}",
+      "version": "🏷️  版本：{version}"
+    },
+    "install": {
+      "already_installed": "📦 {package} 已安装",
+      "error": "❌ 安装 {package} 时出错：{reason}",
+      "failed": "❌ 安装 {package} 失败：{reason}",
+      "failed_error": "部分软件包安装失败",
+      "header": "📦 正在安装软件包",
+      "manager_create_failed": "创建软件包管理器失败",
+      "manager_unavailable": "没有可用的软件包管理器",
+      "no_packages": "未指定软件包",
+      "progress": "正在安装 {package}",
+      "scope": "软件包安装",
+      "success": "✅ 已安装 {package}",
+      "summary_failed": "❌ {count} 个软件包安装失败：{packages}",
+      "summary_header": "📊 安装摘要",
+      "summary_success": "✅ 已安装 {count} 个软件包：{packages}"
+    },
+    "list": {
+      "available_header": "📋 可用软件包",
+      "available_warning": "⚠️  列出所有可用软件包可能会产生很长的列表",
+      "example_editor": "     pkmgr search editor",
+      "example_python": "     pkmgr search python",
+      "example_web": "     pkmgr search web",
+      "examples": "💡 示例：",
+      "failed": "❌ 列出软件包失败：{reason}",
+      "found_installed": "✅ 找到 {count} 个已安装软件包：",
+      "installed_from": "🔍 正在列出 {manager} 中的软件包...",
+      "installed_header": "📦 已安装软件包",
+      "manager": "软件包管理器：{manager}",
+      "more": "... 以及另外 {count} 个软件包",
+      "no_packages": "⚠️  未找到软件包",
+      "package": "  📦 {name}（{version}）",
+      "package_description": "  📦 {name}（{version}）- {description}",
+      "search_hint": "💡 使用 'pkmgr search <query>' 查找指定软件包",
+      "total": "📊 共 {count} 个软件包",
+      "verbose_hint": "💡 使用 --verbose 查看全部软件包",
+      "manager_create_failed": "创建软件包管理器失败"
+    },
+    "profile": {
+      "apply_warning": "这将应用配置档“{name}”中的所有受支持设置和软件包。配置档中保存的 Shell 命令不会执行。",
+      "cancelled": "已取消应用配置档",
+      "confirm_apply": "继续？",
+      "create_command": "  pkmgr profile create <name> --from-template <template>",
+      "create_hint": "\n使用以下命令从模板创建配置档：",
+      "template": "{name} - {description}",
+      "template_package_count": "  包含 {count} 个软件包",
+      "templates_title": "可用配置档模板"
+    },
+    "recovery": {
+      "analysis_title": "错误恢复分析",
+      "applied_fix": "✅ 已应用修复：{description}",
+      "apply_suggestions_hint": "💡 运行 'pkmgr fix --last-error' 应用建议的修复",
+      "applying_fixes": "正在修复：{pattern}",
+      "attempting_auto_recovery": "🔧 正在尝试自动恢复：{pattern}",
+      "automatic_recovery_hint": "命令失败时将自动触发错误恢复",
+      "broken_dependencies": "⚠️  检测到损坏的依赖",
+      "categories_title": "恢复类别",
+      "category_count": "   • {category}：{count} 种模式",
+      "check_complete": "✅ 系统恢复检查完成",
+      "checking_dependencies": "正在检查损坏的依赖...",
+      "checking_disk_space": "正在检查磁盘空间...",
+      "checking_locks": "正在检查软件包管理器锁...",
+      "checking_repositories": "正在检查仓库配置...",
+      "clean_cache_hint": "建议运行 'pkmgr cache clean' 释放空间",
+      "clear_locks_hint": "如果没有操作正在运行，请执行 'pkmgr fix --auto' 清除锁",
+      "common_issues_title": "正在检查常见问题",
+      "database_title": "🔧 恢复模式数据库：",
+      "disk_space_ok": "✓ 磁盘空间充足",
+      "error_analysis_title": "错误分析",
+      "expired_keys": "⚠️  找到 {count} 个过期 GPG 密钥",
+      "fix_dependencies_hint": "运行 'pkmgr fix --auto' 修复依赖",
+      "lock_found": "⚠️  找到锁文件：{path}",
+      "lock_reason_interrupted": "  • 先前的操作被中断",
+      "lock_reason_manager": "  • 另一个软件包管理器正在运行",
+      "lock_reason_update": "  • 系统正在更新",
+      "locks_detected": "检测到软件包管理器锁，可能由以下原因造成：",
+      "low_disk_space": "⚠️  {path} 磁盘空间不足：已使用 {percent}%",
+      "manual_intervention_hint": "此错误可能需要手动处理",
+      "no_broken_dependencies": "✓ 未发现损坏的依赖",
+      "no_locks": "✓ 未发现软件包管理器锁",
+      "no_patterns_matched": "没有匹配的已知错误模式",
+      "no_recent_errors": "未找到可供分析的近期错误",
+      "pattern_arch": "   • Arch 模式：{count}",
+      "pattern_common": "   • 常见模式：{count}",
+      "pattern_debian": "   • Debian 模式：{count}",
+      "pattern_fedora": "   • Fedora 模式：{count}",
+      "pattern_total": "   • 模式总数：{count}",
+      "recovered_automatically": "✅ 已自动恢复错误",
+      "refresh_keys_hint": "运行 'pkmgr fix --auto' 刷新密钥",
+      "success_rate": "   • 成功率：{:.0}%",
+      "system_title": "系统恢复",
+      "valid_keys": "✓ 所有 GPG 密钥均有效",
+      "would_fix_dependencies": "将修复损坏的依赖",
+      "would_refresh_keys": "将刷新过期密钥",
+      "would_remove_locks": "将删除陈旧锁文件",
+      "error_log_read_failed": "读取错误日志失败",
+      "error_path_parent_missing": "最近错误的路径没有父目录"
+    },
+    "remove": {
+      "cancelled": "已取消删除软件包",
+      "confirm_prompt": "要删除这些软件包吗：{packages}？",
+      "confirmation_required": "删除软件包需要交互式确认；请使用 --yes 重新运行以明确确认",
+      "error": "❌ 删除 {package} 时出错：{reason}",
+      "failed": "❌ 删除 {package} 失败：{reason}",
+      "failed_error": "部分软件包删除失败",
+      "header": "🗑️  正在删除软件包",
+      "manager_create_failed": "创建软件包管理器失败",
+      "manager_unavailable": "没有可用的软件包管理器",
+      "no_packages": "未指定软件包",
+      "not_installed": "⚠️  {package} 未安装",
+      "progress": "正在删除 {package}",
+      "scope": "软件包删除",
+      "success": "✅ 已删除 {package}",
+      "summary_failed": "❌ {count} 个软件包删除失败：{packages}",
+      "summary_header": "📊 删除摘要",
+      "summary_success": "✅ 已删除 {count} 个软件包：{packages}"
+    },
+    "repos": {
+      "add_title": "正在添加仓库",
+      "community_title": "\n社区仓库：",
+      "components": "组件：{components}",
+      "configured_title": "已配置仓库",
+      "description": "说明：{description}",
+      "details_title": "仓库：{name}",
+      "entry": "  {name} - {url} [{status}]",
+      "expires": "  过期时间：{date}",
+      "fingerprint": "  指纹：{fingerprint}",
+      "gpg_title": "\nGPG 密钥信息：",
+      "key_expired": "  警告：GPG 密钥已过期！",
+      "key_refresh_needed": "  GPG 密钥需要刷新（超过 30 天）",
+      "key_url": "  密钥 URL：{url}",
+      "none_configured": "未配置其他仓库",
+      "not_found": "未找到仓库“{name}”",
+      "official_title": "官方仓库：",
+      "package_count": "\n可用软件包：{count}",
+      "remove_title": "正在删除仓库",
+      "status": "{status}",
+      "suites": "发行套件：{suites}",
+      "trust_level": "信任级别：{level}",
+      "type": "类型：{type}",
+      "update_title": "正在更新仓库元数据",
+      "url": "URL：{url}",
+      "user_title": "\n用户添加的仓库：",
+      "vendor": "供应商：{vendor}",
+      "vendor_entry": "  {name}（{vendor}）- {url} [{status}]",
+      "verified_title": "\n已验证供应商仓库：",
+      "types": {
+        "apt": "apt",
+        "yum": "yum",
+        "dnf": "dnf",
+        "zypper": "zypper",
+        "pacman": "pacman",
+        "aur": "AUR",
+        "homebrew": "Homebrew",
+        "winget": "winget",
+        "chocolatey": "Chocolatey",
+        "scoop": "Scoop",
+        "flatpak": "Flatpak",
+        "snap": "Snap",
+        "appimage": "AppImage",
+        "custom": "自定义：{value}"
+      },
+      "trust": {
+        "official": "官方",
+        "verified": "已验证",
+        "community": "社区",
+        "corporate": "企业",
+        "unknown": "未知"
+      },
+      "enabled": "已启用",
+      "disabled": "已禁用"
+    },
+    "scope": {
+      "global_required": "{operation} 会更改系统软件包状态；请使用 --global 重新运行命令，并以所需管理员权限调用 pkmgr",
+      "user_scope_unavailable": "{operation} 使用系统原生软件包管理器，不提供用户范围模式"
+    },
+    "search": {
+      "failed": "❌ 搜索失败：{reason}",
+      "failure_hint": "💡 请检查网络连接后重试",
+      "found": "✅ 找到 {count} 个软件包：",
+      "header": "🔍 正在搜索：{}",
+      "info_hint": "💡 使用 'pkmgr info <package>' 查看详细信息",
+      "installed_suffix": " [已安装]",
+      "manager_create_failed": "创建软件包管理器失败",
+      "more": "... 以及另外 {count} 个软件包",
+      "no_results": "⚠️  未找到与“{query}”匹配的软件包",
+      "no_results_hint": "💡 请尝试其他搜索词或检查软件包名称",
+      "repositories": "🔍 正在 {manager} 仓库中搜索...",
+      "result": "  📦 {name}（{version}）{status} - {description}"
+    },
+    "shell": {
+      "completions_installed": "✅ 已为 {shell} 安装补全",
+      "completions_new_shell": "💡 补全将在新 Shell 中生效",
+      "create_completion_directory_failed": "创建补全目录失败",
+      "default_bash_hint": "默认使用 Bash。请用以下命令指定 Shell：pkmgr shell load <shell>",
+      "detect_failed": "⚠️  无法检测 Shell 类型",
+      "install_instruction": "{instruction}",
+      "install_permanently": "永久安装方法：",
+      "installing_completions": "📝 正在将补全安装到：{path}",
+      "integration_installed": "✅ Shell 集成似乎已安装",
+      "no_completion_directory": "💡 {shell} 没有标准补全目录",
+      "path_add_apply": "应用方法：eval \"$(pkmgr shell add)\"",
+      "path_add_generated": "已生成 PATH 修改脚本",
+      "path_remove_apply": "应用方法：eval \"$(pkmgr shell remove)\"",
+      "path_remove_generated": "已生成 PATH 移除脚本",
+      "reload_bash": "💡 使用以下命令重新加载：source ~/.bashrc",
+      "reload_zsh": "💡 使用以下命令重新加载：source ~/.zshrc",
+      "reload_zsh_compinit": "   或运行：rm -f ~/.zcompdump && compinit",
+      "save_completion_output": "   将以上输出保存到适当位置",
+      "write_completion_file_failed": "写入补全文件失败"
+    },
+    "tools": {
+      "config_directory": "配置目录：{path}",
+      "configuration": "配置：{instructions}",
+      "continue_config": "继续配置：{path}",
+      "continue_hint": "编辑此文件以添加模型和上下文提供程序。",
+      "data_directory": "数据和模型目录：{path}",
+      "executable": "可执行文件：{executable}",
+      "garage_config": "Garage 配置：{path}",
+      "garage_hint": "启动 Garage 前请检查复制和绑定设置。",
+      "localai_hint": "使用 `local-ai run` 启动 LocalAI；仅从可信来源下载模型。",
+      "mise_config": "Mise 配置：{path}",
+      "mise_hint": "在 Shell 中使用 `mise activate <shell>` 激活，并使用 `mise use <tool>@<version>` 安装运行时。",
+      "no_search_results": "没有精选工具匹配此搜索。",
+      "none_installed": "没有精选工具被记录为已安装。",
+      "not_in_catalog": "{name} 不在精选工具目录中",
+      "not_installed": "{name} 未记录为由 pkmgr 安装",
+      "release_source": "发布来源：{repository}",
+      "tabby_hint": "使用 `tabby serve --device cpu` 启动 Tabby，或选择受支持的加速器。",
+      "table": {
+        "category": "类别",
+        "description": "说明",
+        "managed_paths": "受管理路径",
+        "release_source": "发布来源",
+        "scope": "范围",
+        "source": "来源",
+        "tool": "工具",
+        "version": "版本"
+      },
+      "no_configuration": "{name} 没有由 pkmgr 管理的配置文件。请使用其文档说明的命令行选项或配置文件。",
+      "downloading": "正在下载 {name} {version}",
+      "checksum_unavailable": "此资源没有已发布的校验和。",
+      "stale_companion": "更新已安装；陈旧的受管理伴随项仍有记录：{error}",
+      "removed_from_catalog": "{name} 已不在精选目录中",
+      "release_not_found": "未找到已发布版本",
+      "up_to_date": "{name} 已是最新版本（{version}）",
+      "managed_path_mismatch": "拒绝删除与精选工具受管理可执行文件不匹配的路径",
+      "removed": "已删除 {name}",
+      "installed": "已安装 {name} {version}",
+      "installed_to": "安装到：{paths}",
+      "catalog": {
+        "atuin": {
+          "description": "Shell 历史记录同步与搜索"
+        },
+        "age": {
+          "description": "现代文件加密工具"
+        },
+        "act": {
+          "description": "在本地运行 GitHub Actions"
+        },
+        "bat": {
+          "description": "支持语法高亮的 cat 替代工具"
+        },
+        "bottom": {
+          "description": "系统进程和资源监视器"
+        },
+        "delta": {
+          "description": "支持语法高亮的 Git 分页器"
+        },
+        "dust": {
+          "description": "磁盘用量可视化工具"
+        },
+        "duf": {
+          "description": "磁盘用量工具"
+        },
+        "fd": {
+          "description": "简单快速的文件查找器"
+        },
+        "fastfetch": {
+          "description": "系统信息显示工具"
+        },
+        "fzf": {
+          "description": "命令行模糊查找器"
+        },
+        "gh": {
+          "description": "GitHub 命令行客户端"
+        },
+        "gitleaks": {
+          "description": "检测 Git 仓库中的密钥"
+        },
+        "glow": {
+          "description": "终端 Markdown 阅读器"
+        },
+        "garage": {
+          "description": "自托管 S3 兼容对象存储",
+          "configuration": "Garage 首次运行时会创建配置和数据目录；启动前请检查绑定地址和复制设置。"
+        },
+        "jq": {
+          "description": "命令行 JSON 处理器"
+        },
+        "just": {
+          "description": "项目任务命令运行器"
+        },
+        "helm": {
+          "description": "Kubernetes 软件包管理器"
+        },
+        "lazygit": {
+          "description": "Git 终端界面"
+        },
+        "minikube": {
+          "description": "本地 Kubernetes 开发集群",
+          "configuration": "请单独安装 kubectl，然后运行 `minikube start` 创建本地集群。"
+        },
+        "mise": {
+          "description": "多语言开发工具和运行时管理器",
+          "configuration": "运行 `mise activate` 配置 Shell，并使用 `mise use --global <tool>@<version>` 安装运行时。"
+        },
+        "ollama": {
+          "description": "在本地运行大型语言模型",
+          "configuration": "运行 `ollama serve` 启动本地服务，然后运行 `ollama pull <model>` 下载模型。"
+        },
+        "procs": {
+          "description": "现代进程查看器"
+        },
+        "ripgrep": {
+          "description": "快速递归文本搜索"
+        },
+        "sops": {
+          "description": "用于机密信息的加密文件编辑器",
+          "configuration": "加密文件前，请配置受支持的 age、PGP 或云 KMS 密钥。"
+        },
+        "shellcheck": {
+          "description": "Shell 脚本静态分析工具"
+        },
+        "shfmt": {
+          "description": "Shell 脚本格式化工具"
+        },
+        "starship": {
+          "description": "跨 Shell 提示符"
+        },
+        "tilt": {
+          "description": "本地 Kubernetes 开发工作流",
+          "configuration": "为项目创建 Tiltfile，然后在其目录中运行 `tilt up`。"
+        },
+        "yq": {
+          "description": "命令行 YAML、JSON 和 XML 处理器"
+        },
+        "uv": {
+          "description": "快速 Python 软件包和项目管理器"
+        },
+        "zoxide": {
+          "description": "智能目录导航工具"
+        }
+      },
+      "category": {
+        "developer": "开发",
+        "infrastructure": "基础设施",
+        "security": "安全"
+      },
+      "scope": {
+        "user": "用户",
+        "system": "系统"
+      },
+      "home_missing": "无法找到当前用户的主目录",
+      "create_path_failed": "正在创建 {path}",
+      "write_path_failed": "正在写入 {path}",
+      "fetching_releases": "正在获取 {name} 的发布版本",
+      "asset_not_found": "没有发布资源与 {os}/{arch} 匹配",
+      "refuse_untracked_path": "拒绝替换未跟踪路径 {path}",
+      "refuse_non_regular_path": "拒绝替换非普通文件的受管理路径",
+      "inspect_target_failed": "无法检查目标安装路径",
+      "checksum_asset_missing": "已发布校验和清单中不包含所选资源",
+      "archive_executable_missing": "发布压缩包中没有 {executable}",
+      "stage_previous_failed": "无法安全暂存先前受管理的可执行文件：{error}",
+      "install_stage_failed": "无法安装已暂存工具",
+      "save_record_failed": "无法保存受管理工具记录",
+      "remove_stage_failed": "无法删除已暂存的先前可执行文件",
+      "remove_outside_scope": "拒绝删除记录的安装范围之外的受管理路径",
+      "resolve_install_dir_failed": "无法解析受管理安装目录",
+      "executable_parent_missing": "受管理可执行文件路径没有父目录",
+      "resolve_executable_dir_failed": "无法解析受管理可执行文件目录",
+      "changed_directory_link": "拒绝通过已更改的目录链接删除受管理路径",
+      "remove_recorded_file_failed": "无法删除记录的受管理文件",
+      "remove_non_regular_file": "拒绝删除非普通文件的受管理路径",
+      "inspect_recorded_file_failed": "无法检查记录的受管理文件",
+      "system_privileges_required": "系统范围安装需要明确以特权方式调用；请使用所需系统权限重新运行",
+      "program_files_missing": "系统范围安装无法使用 ProgramFiles",
+      "invalid_download_url": "发布版本包含无效下载 URL",
+      "invalid_release_url": "精选发布下载必须使用不含凭据的 HTTPS GitHub 资源 URL",
+      "read_asset_failed": "无法读取已下载的发布资源",
+      "checksum_failed": "已发布校验和验证失败"
+    },
+    "update": {
+      "all_header": "🔄 正在更新所有软件包",
+      "error": "❌ 更新失败：{reason}",
+      "failed": "❌ {message}",
+      "failed_error": "更新失败",
+      "manager_create_failed": "创建软件包管理器失败",
+      "package_error": "❌ 更新 {package} 时出错：{reason}",
+      "package_failed": "❌ 更新 {package} 失败：{reason}",
+      "package_progress": "正在更新 {package}",
+      "package_success": "✅ 已更新 {package}",
+      "scope": "软件包更新",
+      "selected_header": "🔄 正在更新指定软件包",
+      "success": "✅ {message}",
+      "update_lists": "📥 正在更新软件包列表...",
+      "update_lists_progress": "正在更新软件包列表",
+      "upgrading": "⬆️  正在升级软件包...",
+      "upgrading_all_progress": "正在升级所有软件包"
+    },
+    "update_self": {
+      "branch_required": "❌ 必须指定分支名称。可用值：stable、beta、daily"
+    },
+    "usb": {
+      "cancelled": "操作已取消",
+      "continue_confirm": "继续？",
+      "detecting": "正在检测 USB 设备...",
+      "device_line": "{path} - {name}（{size}，{filesystem}，{status}）",
+      "device_not_found": "未找到设备 {path}",
+      "devices_title": "USB 设备",
+      "erase_confirm": "要擦除所选 USB 设备吗？",
+      "erase_header": "🔥 正在擦除 USB 设备：{path}",
+      "erase_warning": "这将永久擦除 {path}（{name} - {size}）上的所有数据",
+      "iso_not_found": "未找到 ISO 文件“{path}”",
+      "iso_verification_failed": "ISO 验证失败；拒绝将其写入 USB 设备",
+      "mounted": "已挂载",
+      "none_detected": "未检测到 USB 设备",
+      "overwrite_warning": "这将覆盖 {path}（{name} - {size}）上的所有数据",
+      "unmounted": "已卸载",
+      "write_header": "💿 正在将 ISO 写入 USB 设备"
+    },
+    "whatis": {
+      "check_language_managers": "🔍 正在检查语言软件包管理器...",
+      "check_manager": "🔍 正在 {manager} 中检查软件包信息...",
+      "check_system_docs": "🔍 正在检查系统文档...",
+      "description": "📚 说明：{description}",
+      "description_not_found": "⚠️  未找到“{package}”的说明",
+      "found_manager": "✅ 在 {manager} 中找到",
+      "header": "📚 软件包说明：{package}",
+      "man_description": "📖 {description}",
+      "manager_create_failed": "创建软件包管理器失败",
+      "manager_error": "⚠️  检查软件包管理器时出错：{reason}",
+      "name": "📦 名称：{name}",
+      "no_description": "📚 说明：没有可用说明",
+      "no_similar": "❌ 未找到相似软件包",
+      "not_found": "❌ 在 {manager} 中未找到软件包“{package}”",
+      "npm_description": "📦 {description}",
+      "npm_found": "✅ 找到 npm 软件包：",
+      "python_found": "✅ 找到 Python 软件包：",
+      "python_summary": "🐍 {summary}",
+      "ruby_found": "✅ 找到 Ruby gem：",
+      "ruby_summary": "💎 {summary}",
+      "rust_found": "✅ 找到 Rust crate：",
+      "rust_summary": "🦀 {summary}",
+      "search_failed": "⚠️  搜索失败：{reason}",
+      "search_hint": "💡 尝试运行：pkmgr search {package} 查找软件包",
+      "search_similar": "🔍 正在搜索相似软件包...",
+      "similar_found": "📋 找到相似软件包：",
+      "similar_result": "  {index}. {name} - {description}",
+      "source": "📂 来源：{source}",
+      "system_docs_found": "✅ 在系统文档中找到：",
+      "version": "🏷️  版本：{version}",
+      "status_available": "可用",
+      "status_installed": "已安装"
+    },
+    "where_pkg": {
+      "check_common": "🔍 正在检查常见安装目录...",
+      "check_language": "🔍 正在检查语言专用位置...",
+      "check_manager": "🔍 正在 {manager} 中检查软件包信息...",
+      "common_path": "  📂 {path}",
+      "found_path": "✅ 在 PATH 中找到：",
+      "header": "📁 软件包位置：{package}",
+      "installed": "✅ 软件包“{package}”由 {manager} 安装",
+      "managed_by": "📂 管理来源：{source}",
+      "manager_create_failed": "创建软件包管理器失败",
+      "not_found_common": "❌ 在常见目录中未找到",
+      "not_found_path": "❌ 在 PATH 中未找到",
+      "not_found_standard": "⚠️  在标准位置中未找到软件包“{package}”",
+      "not_installed": "❌ 软件包“{package}”不是通过 {manager} 安装",
+      "npm_package": "📦 npm 全局软件包：{package}",
+      "package": "📦 软件包：{name}",
+      "path_location": "  📂 {path}",
+      "python_location": "🐍 Python 软件包目录：{path}",
+      "ruby_gem": "💎 Ruby gem：{path}",
+      "search_hint": "💡 尝试运行：pkmgr search {package} 查找相似软件包",
+      "search_path": "🔍 正在 PATH 中搜索...",
+      "version": "🏷️  版本：{version}"
+    },
+    "binary": {
+      "no_repositories": "未找到匹配的仓库。",
+      "release_not_found": "未找到匹配的已发布版本",
+      "release_info_title": "发布信息",
+      "repository": "仓库：{url}",
+      "provider": "提供方：{provider}",
+      "release": "发布版本：{name}（{tag}）",
+      "prerelease": "预发布：{status}",
+      "no_assets": "此发布版本没有可下载资源。",
+      "fetching_releases": "正在从 {url} 获取发布版本",
+      "asset_not_found": "没有发布资源与 {os}/{arch} 匹配",
+      "checksum_unavailable": "此资源没有已发布校验和或签名。",
+      "untracked_path": "拒绝替换未跟踪路径 {path}",
+      "non_regular_path": "拒绝替换非普通已安装路径 {path}",
+      "preserve_launcher_failed": "无法保留现有受管理启动器",
+      "create_staging_failed": "无法创建压缩包暂存目录",
+      "extract_failed": "无法解压发布压缩包 {asset}",
+      "path_outside_data": "受管理工具路径解析到了二进制数据目录之外",
+      "release_path_exists": "生成的受管理发布路径已存在；拒绝覆盖",
+      "create_release_stage_failed": "无法创建已暂存的受管理发布目录",
+      "installed": "已安装 {name} {name}",
+      "installed_to": "安装到：{path}",
+      "read_asset_failed": "无法读取已下载资源",
+      "checksum_failed": "下载资源的已发布校验和验证失败",
+      "archive_symlink": "发布压缩包包含符号链接；拒绝不安全解压",
+      "archive_special_file": "发布压缩包包含特殊文件",
+      "archive_path_escape": "发布压缩包路径超出暂存目录",
+      "archive_empty": "发布压缩包不包含普通文件",
+      "executable_ambiguous": "发布压缩包中没有名为 {name} 的明确可执行文件",
+      "none_installed": "尚未安装二进制程序。",
+      "not_tracked_installed": "二进制程序 {name} 未登记为已安装",
+      "none_tracked": "没有已安装的受跟踪二进制程序。",
+      "tracked_repository_missing": "受跟踪二进制程序没有仓库",
+      "up_to_date": "{binary_name} 已是最新版本（{current}）。",
+      "not_tracked_remove": "二进制程序 {name} 未受跟踪；拒绝删除未跟踪路径",
+      "path_outside_install_dirs": "{name} 的受跟踪路径位于受管理安装目录之外",
+      "remove_failed": "无法删除受跟踪二进制文件",
+      "removed": "已删除 {name}",
+      "table": {
+        "asset": "资源",
+        "binary": "二进制程序",
+        "description": "说明",
+        "installed": "已安装",
+        "provider": "提供方",
+        "repository": "仓库",
+        "size": "大小",
+        "stars": "星标",
+        "url": "URL",
+        "version": "版本"
+      },
+      "checksum_asset_missing": "已发布校验和清单中不包含所选资源",
+      "install_archive_file_failed": "无法安装压缩包文件 {path}",
+      "install_bundle_failed": "无法以原子方式安装完整发布包",
+      "launcher_parent_missing": "启动器路径没有父目录",
+      "state_not_table": "已安装二进制程序状态必须是 TOML 表",
+      "update_state_failed": "无法以原子方式更新二进制程序跟踪状态"
+    },
+    "config": {
+      "serialize_failed": "无法序列化配置",
+      "key_not_found": "未找到配置键 `{key}`",
+      "serialize_value_failed": "无法序列化配置值",
+      "key_not_in_schema": "配置键 `{key}` 不在配置架构中",
+      "invalid_value": "配置键 `{key}` 的值无效",
+      "saved_key": "已保存配置键 `{key}`",
+      "key_not_saved": "配置键 `{key}` 没有可移除的已保存值",
+      "removed_key": "已移除 `{key}` 的已保存值；现在将使用默认值",
+      "reset_success": "已删除保存的配置文件；现在将使用默认值和环境变量覆盖项",
+      "reset_missing": "不存在已保存的配置文件；默认值和环境变量覆盖项已生效",
+      "reset_failed": "无法重置配置文件",
+      "select_theme": "选择主题",
+      "invalid_theme_selection": "主题选择不在可用选项范围内",
+      "theme_set": "主题已设为 {theme}",
+      "parse_failed": "无法解析配置文件 {path}",
+      "read_failed": "无法读取配置文件",
+      "serialize_defaults_failed": "无法序列化默认配置",
+      "path_parent_missing": "配置文件路径没有父目录",
+      "create_directory_failed": "无法创建配置目录",
+      "write_failed": "无法写入配置文件",
+      "schema_mismatch": "配置与受支持的架构不匹配",
+      "key_invalid": "配置键必须是非空的点分隔路径",
+      "internal_key_read_only": "`pkmgr` 节包含由应用管理的元数据，不能编辑",
+      "key_empty": "配置键为空",
+      "parent_not_found": "未找到配置父级 `{segment}`",
+      "key_not_table": "配置键未指向表",
+      "invalid_toml_value": "此配置类型的值必须符合有效 TOML 语法",
+      "type_mismatch": "配置键 `{key}` 需要 {expected_type}，实际收到 {actual_type}",
+      "table": {
+        "key": "键",
+        "value": "值"
+      }
+    },
+    "language": {
+      "no_versions": "未安装由 pkmgr 管理的 {language} 版本",
+      "current_version": "当前 {language} 版本：{language}（{version}）",
+      "ecosystem_unavailable": "java",
+      "unsupported_ecosystem": "不支持的语言软件包生态：{language}",
+      "go_single_package": "Go 每条命令安装一个模块；请只提供一个软件包",
+      "runtime_missing": "{unavailable}：未找到 {program}"
+    }
+  },
+  "progress": {
+    "download": {
+      "complete": "下载完成"
+    }
+  },
+  "shell": {
+    "environment": {
+      "add_path_hint": "   运行：eval $(pkmgr shell add)",
+      "completions": "Shell 补全",
+      "completions_init_hint": "   运行：eval \"$(pkmgr --shell init)\"",
+      "completions_installed": "✅ 已安装补全：{path}",
+      "completions_missing": "❌ 在 {path} 中未找到补全",
+      "config_file": "   ✅ {path}",
+      "config_files": "配置文件",
+      "current_shell": "🐚 当前 Shell：{}",
+      "language_wrappers": "语言封装器",
+      "local_bin_in_path": "✅ ~/.local/bin 位于 PATH 中",
+      "local_bin_missing_from_path": "⚠️  ~/.local/bin 不在 PATH 中",
+      "title": "Shell 环境",
+      "wrapper_status": "{language} 语言封装器 {status}：{commands}",
+      "wrapper_unconfigured": "   ❌ {language}：未配置",
+      "available": "可用",
+      "partial": "部分可用"
+    },
+    "errors": {
+      "unknown_shell": "未知 Shell 类型：{shell}",
+      "unsupported_completion_shell": "不支持此 Shell 补全：{:?}",
+      "user_not_found": "在 /etc/passwd 中未找到用户",
+      "parent_pid_failed": "获取父进程 PID 失败",
+      "parent_pid_parse_failed": "解析父进程 PID 失败",
+      "proc_command_read_failed": "读取 /proc/PID/comm 失败",
+      "process_command_failed": "获取进程命令失败",
+      "username_failed": "获取用户名失败",
+      "passwd_read_failed": "/etc/passwd"
+    },
+    "symlinks": {
+      "add_path_command": "💡 或运行：eval $(pkmgr shell add)",
+      "add_path_hint": "💡 添加到 PATH：export PATH=\"{path}:$PATH\"",
+      "already_exists": "  {emoji} {command} → {path}（已存在）",
+      "binary_not_found": "无法找到 pkmgr 二进制程序。请确认 pkmgr 已安装且位于 PATH 中。",
+      "create_hint": "运行 'pkmgr shell setup' 创建符号链接",
+      "created": "  {emoji} {command} → {path}",
+      "created_count": "✨ 已创建 {count} 个符号链接",
+      "directory_missing": "未找到符号链接目录",
+      "entry": "  🔗 {name}",
+      "found_count": "在 {path} 中找到 {count} 个符号链接：",
+      "home_not_found": "无法确定主目录",
+      "in_path": "✅ {path} 位于 PATH 中",
+      "list_title": "🔗 语言命令符号链接",
+      "none_found": "未找到 pkmgr 符号链接",
+      "none_to_remove": "没有可移除的 pkmgr 符号链接",
+      "not_in_path": "⚠️  {path} 不在 PATH 中",
+      "remove_title": "🗑️ 正在删除语言命令符号链接",
+      "removed": "  🗑️ 已删除 {name}",
+      "removed_count": "✨ 已删除 {count} 个符号链接",
+      "replacing_non_link": "  {emoji} {command}（不是符号链接，正在替换）",
+      "replacing_target": "  {emoji} {command} → {path}（目标不同，正在替换）",
+      "setup_title": "🔗 正在设置语言命令符号链接",
+      "skipped_count": "ℹ️  已跳过 {count} 个现有符号链接"
+    },
+    "builtin": {
+      "invalid_arity": "应为 `--shell completions [SHELL]` 或 `--shell init [SHELL]`",
+      "invalid_action": "Shell 操作必须为 `completions` 或 `init`",
+      "shell_not_detected": "无法检测当前 Shell；请指定 SHELL",
+      "unsupported_shell": "不支持 Shell `{shell_name}`",
+      "completions_unsupported": "`{shell_name}` 不支持补全",
+      "posix_unsupported": "pkmgr Shell 集成需要 bash、zsh、fish 或 PowerShell"
+    },
+    "integration": {
+      "unknown_shell": "无法检测 Shell 类型",
+      "loaded": "✅ 已为 {shell} 加载 pkmgr Shell 集成",
+      "comment": {
+        "title_bash": "pkmgr Bash 集成",
+        "title_zsh": "pkmgr Zsh 集成",
+        "title_fish": "pkmgr Fish 集成",
+        "title_powershell": "pkmgr PowerShell 集成",
+        "title_nushell": "pkmgr Nushell 集成",
+        "install_bash": "将此内容添加到 ~/.bashrc",
+        "install_zsh": "将此内容添加到 ~/.zshrc",
+        "install_fish": "将此内容添加到 ~/.config/fish/config.fish",
+        "install_powershell": "将此内容添加到 $PROFILE",
+        "install_nushell": "将此内容添加到 ~/.config/nushell/config.nu",
+        "environment": "pkmgr 环境变量",
+        "version_detection": "语言版本检测",
+        "python": "Python 封装器",
+        "node": "Node.js 封装器",
+        "ruby": "Ruby 封装器",
+        "go": "Go 封装器",
+        "rust": "Rust 封装器",
+        "java": "Java 封装器",
+        "dotnet": ".NET 封装器",
+        "php": "PHP 封装器",
+        "aliases": "便捷别名",
+        "abbreviations": "便捷缩写",
+        "load_completions_if_available": "如果有补全则加载",
+        "add_completions_fpath": "将补全添加到 fpath",
+        "load_completions": "加载补全"
+      }
+    },
+    "path": {
+      "add_existing_comment": "如果 PATH 中尚无 ~/.local/bin，则将其添加到 PATH",
+      "remove_comment": "从 PATH 中移除 ~/.local/bin",
+      "add_comment": "将 ~/.local/bin 添加到 PATH"
+    }
+  },
+  "ui": {
+    "errors": {
+      "boolean_reply_expected": "请输入可识别的真值或假值",
+      "invalid_theme": "主题 `{value}` 无效；应为 dark、light 或 auto",
+      "unrecognized_boolean_reply": "提示返回了无法识别的布尔值",
+      "cli_confirmation_unavailable": "{purpose} 需要交互式终端；请使用 --ui tui 或 --yes 重新运行",
+      "cli_interaction_unavailable": "{purpose} 需要交互式终端；请使用 --ui tui 重新运行"
+    },
+    "progress": {
+      "download_details": "{name}：{total} 中的 {position}，速率 {rate}/秒，剩余 {remaining}",
+      "downloaded": "{name}：已下载 {size}",
+      "downloading": "正在下载 {name}",
+      "writing": "正在写入",
+      "download_start_size": "正在下载 {name}（{size}）",
+      "download_start": "正在下载 {name}",
+      "install_start": "正在安装 {package}",
+      "remove_start": "正在删除 {package}",
+      "update_start": "正在更新 {package}",
+      "build_start": "正在构建 {package}",
+      "verify_start": "正在验证 {item}",
+      "cleanup": "正在清理"
+    },
+    "prompts": {
+      "boolean_reply": "{prompt}（请输入真值/假值；默认：{default}）",
+      "destructive_operation": "⚠️ 破坏性操作",
+      "destructive_operation_plain": "[警告] 破坏性操作",
+      "input_plain": "[输入] {message}",
+      "multi_select_plain": "[多选] {message}",
+      "select_plain": "[选择] {message}",
+      "theme_select_emoji": "🎨 {message}",
+      "theme_select_plain": "[主题] {message}",
+      "type_to_confirm": "输入 '{confirmation}' 以确认"
+    },
+    "usb": {
+      "detected": "检测到的 USB 设备：",
+      "detected_emoji": "🔍 检测到的 USB 设备：",
+      "device_available": "可用容量 {size}，当前已格式化",
+      "device_choice": "{device} - {name}（{size}）",
+      "device_size": "（{size}）",
+      "quit": "Q. 退出向导",
+      "quit_emoji": "Q. ❌ 退出向导",
+      "refresh": "R. 刷新设备列表",
+      "refresh_emoji": "R. 🔄 刷新设备列表",
+      "select_device": "选择设备 [1-{count}]：",
+      "title": "USB 设备设置向导",
+      "title_emoji": "💾 USB 设备设置向导"
+    },
+    "version": {
+      "current_project": "📝 当前：{current} | 🎯 项目：auto",
+      "current_project_plain": "当前：{current} | 项目：auto",
+      "latest": "（最新）",
+      "latest_emoji": "✨ 新版本",
+      "navigation_hint": "║ 使用 ↑↓ 导航，按 Enter 选择             ║",
+      "select_title": "选择版本",
+      "select_title_emoji": "🐍 选择版本",
+      "stable": "（稳定版）",
+      "stable_emoji": "🏷️ 稳定版"
+    },
+    "theme": {
+      "auto": "自动",
+      "dark": "深色",
+      "light": "浅色"
+    },
+    "actions": {
+      "confirmation": "确认",
+      "input": "输入",
+      "selection": "选择",
+      "multi_selection": "多项选择",
+      "destructive_confirmation": "破坏性操作确认",
+      "version_selection": "版本选择",
+      "usb_device_selection": "USB 设备选择"
+    },
+    "boolean": {
+      "yes": "是",
+      "no": "否"
+    }
+  },
+  "domain": {
+    "binaries": {
+      "mod": {
+        "a": {
+          "repository": {
+            "url": {
+              "or": {
+                "owner": {
+                  "repository": {
+                    "path": {
+                      "is": {
+                        "required": "必须提供仓库 URL 或 owner/repository 路径"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "gitea": {
+          "repositories": {
+            "must": {
+              "include": {
+                "the": {
+                  "instance": {
+                    "url": {
+                      "for": {
+                        "ex": "Gitea 仓库必须包含实例 URL，例如 gitea:https://git.example.org/owner/repo"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "repository": {
+            "url": {
+              "must": {
+                "include": {
+                  "owner": {
+                    "and": {
+                      "repository": "Gitea 仓库 URL 必须包含所有者和仓库名称"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "instance": {
+            "must": {
+              "be": {
+                "an": {
+                  "http": {
+                    "s": {
+                      "url": {
+                        "without": {
+                          "credential": "Gitea 实例必须是 HTTP(S) URL，且不能包含凭据、查询参数或片段"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "github": {
+          "repositories": {
+            "must": {
+              "use": {
+                "owner": {
+                  "repository": {
+                    "format": "GitHub 仓库必须采用 owner/repository 格式"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "repository": {
+          "path": {
+            "must": {
+              "include": {
+                "an": {
+                  "owner": {
+                    "and": {
+                      "repository": {
+                        "na": "仓库路径必须包含所有者和仓库名称"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "is": {
+              "invalid": "仓库路径无效"
+            }
+          },
+          "urls": {
+            "must": {
+              "use": {
+                "http": {
+                  "or": {
+                    "https": "仓库 URL 必须使用 HTTP 或 HTTPS"
+                  }
+                }
+              },
+              "not": {
+                "contain": {
+                  "credentials": "仓库 URL 不能包含凭据",
+                  "query": {
+                    "strings": {
+                      "or": {
+                        "fragm": "仓库 URL 不能包含查询字符串或片段"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "url": {
+            "must": {
+              "include": {
+                "a": {
+                  "valid": {
+                    "owner": {
+                      "and": {
+                        "repositor": "仓库 URL 必须包含有效的所有者和仓库路径"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "invalid": {
+          "repository": {
+            "url": "仓库 URL 无效"
+          },
+          "gitea": {
+            "instance": {
+              "url": "Gitea 实例 URL 无效"
+            }
+          }
+        },
+        "source": {
+          "must": {
+            "be": {
+              "all": {
+                "github": {
+                  "gitlab": {
+                    "or": {
+                      "gitea": {
+                        "https": {
+                          "instanc": "来源必须为 all、github、gitlab 或 gitea=https://instance"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "release": {
+          "service": {
+            "request": {
+              "failed": "请求发布服务失败"
+            },
+            "returned": {
+              "invalid": {
+                "json": "发布服务返回了无效 JSON"
+              }
+            }
+          },
+          "request": {
+            "failed": {
+              "with": {
+                "http": {
+                  "status": "{value0} 发布请求失败，HTTP 状态：{status}"
+                }
+              }
+            }
+          },
+          "version": {
+            "cannot": {
+              "be": {
+                "used": {
+                  "as": {
+                    "an": {
+                      "installation": {
+                        "direc": "发布版本不能用作安装目录名称"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "search": {
+          "query": {
+            "must": {
+              "contain": {
+                "1": {
+                  "to": {
+                    "200": {
+                      "printable": {
+                        "characters": "搜索查询必须包含 1 到 200 个可打印字符"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "binary": {
+          "name": {
+            "contains": {
+              "unsupported": {
+                "characters": "二进制程序名称包含不支持的字符"
+              }
+            }
+          }
+        }
+      },
+      "release": {
+        "search": {
+          "http_failure": "发布搜索失败，HTTP 状态：{status}"
+        }
+      }
+    },
+    "caches": {
+      "cleaner": {
+        "cache": {
+          "cleanup": "缓存清理",
+          "is": {
+            "already": {
+              "empty": "✅ 缓存已经为空"
+            }
+          }
+        },
+        "current": {
+          "cache": {
+            "size": {
+              "entries": "📊 当前缓存大小：{value0}（{value1} 个条目）"
+            }
+          }
+        },
+        "estimated": {
+          "cleanup": "🧹 预计清理：{value0}"
+        },
+        "clean": {
+          "all": {
+            "cache": {
+              "entries": "清理所有缓存条目？"
+            }
+          }
+        },
+        "cleanup": {
+          "cancelled": "已取消清理"
+        },
+        "dry": {
+          "run": {
+            "would": {
+              "clean": {
+                "entries": "🔍 演练模式 - 将清理：{value0}（{value1} 个条目）",
+                "orphaned": {
+                  "files": "🔍 演练模式 - 将清理 {value0} 个孤立文件（{value1}）"
+                }
+              }
+            }
+          }
+        },
+        "cleaned": {
+          "entries": "✅ 已清理：{value0}（{value1} 个条目）",
+          "expired": {
+            "entries": "✅ 已清理过期项：{value0}（{value1} 个条目）"
+          },
+          "stale": {
+            "entries": "✅ 已清理陈旧项：{value0}（{value1} 个条目）"
+          },
+          "orphaned": {
+            "files": "✅ 已清理 {value0} 个孤立文件（{value1}）"
+          }
+        },
+        "cleaning_label": "🧹 正在清理 {value0}...",
+        "would_remove_label": "  将删除：{value0}",
+        "cleaning": {
+          "expired": {
+            "cache": {
+              "entries": "正在清理过期缓存条目"
+            }
+          },
+          "stale": {
+            "cache": {
+              "entries": "正在清理陈旧缓存条目"
+            }
+          },
+          "orphaned": {
+            "files": "正在清理孤立文件"
+          }
+        },
+        "no": {
+          "expired": {
+            "entries": {
+              "found": "✅ 未找到过期条目"
+            }
+          },
+          "stale": {
+            "entries": {
+              "older": {
+                "than": "✅ 未找到超过 {value0} 的陈旧条目"
+              }
+            }
+          },
+          "orphaned": {
+            "files": {
+              "found": "✅ 未找到孤立文件"
+            }
+          }
+        },
+        "found": {
+          "expired": {
+            "entries": "🗑️  找到 {value0} 个过期条目"
+          },
+          "stale": {
+            "entries": "📅 找到 {value0} 个陈旧条目"
+          }
+        },
+        "freeing": {
+          "up": "🎯 正在释放 {value0}..."
+        },
+        "freed": {
+          "by": {
+            "cleaning": {
+              "entries": "✅ 清理 {value1} 个条目后释放了 {value0}"
+            }
+          }
+        },
+        "could": {
+          "only": {
+            "free": {
+              "of": {
+                "requested": "⚠️  只能释放 {value0}，未达到请求的 {value1}"
+              }
+            }
+          }
+        },
+        "would": {
+          "remove": {
+            "orphaned": "  将删除孤立项：{value0}"
+          }
+        }
+      },
+      "manager": {
+        "cache": {
+          "contents": "缓存内容",
+          "by": {
+            "type": "按类型查看缓存"
+          },
+          "limit": "💾 缓存上限：{value0}",
+          "usage": {
+            "1": "📊 缓存用量：{:.1}%"
+          },
+          "information": "缓存信息",
+          "directory": "📁 缓存目录：{value0}",
+          "ttl": {
+            "settings": "缓存 TTL 设置"
+          },
+          "refreshed": {
+            "entries": "✅ 缓存已刷新：{value0} 个条目，{value1}"
+          }
+        },
+        "total": {
+          "size": {
+            "entries": "📊 总大小：{value0}（{value1} 个条目）"
+          }
+        },
+        "expired": {
+          "entries": {
+            "can": {
+              "be": {
+                "cleaned": "⏰ 过期条目：{value0}（可清理）"
+              }
+            }
+          }
+        },
+        "items_label": "  {value0} {value1}：{value2}（{value3} 项）",
+        "disk": {
+          "usage": "磁盘用量",
+          "free": "💿 磁盘可用空间：{value0}"
+        },
+        "configuration": "⚙️  配置：",
+        "max": {
+          "size": "   • 最大大小：{value0}"
+        },
+        "cleanup": {
+          "threshold": {
+            "0": "   • 清理阈值：{:.0}%"
+          },
+          "priority": "清理优先级"
+        },
+        "min": {
+          "free": {
+            "space": "   • 最小可用空间：{value0}"
+          }
+        },
+        "auto": {
+          "cleanup": "   • 自动清理：{value0}"
+        },
+        "message": "   • {value0}：{value1}",
+        "items": {
+          "are": {
+            "cleaned": {
+              "in": {
+                "this": {
+                  "order": {
+                    "when": "需要空间时将按以下顺序清理条目："
+                  }
+                }
+              }
+            }
+          }
+        },
+        "refreshing": {
+          "cache": {
+            "metadata": "正在刷新缓存元数据"
+          }
+        },
+        "automatic": {
+          "cache": {
+            "cleanup": {
+              "could": {
+                "not": {
+                  "fr": "自动清理缓存未能释放足够空间"
+                }
+              }
+            }
+          }
+        },
+        "largest": {
+          "cache": {
+            "files": "最大的缓存文件"
+          }
+        },
+        "accessed": "  {value0}. {value1} - {value2}（访问时间：{value3}）",
+        "ttl_item": "   • {cache_type}：{ttl}",
+        "cleanup_priority_item": "   {priority}. {cache_type}",
+        "stale": {
+          "after": "   • 陈旧时间：{value0}",
+          "entries": {
+            "not": {
+              "accessed": {
+                "in": "📅 陈旧条目：{value0}（{value1} 未访问）"
+              }
+            }
+          }
+        }
+      },
+      "mod": {
+        "failed": {
+          "to": {
+            "parse": {
+              "cache": {
+                "config": "解析缓存配置失败"
+              }
+            }
+          }
+        },
+        "cache": {
+          "configuration": {
+            "path": {
+              "has": {
+                "no": {
+                  "parent": {
+                    "directory": "缓存配置路径没有父目录"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "stats": {
+        "cache": {
+          "statistics": "缓存统计",
+          "usage": {
+            "1": "💾 缓存用量：{:.1}%"
+          },
+          "by": {
+            "type": "按类型查看缓存"
+          },
+          "is": {
+            "healthy": {
+              "and": {
+                "well": {
+                  "maintained": "✅ 缓存状态良好且维护正常"
+                }
+              }
+            }
+          }
+        },
+        "total": {
+          "cache": {
+            "size": "📊 缓存总大小：{value0}"
+          },
+          "entries": "📁 条目总数：{value0}"
+        },
+        "expired": {
+          "entries": {
+            "1": "⏰ 过期条目：{value0}（{:.1}%）"
+          }
+        },
+        "stale": {
+          "entries": {
+            "1": "📅 陈旧条目：{value0}（{:.1}%）"
+          }
+        },
+        "disk": {
+          "free": "{value0} 磁盘可用空间：{value1}"
+        },
+        "items": "{value0} {value1} {value2}（{value3} 项）",
+        "age": {
+          "distribution": "时间分布"
+        },
+        "entries": "  {value0}：{value1} 个条目（{value2}）",
+        "access": {
+          "patterns": "访问模式"
+        },
+        "most": {
+          "accessed": {
+            "times": "🔥 访问最多：{value0}（{value1} 次）"
+          }
+        },
+        "least": {
+          "accessed": {
+            "times": "❄️  访问最少：{value0}（{value1} 次）"
+          }
+        },
+        "average": {
+          "accesses": {
+            "1": "📊 平均访问次数：{:.1}"
+          }
+        },
+        "recommendations": "建议"
+      }
+    },
+    "doctors": {
+      "checker": {
+        "automated": {
+          "repairs": {
+            "are": {
+              "not": {
+                "supported": {
+                  "by": {
+                    "the": {
+                      "health": {
+                        "check": "健康检查器不支持自动修复；请使用 `pkmgr fix` 查看已知恢复操作"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "running": {
+          "system": {
+            "health": {
+              "checks": "🏥 正在执行系统健康检查"
+            }
+          }
+        },
+        "checking": {
+          "system": "正在检查系统...",
+          "package": {
+            "management": "正在检查软件包管理..."
+          },
+          "storage": "正在检查存储...",
+          "network": "正在检查网络...",
+          "security": "正在检查安全...",
+          "repositories": "正在检查仓库...",
+          "language": {
+            "versions": "正在检查语言版本..."
+          },
+          "cache": "正在检查缓存...",
+          "configuration": "正在检查配置...",
+          "shell": {
+            "integration": "正在检查 Shell 集成..."
+          },
+          "usb": {
+            "devices": "正在检查 USB 设备..."
+          }
+        },
+        "category": {
+          "system": "系统",
+          "packages": "软件包",
+          "network": "网络",
+          "security": "安全",
+          "repository": "仓库",
+          "languages": "语言",
+          "cache": "缓存",
+          "configuration": "配置",
+          "shell": "Shell",
+          "usb": "USB",
+          "storage": "存储"
+        },
+        "name": {
+          "os": {
+            "support": "操作系统支持"
+          },
+          "architecture": "架构",
+          "recent": {
+            "reboot": "最近重启"
+          },
+          "cpu": {
+            "cores": "CPU 核心数"
+          },
+          "memory": "内存",
+          "package": {
+            "manager": "软件包管理器",
+            "updates": "软件包更新",
+            "integrity": "软件包完整性"
+          },
+          "dns": {
+            "resolution": "DNS 解析"
+          },
+          "internet": {
+            "connectivity": "互联网连接"
+          },
+          "proxy": {
+            "configuration": "代理配置"
+          },
+          "gpg_tool": "GPG",
+          "repository": {
+            "list": "仓库列表",
+            "count": "仓库数量"
+          },
+          "language_version": "{language} 版本",
+          "cache": {
+            "usage": "缓存用量"
+          },
+          "expired": {
+            "entries": "过期条目"
+          },
+          "config": {
+            "file": "配置文件"
+          },
+          "path": {
+            "configuration": "PATH 配置"
+          },
+          "shell": {
+            "detection": "Shell 检测",
+            "integration": "Shell 集成",
+            "completions": "Shell 补全"
+          },
+          "usb": {
+            "devices": "USB 设备"
+          },
+          "held": {
+            "packages": "保留的软件包"
+          },
+          "temp": {
+            "directory": "临时目录"
+          },
+          "gpg": {
+            "keys": "GPG Keys"
+          },
+          "admin": {
+            "access": "管理员访问权限"
+          },
+          "ssl": {
+            "certificates": "SSL 证书"
+          },
+          "disk": {
+            "space": "磁盘空间"
+          },
+          "repository_item": "仓库：{name}",
+          "usb_device": "设备：{device}"
+        },
+        "message": {
+          "operating": {
+            "system": {
+              "is": {
+                "supported": "支持操作系统 {:?}"
+              },
+              "has": {
+                "limited": {
+                  "support": "操作系统 {:?} 仅部分受支持"
+                }
+              }
+            }
+          },
+          "architecture": {
+            "is": {
+              "supported": "支持架构 {:?}"
+            },
+            "has": {
+              "limited": {
+                "support": "架构 {:?} 仅部分受支持"
+              }
+            }
+          },
+          "system": {
+            "was": {
+              "recently": {
+                "rebooted": "系统最近已重启"
+              }
+            },
+            "has": {
+              "limited": {
+                "cpu": {
+                  "cores": "系统 CPU 核心数较少"
+                }
+              }
+            }
+          },
+          "cpu": {
+            "cores": {
+              "available": "有 {value0} 个可用 CPU 核心"
+            }
+          },
+          "low": {
+            "available": {
+              "memory": "可用内存不足"
+            }
+          },
+          "memory": {
+            "available": "可用内存：{value0}"
+          },
+          "is": {
+            "available": "{value0} 可用",
+            "installed": "已安装 {value0}"
+          },
+          "no": {
+            "package": {
+              "manager": {
+                "detected": "未检测到软件包管理器"
+              }
+            },
+            "repositories": {
+              "configured": "未配置仓库"
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": "未检测到 USB 存储设备"
+                }
+              }
+            },
+            "updates": {
+              "found": {
+                "in": {
+                  "pm": {
+                    "s": {
+                      "current": {
+                        "package": {
+                          "data": "在 {pm} 当前软件包数据中未找到更新"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "broken": {
+              "packages": {
+                "detected": "未检测到损坏的软件包"
+              }
+            }
+          },
+          "disk_space_available": "有 {available} 磁盘空间可用",
+          "low_disk_space": "磁盘空间不足：可用 {available}（已使用 {used_percent}%）",
+          "dns": {
+            "resolution": {
+              "working": "DNS 解析正常",
+              "failing": "DNS 解析失败"
+            }
+          },
+          "internet": {
+            "connection": {
+              "available": "互联网连接可用",
+              "issues": {
+                "detected": "检测到互联网连接问题"
+              }
+            }
+          },
+          "proxy": {
+            "settings": {
+              "detected": "检测到代理设置"
+            }
+          },
+          "gpg": {
+            "is": {
+              "installed": "已安装 GPG"
+            },
+            "keys": {
+              "are": {
+                "expired": "{value0} 个 GPG 密钥已过期"
+              }
+            },
+            "not": {
+              "installed": "未安装 GPG"
+            }
+          },
+          "repository": {
+            "listing": {
+              "is": {
+                "not": {
+                  "supported": {
+                    "on": {
+                      "this": {
+                        "platfo": "此平台不支持列出仓库"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "metadata": {
+              "is": {
+                "old": "仓库元数据已过时 {value0}"
+              }
+            }
+          },
+          "repositories": {
+            "configured": "已配置 {value0} 个仓库"
+          },
+          "cache": {
+            "using": {
+              "0": {
+                "of": {
+                  "limit": "缓存占用 {value0}（上限的 {:.0}%）"
+                }
+              }
+            }
+          },
+          "expired": {
+            "cache": {
+              "entries": "{value0} 个过期缓存条目"
+            }
+          },
+          "configuration": {
+            "file": {
+              "exists": "配置文件存在"
+            }
+          },
+          "using": {
+            "default": {
+              "configuration": "正在使用默认配置"
+            }
+          },
+          "local": {
+            "bin": {
+              "is": {
+                "in": {
+                  "path": "~/.local/bin 位于 PATH 中"
+                }
+              },
+              "not": {
+                "in": {
+                  "path": "~/.local/bin 不在 PATH 中"
+                }
+              }
+            }
+          },
+          "shell": {
+            "detected": "检测到 {value0} Shell",
+            "integration": {
+              "is": {
+                "installed": "已安装 Shell 集成"
+              },
+              "not": {
+                "installed": "未安装 Shell 集成"
+              }
+            },
+            "completions": {
+              "are": {
+                "installed": "已安装 Shell 补全"
+              },
+              "not": {
+                "installed": "未安装 Shell 补全"
+              }
+            }
+          },
+          "could": {
+            "not": {
+              "detect": {
+                "shell": {
+                  "type": "无法检测 Shell 类型"
+                }
+              },
+              "check": {
+                "updates": {
+                  "with": {
+                    "pm": {
+                      "no": {
+                        "changes": {
+                          "were": {
+                            "ma": "无法通过 {pm} 检查更新；未进行任何更改"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "usb": {
+            "storage": {
+              "devices": {
+                "detected": "检测到 {value0} 个 USB 存储设备"
+              }
+            }
+          },
+          "updates": {
+            "available": {
+              "from": {
+                "pm": {
+                  "s": {
+                    "cached": {
+                      "package": {
+                        "data": "{pm} 的缓存软件包数据中有 {value0} 项可用更新"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "read": {
+            "only": {
+              "update": {
+                "checks": {
+                  "are": {
+                    "not": {
+                      "supported": {
+                        "for": {
+                          "pm": "{pm} 不支持只读更新检查"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "broken": {
+            "packages": {
+              "detected": "检测到损坏的软件包"
+            }
+          },
+          "packages": {
+            "are": {
+              "held": "{value0} 个软件包被保留"
+            }
+          },
+          "temp": {
+            "directory": {
+              "has": {
+                "files": "临时目录中有 {value0} 个文件"
+              }
+            }
+          },
+          "all": {
+            "gpg": {
+              "keys": {
+                "are": {
+                  "valid": "所有 GPG 密钥均有效"
+                }
+              }
+            }
+          },
+          "running": {
+            "with": {
+              "administrator": {
+                "privileges": "正在以管理员权限运行"
+              }
+            }
+          },
+          "sudo": {
+            "is": {
+              "installed": {
+                "pkmgr": {
+                  "does": {
+                    "not": {
+                      "test": {
+                        "or": {
+                          "invoke": {
+                            "it": "已安装 sudo；pkmgr 不会自动测试或调用它"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "not": {
+            "running": {
+              "with": {
+                "administrator": {
+                  "privileges": "当前未以管理员权限运行"
+                }
+              }
+            }
+          },
+          "ssl": {
+            "certificate": {
+              "store": {
+                "found": "已找到 SSL 证书存储",
+                "not": {
+                  "found": "未找到 SSL 证书存储"
+                }
+              }
+            }
+          },
+          "message": "{value0} - {value1}"
+        },
+        "details": {
+          "some": {
+            "features": {
+              "may": {
+                "not": {
+                  "work": {
+                    "correctly": "部分功能可能无法正常工作"
+                  }
+                }
+              }
+            }
+          },
+          "uptime": "运行时间：{value0}",
+          "performance": {
+            "may": {
+              "be": {
+                "impacted": {
+                  "for": {
+                    "parallel": {
+                      "operation": "并行操作可能影响性能"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "available": {
+            "of": {
+              "total": "共 {value1}，可用 {value0}"
+            }
+          },
+          "of": {
+            "total": "共 {value1} 中的 {value0}"
+          },
+          "package": {
+            "downloads": {
+              "may": {
+                "fail": "软件包下载可能失败"
+              }
+            },
+            "signature": {
+              "verification": {
+                "will": {
+                  "be": {
+                    "limited": "软件包签名验证将受限"
+                  }
+                }
+              }
+            }
+          },
+          "using": {
+            "configured": {
+              "proxy": {
+                "for": {
+                  "network": {
+                    "requests": "网络请求正在使用已配置的代理"
+                  }
+                }
+              }
+            }
+          },
+          "limited": {
+            "packages": {
+              "available": "可用软件包有限"
+            }
+          },
+          "create": {
+            "config": {
+              "with": {
+                "pkmgr": {
+                  "config": {
+                    "set": "使用 'pkmgr config set' 创建配置"
+                  }
+                }
+              }
+            }
+          },
+          "this": {
+            "check": {
+              "did": {
+                "not": {
+                  "refresh": {
+                    "repositories": {
+                      "or": {
+                        "install": "此次检查未刷新仓库或安装更新"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "the": {
+            "package": {
+              "manager": {
+                "query": {
+                  "failed": {
+                    "or": {
+                      "was": {
+                        "unavailabl": "软件包管理器查询失败或不可用"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "held": {
+            "packages": {
+              "will": {
+                "not": {
+                  "be": {
+                    "updated": "保留的软件包不会更新"
+                  }
+                }
+              }
+            }
+          },
+          "https": {
+            "connections": {
+              "may": {
+                "fail": "HTTPS 连接可能失败"
+              }
+            }
+          },
+          "path": {
+            "filesystem": "路径：{value0}，文件系统：{value1}"
+          }
+        },
+        "fix": {
+          "close": {
+            "unnecessary": {
+              "applications": {
+                "to": {
+                  "free": {
+                    "memory": "关闭不必要的应用以释放内存"
+                  }
+                }
+              }
+            }
+          },
+          "install": {
+            "a": {
+              "supported": {
+                "package": {
+                  "manager": "安装受支持的软件包管理器"
+                }
+              }
+            },
+            "gpg": {
+              "for": {
+                "package": {
+                  "verification": "安装 GPG 以验证软件包"
+                }
+              }
+            }
+          },
+          "run": {
+            "pkmgr": {
+              "cache": {
+                "clean": {
+                  "to": {
+                    "free": {
+                      "space": "运行 'pkmgr cache clean' 释放空间"
+                    }
+                  },
+                  "expired": "运行 'pkmgr cache clean --expired'"
+                }
+              },
+              "fix": "运行 'pkmgr fix'",
+              "repos": {
+                "update": {
+                  "to": {
+                    "refresh": {
+                      "keys": "运行 'pkmgr repos update' 刷新密钥"
+                    }
+                  }
+                }
+              }
+            },
+            "eval": {
+              "pkmgr": {
+                "shell": {
+                  "add": "运行 'eval $(pkmgr shell add)'",
+                  "load": "运行 'eval $(pkmgr shell load)'",
+                  "init": {
+                    "or": {
+                      "write": {
+                        "pkmgr": {
+                          "shell": {
+                            "com": "运行 'eval \"$(pkmgr --shell init)\"'，或将 'pkmgr --shell completions <shell>' 的输出写入 Shell 补全目录"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "check": {
+            "network": {
+              "settings": {
+                "and": {
+                  "dns": {
+                    "configuration": "检查网络设置和 DNS 配置"
+                  }
+                }
+              }
+            }
+          },
+          "clean": {
+            "temp": {
+              "directory": "清理临时目录"
+            }
+          },
+          "run_pkmgr_repos_update_refresh": "运行 'pkmgr repos update' 刷新"
+        },
+        "package": {
+          "manager": {
+            "update": {
+              "query": {
+                "exited": {
+                  "with": {
+                    "status": "软件包管理器更新查询以状态 {:?} 退出"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "diagnostics": {
+        "running": {
+          "diagnostics": "🔬 正在运行诊断"
+        },
+        "no": {
+          "auto": {
+            "fixable": {
+              "issues": {
+                "found": "✅ 未发现可自动修复的问题"
+              }
+            }
+          }
+        },
+        "applying": {
+          "automatic": {
+            "fixes": "🔧 正在应用 {value0} 项自动修复"
+          }
+        },
+        "fixing": "正在修复：{value0}",
+        "skipping": {
+          "manual": {
+            "fix": {
+              "required": "⏭️  跳过：{value0}（需要手动修复）"
+            }
+          }
+        },
+        "automatic": {
+          "fixes": {
+            "applied": "✅ 已应用自动修复"
+          }
+        },
+        "testing": {
+          "package": {
+            "manager": "正在测试软件包管理器..."
+          },
+          "network": "正在测试网络...",
+          "filesystem": "正在测试文件系统...",
+          "command": {
+            "execution": "正在测试命令执行..."
+          }
+        },
+        "package": {
+          "search": {
+            "working": {
+              "tested": {
+                "with": "✓ 软件包搜索正常（使用 {value0} 测试）"
+              }
+            },
+            "may": {
+              "not": {
+                "be": {
+                  "working": {
+                    "co": "⚠️  软件包搜索可能无法正常工作"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "dns": {
+          "resolution": {
+            "working": "✓ DNS 解析正常",
+            "issues": {
+              "detected": "⚠️  检测到 DNS 解析问题"
+            }
+          }
+        },
+        "https": {
+          "connectivity": {
+            "working": "✓ HTTPS 连接正常",
+            "issues": {
+              "detected": "⚠️  检测到 HTTPS 连接问题"
+            }
+          }
+        },
+        "temp": {
+          "directory": {
+            "writable": "✓ 临时目录可写"
+          }
+        },
+        "cannot": {
+          "write": {
+            "to": {
+              "temp": {
+                "directory": "❌ 无法写入临时目录"
+              }
+            }
+          }
+        },
+        "home": {
+          "directory": {
+            "accessible": "✓ 主目录可访问",
+            "not": {
+              "accessible": "⚠️  无法访问主目录"
+            }
+          }
+        },
+        "command": {
+          "execution": {
+            "working": "✓ 命令执行正常（{value0}）",
+            "may": {
+              "have": {
+                "issues": "⚠️  命令执行可能存在问题"
+              }
+            }
+          }
+        },
+        "would_run_cache_clean": "将运行：pkmgr cache clean",
+        "would": {
+          "run": {
+            "pkmgr": {
+              "cache": {
+                "clean": {
+                  "expired": "将运行：pkmgr cache clean --expired"
+                }
+              },
+              "repos": {
+                "update": "将运行：pkmgr repos update"
+              },
+              "fix": "将运行：pkmgr fix"
+            }
+          },
+          "refresh": {
+            "gpg": {
+              "keys": "将刷新 GPG 密钥"
+            }
+          },
+          "add": {
+            "local": {
+              "bin": {
+                "to": {
+                  "path": "将 ~/.local/bin 添加到 PATH"
+                }
+              }
+            }
+          }
+        },
+        "run": {
+          "eval": {
+            "pkmgr": {
+              "shell": {
+                "add": "运行：eval $(pkmgr shell add)"
+              }
+            }
+          }
+        }
+      },
+      "report": {
+        "message": "{value0} {value1}",
+        "health": {
+          "check": {
+            "summary": "📊 健康检查摘要："
+          }
+        },
+        "total": {
+          "checks": "   • 检查总数：{value0}"
+        },
+        "passed": "   {value0} {value1} 项通过",
+        "informational": "   {value0} {value1} 项提示",
+        "warnings": "   {value0} {value1} 项警告",
+        "errors": "   {value0} {value1} 项错误",
+        "critical": "   {value0} {value1} 项严重问题",
+        "auto": {
+          "fixable": "   🔧 {value0} 项可自动修复"
+        },
+        "system": {
+          "information": "系统信息"
+        },
+        "system_status": "🖥️  系统：{value0} {value1}（{value2}）",
+        "kernel": "🐧 内核：{value0}",
+        "hostname": "🏠 主机名：{value0}",
+        "uptime": "⏰ 运行时间：{value0}",
+        "cpu": {
+          "cores": "🧠 CPU：{value0} 核心"
+        },
+        "memory": "💾 内存：{value0} / {value1}",
+        "disk": "💿 磁盘：{value0} / {value1}",
+        "pkmgr": {
+          "v": "📦 pkmgr：v{value0}"
+        },
+        "recommendations": "💡 建议",
+        "next": {
+          "steps": "后续步骤"
+        },
+        "run": {
+          "pkmgr": {
+            "doctor": {
+              "fix": {
+                "to": {
+                  "apply": {
+                    "automa": "🔧 运行 'pkmgr doctor --fix' 应用自动修复"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "review": {
+          "findings": {
+            "above": {
+              "and": {
+                "apply": {
+                  "sugg": "📖 查看以上结果并应用建议的修复"
+                }
+              }
+            }
+          }
+        },
+        "your": {
+          "system": {
+            "is": {
+              "healthy": "✅ 系统状态良好！"
+            }
+          }
+        },
+        "check": {
+          "completed": {
+            "at": "🕐 检查完成时间：{value0}"
+          }
+        },
+        "report": {
+          "saved": {
+            "to": "📄 报告已保存到：{value0}"
+          }
+        },
+        "failed": {
+          "to": {
+            "serialize": {
+              "report": {
+                "to": {
+                  "json": "将报告序列化为 JSON 失败"
+                }
+              }
+            }
+          }
+        },
+        "health_heading": "{emoji} {title}",
+        "category_heading": "{emoji} {category}",
+        "finding_details": "     {details}",
+        "finding_fix": "     {emoji} {fix}",
+        "recommendation": "• {recommendation}"
+      }
+    },
+    "isos": {
+      "manager": {
+        "distribution": {
+          "not": {
+            "found": "未找到发行版“{value0}”"
+          }
+        },
+        "use": {
+          "pkmgr": {
+            "iso": {
+              "list": {
+                "to": {
+                  "see": {
+                    "all": {
+                      "suppor": "运行 'pkmgr iso list' 查看所有受支持的发行版"
+                    }
+                  }
+                },
+                "downloaded": {
+                  "to": {
+                    "see": "运行 'pkmgr iso list --downloaded' 查看可用 ISO"
+                  }
+                },
+                "distro": {
+                  "for": {
+                    "versio": "运行 'pkmgr iso list <distro>' 查看版本详情"
+                  }
+                }
+              },
+              "install": {
+                "distro": {
+                  "to": {
+                    "down": "运行 'pkmgr iso install <distro>' 下载 ISO。"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "message": "  {value0}（{value1}）",
+        "no": {
+          "isos": {
+            "downloaded": {
+              "yet": "尚未下载 ISO。"
+            }
+          },
+          "downloaded": {
+            "iso": {
+              "files": {
+                "found": "未找到已下载的 ISO 文件"
+              }
+            }
+          },
+          "old": {
+            "or": {
+              "duplicate": {
+                "isos": {
+                  "found": "未找到旧版或重复 ISO"
+                }
+              }
+            }
+          }
+        },
+        "iso": {
+          "already": {
+            "downloaded": {
+              "and": {
+                "verified": "ISO 已下载并验证：{value0}"
+              }
+            }
+          },
+          "verification": {
+            "failed": "ISO 验证失败",
+            "successful": "ISO 验证成功"
+          },
+          "deleted": {
+            "successfully": "ISO 已成功删除"
+          },
+          "file": {
+            "not": {
+              "found": "未找到 ISO 文件“{value0}”"
+            }
+          },
+          "has": {
+            "no": {
+              "valid": {
+                "published": {
+                  "checksum": {
+                    "or": {
+                      "signature": "ISO 没有有效的已发布校验和或签名"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "version": "版本：{value0} {value1}",
+        "flavor": "变体：{value0}",
+        "architecture": "架构：{value0}",
+        "size": "大小：{value0}",
+        "url": "URL：{value0}",
+        "download": {
+          "failed": {
+            "retrying": {
+              "attempt": {
+                "3": "下载失败，正在重试...（第 {value0}/3 次）"
+              }
+            }
+          }
+        },
+        "downloading": {
+          "checksums": "正在下载校验和",
+          "signature": "正在下载签名"
+        },
+        "downloaded": {
+          "and": {
+            "verified": "已下载并验证 {value0}"
+          },
+          "without": {
+            "published": {
+              "verification": {
+                "data": {
+                  "the": "已下载 {value0}，但没有已发布的验证数据；该 ISO 未经验证"
+                }
+              }
+            }
+          },
+          "iso": {
+            "length": {
+              "does": {
+                "not": {
+                  "match": {
+                    "the": {
+                      "server": {
+                        "s": {
+                          "adver": "已下载 ISO 的长度与服务器声明的长度不符"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "saved": {
+          "to": "保存到：{value0}"
+        },
+        "found": {
+          "iso": {
+            "at": "在此处找到 ISO：{value0}"
+          },
+          "old": {
+            "duplicate": {
+              "isos": "找到 {value0} 个旧版/重复 ISO"
+            }
+          }
+        },
+        "delete": {
+          "this": {
+            "iso": "删除此 ISO？"
+          },
+          "these": {
+            "isos": "删除这些 ISO？"
+          }
+        },
+        "deletion": {
+          "cancelled": "已取消删除"
+        },
+        "error": "{value0}：{error:#}",
+        "verified": {
+          "iso": {
+            "image": {
+              "s": "已验证 {value0} 个 ISO 映像"
+            }
+          }
+        },
+        "deleting": "正在删除 {value0}",
+        "remove_obsolete_iso": "正在删除过时的 ISO {path}",
+        "cleanup": {
+          "complete": "清理完成",
+          "cancelled": "已取消清理"
+        },
+        "name": "名称：{value0}",
+        "id": "ID：{value0}",
+        "category": "类别：{value0}",
+        "homepage": "主页：{value0}",
+        "description": "说明：{value0}",
+        "codename": "代号：{value0}",
+        "released": "发布日期：{value0}",
+        "pkmgr": {
+          "iso": {
+            "install": "  pkmgr iso install {value0}"
+          }
+        },
+        "specific": {
+          "version": "指定版本："
+        },
+        "walk_iso_directory": "正在遍历 ISO 目录 {path}",
+        "resumed": {
+          "iso": {
+            "response": {
+              "did": {
+                "not": {
+                  "contain": {
+                    "the": {
+                      "complete": {
+                        "adver": "续传的 ISO 响应未包含完整的声明字节范围"
+                      }
+                    }
+                  }
+                }
+              },
+              "has": {
+                "no": {
+                  "valid": {
+                    "content": {
+                      "range": {
+                        "header": "续传的 ISO 响应没有有效的 Content-Range 标头"
+                      }
+                    }
+                  }
+                }
+              },
+              "length": {
+                "does": {
+                  "not": {
+                    "match": {
+                      "its": {
+                        "content": "续传的 ISO 响应长度与 Content-Range 标头不符"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "install_completed_download": "正在将已完成的下载安装到 {path}",
+        "malformed": {
+          "content": {
+            "range": {
+              "header": "Content-Range 标头格式错误",
+              "bounds": "Content-Range 范围边界格式错误",
+              "byte": {
+                "range": "Content-Range 字节范围格式错误"
+              },
+              "start": {
+                "offset": "Content-Range 起始偏移格式错误"
+              },
+              "end": {
+                "offset": "Content-Range 结束偏移格式错误"
+              }
+            }
+          }
+        },
+        "content": {
+          "range": {
+            "must": {
+              "use": {
+                "byte": {
+                  "offsets": "Content-Range 必须使用字节偏移"
+                }
+              },
+              "advertise": {
+                "the": {
+                  "total": {
+                    "size": "Content-Range 必须声明总大小"
+                  }
+                }
+              }
+            },
+            "bounds": {
+              "are": {
+                "outside": {
+                  "the": {
+                    "advertised": {
+                      "total": {
+                        "s": "Content-Range 范围超出声明的总大小"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "server": {
+          "returned": {
+            "a": {
+              "partial": {
+                "iso": {
+                  "response": {
+                    "without": {
+                      "a": {
+                        "reques": "服务器返回了部分 ISO 响应，但未请求范围"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "an": {
+              "unexpected": {
+                "status": {
+                  "for": {
+                    "the": {
+                      "iso": {
+                        "downlo": "服务器为 ISO 下载返回了意外状态"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "resumed": {
+            "the": {
+              "iso": {
+                "download": {
+                  "at": {
+                    "an": {
+                      "unexpected": {
+                        "byte": {
+                          "o": "服务器在意外的字节偏移处续传 ISO 下载"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "torrent": {
+          "metadata": {
+            "url": {
+              "must": {
+                "use": {
+                  "http": {
+                    "or": {
+                      "https": "Torrent 元数据 URL 必须使用 HTTP 或 HTTPS"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "client": {
+            "did": {
+              "not": {
+                "produce": {
+                  "a": {
+                    "regular": {
+                      "non": {
+                        "empty": {
+                          "iso": "Torrent 客户端未生成常规的非空 ISO 文件"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "trying": {
+          "configured": {
+            "torrent": {
+              "source": "正在尝试已配置的 torrent 来源"
+            }
+          }
+        },
+        "running": {
+          "configured": {
+            "torrent": {
+              "client": "正在运行已配置的 torrent 客户端"
+            }
+          }
+        },
+        "iso_file_item": "  {iso}（{size}）",
+        "duplicate_iso_item": "  {path}",
+        "distribution_item": "  {name} - {display_name}（{current_version}）",
+        "flavor_item": "  • {flavor}",
+        "version_and_codename": "版本：{version} {codename}",
+        "version_label": "版本：{version}",
+        "install_command": "  pkmgr iso install {distribution}",
+        "install_command_version": "  pkmgr iso install {distribution} {version}"
+      },
+      "remove_verification_file": "正在删除 ISO 验证文件 {path}",
+      "verification": {
+        "checksum": {
+          "verification": {
+            "failed": "校验和验证失败"
+          },
+          "verified": "校验和已验证"
+        },
+        "verifying": {
+          "gpg": {
+            "signature": "正在验证 GPG 签名"
+          },
+          "iso": {
+            "checksum": "正在验证 ISO 校验和"
+          }
+        },
+        "signature": {
+          "verification": {
+            "failed": "签名验证失败"
+          },
+          "verified": "签名已验证"
+        },
+        "iso": {
+          "verification": {
+            "complete": "ISO 验证完成"
+          }
+        },
+        "no": {
+          "published": {
+            "checksum": {
+              "or": {
+                "signature": {
+                  "w": "没有可用的已发布校验和或签名；此 ISO 未经验证"
+                }
+              }
+            }
+          }
+        },
+        "could": {
+          "not": {
+            "run": {
+              "gpgv": {
+                "to": {
+                  "verify": {
+                    "the": {
+                      "published": {
+                        "signature": "无法运行 gpgv 验证已发布签名"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "failed": {
+          "to": {
+            "open": {
+              "checksum": {
+                "file": "打开校验和文件失败"
+              }
+            },
+            "download": {
+              "and": {
+                "verify": {
+                  "iso": "下载并验证 ISO 失败"
+                }
+              }
+            }
+          }
+        },
+        "published": {
+          "checksum": {
+            "uses": {
+              "an": {
+                "unsupported": {
+                  "algorithm": "已发布校验和使用了不支持的算法"
+                }
+              }
+            }
+          }
+        },
+        "warning": {
+          "no": {
+            "checksums": {
+              "available": {
+                "for": {
+                  "t": "警告：此 ISO 没有可用校验和"
+                }
+              }
+            }
+          }
+        },
+        "this": {
+          "iso": {
+            "cannot": {
+              "be": {
+                "verified": {
+                  "for": {
+                    "inte": "无法验证此 ISO 的完整性。"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "download": {
+          "may": {
+            "be": {
+              "corrupted": {
+                "or": {
+                  "tampere": "下载可能已损坏或遭到篡改。"
+                }
+              }
+            }
+          }
+        },
+        "continue": {
+          "without": {
+            "verification": "要在不验证的情况下继续吗？"
+          }
+        },
+        "verification": {
+          "failed": {
+            "for": "{value0} 验证失败"
+          }
+        },
+        "retry": {
+          "attempt": {
+            "of": {
+              "2": "第 {value0}/2 次重试"
+            }
+          }
+        },
+        "deleted": {
+          "corrupted": {
+            "file": "已删除损坏文件"
+          }
+        },
+        "maximum": {
+          "retry": {
+            "attempts": {
+              "reached": "已达到最大重试次数"
+            }
+          }
+        }
+      }
+    },
+    "languages": {
+      "execution_failed": "执行 {path} 失败：{details}",
+      "executor": {
+        "failed": {
+          "to": {
+            "execute": {
+              "command": "执行命令失败"
+            }
+          }
+        }
+      },
+      "installer": {
+        "installing_runtime": "正在安装 {value0} {value1}",
+        "failed": {
+          "to": {
+            "create": {
+              "installation": {
+                "directory": "创建安装目录失败"
+              }
+            },
+            "install": {
+              "rust": {
+                "toolchain": "安装 Rust 工具链失败"
+              }
+            },
+            "read": {
+              "installed": {
+                "versions": "读取已安装版本失败"
+              }
+            }
+          }
+        },
+        "partial_directory_cleanup_failed": "安装失败，且无法删除部分目录 {path}",
+        "installed": {
+          "to": "已将 {value0} {value1} 安装到 {value2}"
+        },
+        "installing": {
+          "python": {
+            "from": {
+              "python": {
+                "org": "正在从 python.org 安装 Python"
+              }
+            }
+          },
+          "node": {
+            "js": {
+              "from": {
+                "nodejs": {
+                  "org": "正在从 nodejs.org 安装 Node.js"
+                }
+              }
+            }
+          },
+          "go": {
+            "from": {
+              "go": {
+                "dev": "正在从 go.dev 安装 Go"
+              }
+            }
+          },
+          "rust": {
+            "using": {
+              "rustup": "正在使用 rustup 安装 Rust"
+            },
+            "toolchain": "正在安装 Rust 工具链"
+          },
+          "ruby": {
+            "from": {
+              "ruby": {
+                "lang": {
+                  "org": "正在从 ruby-lang.org 安装 Ruby"
+                }
+              }
+            }
+          },
+          "target": {
+            "with": {
+              "mise": "正在使用 mise 安装 {target}"
+            }
+          }
+        },
+        "python": {
+          "release": {
+            "signature": {
+              "metadata": {
+                "is": {
+                  "required": {
+                    "refusing": "必须提供 Python 发布签名元数据；拒绝安装此压缩包"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "removing": {
+          "the": {
+            "python": {
+              "signature": {
+                "bundle": "正在删除 Python 签名包"
+              }
+            }
+          },
+          "an": {
+            "archive": {
+              "that": {
+                "failed": {
+                  "checksum": {
+                    "verification": "正在删除校验和验证失败的压缩包"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "building": {
+          "python": {
+            "from": {
+              "source": "正在从源代码构建 Python"
+            }
+          },
+          "ruby": {
+            "from": {
+              "source": "正在从源代码构建 Ruby"
+            }
+          }
+        },
+        "archive": {
+          "path": {
+            "is": {
+              "not": {
+                "valid": {
+                  "utf": {
+                    "8": "压缩包路径不是有效的 UTF-8"
+                  }
+                }
+              }
+            }
+          },
+          "has": {
+            "no": {
+              "parent": {
+                "directory": "压缩包没有父目录"
+              }
+            }
+          },
+          "directory": {
+            "is": {
+              "not": {
+                "valid": {
+                  "utf": {
+                    "8": "压缩包目录不是有效的 UTF-8"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "install": {
+          "path": {
+            "is": {
+              "not": {
+                "valid": {
+                  "utf": {
+                    "8": "安装路径不是有效的 UTF-8"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ruby": {
+          "versions": {
+            "must": {
+              "include": {
+                "at": {
+                  "least": {
+                    "major": {
+                      "and": {
+                        "minor": {
+                          "num": "Ruby 版本必须至少包含主版本号和次版本号"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "s": {
+            "official": {
+              "downloads": {
+                "page": {
+                  "does": {
+                    "not": {
+                      "publish": {
+                        "checksu": "Ruby 官方下载页面未为 {filename} 发布校验和元数据；拒绝安装",
+                        "a": {
+                          "sha": {
+                            "2": "Ruby 官方下载页面未为 {filename} 发布 SHA-256 校验和；拒绝安装"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "downloading": {
+          "from": "正在从 {value0} 下载"
+        },
+        "downloaded": "已下载 {value0}（{value1}）",
+        "runtime": {
+          "archive": {
+            "integrity": {
+              "verification": {
+                "failed": "运行时压缩包完整性验证失败"
+              }
+            }
+          }
+        },
+        "verified_runtime": "已验证 {value0}（{value1}）",
+        "verifying": {
+          "python": {
+            "release": {
+              "sigstore": {
+                "si": "正在验证 Python 发布版本的 Sigstore 签名"
+              }
+            }
+          }
+        },
+        "sigstore": {
+          "bundle": {
+            "path": {
+              "is": {
+                "not": {
+                  "valid": {
+                    "utf": {
+                      "8": "Sigstore 包路径不是有效的 UTF-8"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "verified": {
+          "python": {
+            "release": {
+              "signature": "Python 发布签名已验证"
+            }
+          }
+        },
+        "listing": {
+          "runtime": {
+            "versions": {
+              "requires": {
+                "the": {
+                  "mise": {
+                    "version": {
+                      "mana": "列出运行时版本需要 mise 版本管理器"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "mise": {
+          "is": {
+            "required": {
+              "to": {
+                "install": {
+                  "this": {
+                    "language": {
+                      "runtime": "安装此语言运行时需要 mise"
+                    }
+                  }
+                },
+                "remove": {
+                  "this": {
+                    "managed": {
+                      "runtime": "删除此受管理运行时需要 mise"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "failed": {
+            "to": {
+              "install": {
+                "target": "mise 安装 {target} 失败：{target}"
+              },
+              "remove": {
+                "target": "mise 删除 {target} 失败：{target}"
+              }
+            }
+          },
+          "could": {
+            "not": {
+              "locate": {
+                "the": {
+                  "installed": {
+                    "runtime": "mise 无法找到已安装的运行时"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "using": "正在使用 {value0} {value1}",
+        "removed": "已删除 {value0} {value1}",
+        "command_failed": "运行 {label} 失败",
+        "label": {
+          "failed": "{label} 失败：{value0}"
+        },
+        "fetch_release_metadata": "正在从 {url} 获取可信发布元数据",
+        "release_metadata_request_failed": "请求 {url} 的发布元数据失败",
+        "read_release_metadata": "正在从 {url} 读取发布元数据",
+        "parsing": {
+          "go": {
+            "release": {
+              "metadata": "正在解析 Go 发布元数据"
+            }
+          }
+        },
+        "go": {
+          "release": {
+            "metadata": {
+              "must": {
+                "be": {
+                  "an": {
+                    "array": "Go 发布元数据必须是数组"
+                  }
+                }
+              },
+              "omitted": {
+                "sha": {
+                  "256": "Go 发布元数据缺少 SHA-256"
+                }
+              }
+            }
+          }
+        },
+        "release": {
+          "metadata": {
+            "contained": {
+              "an": {
+                "invalid": {
+                  "sha": {
+                    "256": {
+                      "checksum": "发布元数据包含无效的 SHA-256 校验和"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "already_installed": "{language} {version} 已安装",
+      "mise_list_failed": "mise 无法列出 {language} 版本",
+      "unsupported_language": "不支持的语言：{language}",
+      "runtime": {
+        "not_found": "mise 无法找到已安装的运行时 {target}",
+        "outside_managed_directory": "mise 将 {target} 解析到 pkmgr 管理的运行时目录之外，或运行时可执行文件缺失"
+      },
+      "not_installed_by_pkmgr": "{language} {version} 不是由 pkmgr 安装",
+      "release": {
+        "checksum_missing": "发布校验和列表中不包含 {filename}；拒绝安装"
+      },
+      "go": {
+        "release": {
+          "checksum_missing": "Go 发布元数据中不包含 {filename}；拒绝安装"
+        },
+        "unsupported_os": "Go 发布版本不支持操作系统 {other}",
+        "unsupported_architecture": "Go 发布版本不支持架构 {other}"
+      },
+      "invalid_version": "语言版本无效：{version}",
+      "source_archives_unsupported": "Windows 不支持通过源代码压缩包安装 {language}",
+      "downloads_unsupported_os": "{other} 不支持下载运行时",
+      "resolver": {
+        "read_file_failed": "读取 {file} 失败",
+        "read_project_directory": "正在读取项目目录 {path}",
+        "read_dotnet_project": "正在读取 .NET 项目 {path}",
+        "read_manifest": "正在读取清单 {path}"
+      }
+    },
+    "managers": {
+      "apt": {
+        "this": {
+          "operation": {
+            "requires": {
+              "administrator": {
+                "privileges": {
+                  "rerun": "此操作需要管理员权限。请明确重新运行，例如：sudo pkmgr --global install <package>"
+                }
+              }
+            }
+          }
+        },
+        "command_failed": "执行 {command} 命令失败",
+        "command_execution_failed": "执行 {command} 命令失败",
+        "command_failed_with_details": "{manager} 命令失败：{details}"
+      },
+      "chocolatey": {
+        "chocolatey": {
+          "is": {
+            "not": {
+              "installed": {
+                "install": "未安装 Chocolatey；请使用官方安装程序安装后重试"
+              }
+            }
+          }
+        },
+        "failed": {
+          "to": {
+            "execute": {
+              "chocolatey": {
+                "command": "执行 chocolatey 命令失败"
+              }
+            }
+          }
+        }
+      },
+      "dnf": {
+        "this": {
+          "operation": {
+            "requires": {
+              "administrator": {
+                "privileges": {
+                  "rerun": "此操作需要管理员权限。请明确重新运行，例如：sudo pkmgr --global install <package>"
+                }
+              }
+            }
+          }
+        },
+        "failed": {
+          "to": {
+            "execute": {
+              "dnf": {
+                "command": "执行 dnf 命令失败"
+              }
+            }
+          }
+        },
+        "command_failed": "DNF 命令失败：{manager}"
+      },
+      "homebrew": {
+        "failed": {
+          "to": {
+            "execute": {
+              "brew": {
+                "command": "执行 brew 命令失败"
+              }
+            }
+          }
+        },
+        "command_failed": "brew 命令失败：{manager}"
+      },
+      "mod": {
+        "invalid": {
+          "package": {
+            "or": {
+              "query": {
+                "argument": {
+                  "value": "软件包或查询参数无效：{value:?}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "native": {
+        "manager_unsupported": "本机管理器适配器不处理 {manager}",
+        "a": {
+          "package": {
+            "search": {
+              "query": {
+                "is": {
+                  "required": "必须提供软件包搜索查询"
+                }
+              }
+            }
+          }
+        },
+        "at": {
+          "least": {
+            "one": {
+              "package": {
+                "name": {
+                  "is": {
+                    "required": "至少需要一个软件包名称"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "openbsd": {
+          "pkg": {
+            "add": {
+              "has": {
+                "no": {
+                  "separate": {
+                    "metadata": {
+                      "refresh": {
+                        "operat": "OpenBSD pkg_add 没有单独的元数据刷新操作"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operation_unsupported": "{manager} 不支持此操作",
+        "run_command": "正在运行 {manager}",
+        "installed": {
+          "package": {
+            "listing": {
+              "for": {
+                "emerge": {
+                  "requires": {
+                    "optional": "列出 emerge 已安装的软件包需要可选的 qlist 工具，此适配器不支持该操作"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "curl": "curl"
+      },
+      "pacman": {
+        "this": {
+          "operation": {
+            "requires": {
+              "administrator": {
+                "privileges": {
+                  "rerun": "此操作需要管理员权限。请明确重新运行，例如：sudo pkmgr --global install <package>"
+                }
+              }
+            }
+          }
+        },
+        "failed": {
+          "to": {
+            "execute": {
+              "pacman": {
+                "command": "执行 pacman 命令失败"
+              }
+            }
+          }
+        },
+        "command_failed": "pacman 命令失败：{manager}"
+      },
+      "scoop": {
+        "scoop": {
+          "is": {
+            "not": {
+              "installed": {
+                "install": {
+                  "it": {
+                    "us": "未安装 Scoop；请使用官方安装程序安装后重试"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "failed": {
+          "to": {
+            "execute": {
+              "scoop": {
+                "command": "执行 scoop 命令失败"
+              }
+            }
+          }
+        }
+      },
+      "winget": {
+        "windows": {
+          "package": {
+            "manager": {
+              "is": {
+                "not": {
+                  "insta": "未安装 Windows Package Manager；请安装 Microsoft App Installer 后重试"
+                }
+              }
+            }
+          }
+        },
+        "failed": {
+          "to": {
+            "execute": {
+              "winget": {
+                "command": "执行 winget 命令失败"
+              }
+            }
+          }
+        }
+      }
+    },
+    "profiles": {
+      "exporter": {
+        "exporting": {
+          "profile": {
+            "to": "正在将配置档“{value0}”导出到 {value1}"
+          }
+        },
+        "profile": {
+          "exported": {
+            "to": "配置档已导出到 {value0}"
+          }
+        },
+        "failed": {
+          "to": {
+            "serialize": {
+              "profile": {
+                "to": {
+                  "toml": "将配置档序列化为 TOML 失败",
+                  "json": "将配置档序列化为 JSON 失败"
+                }
+              }
+            },
+            "write": {
+              "toml": {
+                "file": "写入 TOML 文件失败"
+              },
+              "json": {
+                "file": "写入 JSON 文件失败"
+              },
+              "shell": {
+                "script": "写入 Shell 脚本失败"
+              },
+              "dockerfile": "写入 Dockerfile 失败"
+            }
+          }
+        },
+        "cannot": {
+          "export": {
+            "profile": {
+              "shell": {
+                "commands": {
+                  "pkmgr": {
+                    "does": {
+                      "not": {
+                        "exe": "无法导出配置档 Shell 命令；pkmgr 不会执行配置档中保存的命令"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "invalid": {
+          "environment": {
+            "variable": {
+              "name": {
+                "in": {
+                  "profile": {
+                    "key": "配置档中的环境变量名称无效：{key}"
+                  }
+                }
+              }
+            },
+            "value": {
+              "in": {
+                "profile": {
+                  "for": {
+                    "dockerfile": {
+                      "exp": "配置档中用于导出 Dockerfile 的环境变量值无效"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "importer": {
+        "importing": {
+          "profile": {
+            "from": "正在从 {value0} 导入配置档"
+          }
+        },
+        "remote": {
+          "profile": {
+            "imports": {
+              "are": {
+                "disabled": {
+                  "download": {
+                    "the": {
+                      "profil": "远程配置档导入已禁用；请通过可信渠道下载配置档并导入本地文件"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "profile": {
+          "imported": {
+            "successfully": "配置档“{value0}”已成功导入"
+          }
+        },
+        "failed": {
+          "to": {
+            "read": {
+              "profile": {
+                "file": "读取配置档文件失败"
+              }
+            },
+            "parse": {
+              "profile": {
+                "as": {
+                  "toml": "按 TOML 解析配置档失败",
+                  "json": "按 JSON 解析配置档失败"
+                }
+              }
+            }
+          }
+        }
+      },
+      "already_exists": "配置档“{name}”已存在",
+      "file_not_found": "未找到文件：{path}",
+      "manager": {
+        "available": {
+          "profiles": "可用配置档"
+        },
+        "no": {
+          "profiles": {
+            "found": "未找到配置档"
+          }
+        },
+        "create": {
+          "a": {
+            "profile": {
+              "with": {
+                "pkmgr": {
+                  "profile": "使用以下命令创建配置档：pkmgr profile create <name>"
+                }
+              }
+            }
+          }
+        },
+        "message": "{value0}{value1} - {value2}",
+        "inherits": {
+          "from": "  └─ 继承自：{value0}"
+        },
+        "profile_title": "配置档：{value0}",
+        "description": "说明：{value0}",
+        "created": "创建时间：{value0}",
+        "updated": "更新时间：{value0}",
+        "settings": "设置",
+        "install": {
+          "location": "安装位置：{:?}"
+        },
+        "prefer_binary_label": "优先使用二进制程序：{value0}",
+        "allow": {
+          "prerelease": "允许预发布版本：{value0}"
+        },
+        "parallel": {
+          "downloads": "并行下载：{value0}"
+        },
+        "auto": {
+          "cleanup": "自动清理：{value0}"
+        },
+        "verify": {
+          "signatures": "验证签名：{value0}"
+        },
+        "system": {
+          "packages": "系统软件包"
+        },
+        "language": {
+          "packages": "语言软件包"
+        },
+        "binary": {
+          "tools": "二进制工具"
+        },
+        "repositories": "仓库",
+        "environment": {
+          "variables": "环境变量"
+        },
+        "profile": {
+          "description": {
+            "optional": "配置档说明（可选）："
+          },
+          "created": {
+            "successfully": "配置档“{value0}”已成功创建"
+          },
+          "deletion": {
+            "cancelled": "已取消删除配置档"
+          },
+          "edited": {
+            "successfully": "配置档已成功编辑"
+          },
+          "applied": {
+            "successfully": "配置档已成功应用"
+          }
+        },
+        "set": {
+          "as": {
+            "current": {
+              "profile": "设为当前配置档？"
+            }
+          }
+        },
+        "capturing": {
+          "current": {
+            "system": {
+              "state": "正在捕获当前系统状态..."
+            }
+          }
+        },
+        "reading": {
+          "installed": {
+            "system": {
+              "packages": "正在读取已安装的系统软件包"
+            }
+          }
+        },
+        "capture": {
+          "includes": {
+            "native": {
+              "system": {
+                "packa": "捕获内容包括系统原生软件包和受支持的 pkmgr 设置；当前系统 API 无法发现语言软件包、受管理二进制程序、仓库、环境变量和配置档脚本，因此未予捕获"
+              }
+            }
+          }
+        },
+        "loading": {
+          "config": "正在加载配置"
+        },
+        "switching": {
+          "to": {
+            "profile": "正在切换到配置档“{value0}”"
+          }
+        },
+        "now": {
+          "using": {
+            "profile": "当前使用配置档“{value0}”"
+          }
+        },
+        "this": {
+          "profile": {
+            "contains": {
+              "environment": {
+                "variables": {
+                  "which": {
+                    "pkmgr": "此配置档包含环境变量，pkmgr 无法将其应用到父 Shell；选择此配置档前，请在 Shell 中设置这些值"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "cannot": {
+          "remove": {
+            "the": {
+              "currently": {
+                "active": {
+                  "profile": "无法删除当前活动配置档"
+                }
+              }
+            }
+          }
+        },
+        "failed": {
+          "to": {
+            "open": {
+              "editor": "打开编辑器失败"
+            },
+            "read": {
+              "current": {
+                "profile": "读取当前配置档失败"
+              }
+            },
+            "create": {
+              "profile": {
+                "directory": "创建配置档目录失败"
+              }
+            },
+            "write": {
+              "current": {
+                "profile": "写入当前配置档失败"
+              }
+            }
+          }
+        },
+        "editor": {
+          "exited": {
+            "with": {
+              "error": "编辑器异常退出"
+            }
+          }
+        },
+        "comparing": {
+          "vs": "正在比较 {value0} 和 {value1}"
+        },
+        "prefer": {
+          "binary": {
+            "vs": "优先使用二进制程序：{value0} 对比 {value1}"
+          }
+        },
+        "only": {
+          "in": "\n仅在 {value0} 中：{value1}"
+        },
+        "installing": {
+          "system": {
+            "packages": "正在安装系统软件包"
+          },
+          "profile": {
+            "system": {
+              "packages": "正在安装配置档系统软件包"
+            }
+          }
+        },
+        "package": {
+          "manager": {
+            "was": {
+              "not": {
+                "initialized": "软件包管理器尚未初始化"
+              }
+            }
+          }
+        },
+        "current": {
+          "profile": {
+            "path": {
+              "has": {
+                "no": {
+                  "parent": {
+                    "directory": "当前配置档路径没有父目录"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "profile_with_description": "{name}{marker} - {description}",
+        "profile_list_item": "{name}{marker}",
+        "system_package_item": "  - {package}{version}",
+        "language_heading": "  {language}：",
+        "language_package_item": "    - {package}{version}",
+        "binary_item": "  - {repository}{version}",
+        "repository_item": "  - {name} [{status}]",
+        "environment_item": "  {key}={value}"
+      },
+      "removed": "配置档“{name}”已删除",
+      "not_found": "未找到配置档“{name}”",
+      "opening_editor": "正在 {editor} 中打开配置档",
+      "applying": "正在应用配置档：{name}",
+      "package_install_failed": "配置档软件包安装失败：{details}",
+      "inheritance_cycle": "在“{name}”处检测到配置档继承循环",
+      "mod": {
+        "failed": {
+          "to": {
+            "read": {
+              "profile": {
+                "file": "读取配置档文件失败"
+              }
+            },
+            "parse": {
+              "profile": "解析配置档失败"
+            },
+            "serialize": {
+              "profile": "序列化配置档失败"
+            },
+            "write": {
+              "profile": {
+                "file": "写入配置档文件失败"
+              }
+            }
+          }
+        },
+        "invalid": {
+          "profile": {
+            "name": {
+              "use": {
+                "letters": {
+                  "numbers": {
+                    "dots": {
+                      "underscor": "配置档名称无效：请使用字母、数字、点、下划线或连字符"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "recoveries": {
+      "analyzer": {
+        "analyzing": {
+          "error": {
+            "output": "正在分析错误输出..."
+          }
+        },
+        "found": {
+          "potential": {
+            "fixes": "找到 {value0} 个可能的修复方案"
+          }
+        },
+        "no": {
+          "known": {
+            "error": {
+              "patterns": {
+                "matched": "没有匹配的已知错误模式"
+              }
+            }
+          }
+        },
+        "error": {
+          "analysis": "错误分析"
+        },
+        "confidence": {
+          "0": "{value0}. {value1}（置信度：{:.0}%）"
+        },
+        "severity": "   {value0} 严重级别：{:?}",
+        "description": "   说明：{value0}",
+        "extracted": {
+          "data": "   提取的数据："
+        },
+        "message": "     {value0}：{value1}",
+        "suggested": {
+          "fixes": "   建议的修复："
+        },
+        "success": {
+          "rate": {
+            "0": "     {value0}. {value1} {value2}（成功率：{:.0}%）"
+          }
+        },
+        "requires": {
+          "administrator": {
+            "privileges": "        需要管理员权限"
+          }
+        }
+      },
+      "fixer": {
+        "applying": {
+          "fix": "正在应用修复：{value0}"
+        },
+        "dry": {
+          "run": {
+            "mode": {
+              "would": {
+                "execute": "演练模式 - 将执行："
+              }
+            }
+          }
+        },
+        "fix": {
+          "applied": {
+            "successfully": "修复已成功应用"
+          },
+          "failed": {
+            "to": {
+              "resolve": {
+                "the": {
+                  "issue": "修复未能解决问题"
+                }
+              }
+            }
+          }
+        },
+        "this": {
+          "fix": {
+            "has": {
+              "low": {
+                "risk": "此修复风险较低：{value0}"
+              },
+              "medium": {
+                "risk": "⚡ 此修复风险中等：{value0}"
+              },
+              "high": {
+                "risk": "🔥 此修复风险很高：{value0}"
+              }
+            }
+          },
+          "operation": {
+            "may": {
+              "cause": {
+                "system": {
+                  "inst": "此操作可能导致系统不稳定"
+                }
+              }
+            }
+          }
+        },
+        "apply": {
+          "this": {
+            "fix": "应用此修复？"
+          },
+          "fix": {
+            "strategy": "  应用修复策略：{:?}"
+          }
+        },
+        "the": {
+          "operation": {
+            "is": {
+              "reversible": {
+                "but": {
+                  "may": "此操作可以撤销，但可能会更改系统状态"
+                }
+              }
+            }
+          },
+          "detected": {
+            "missing": {
+              "library": {
+                "name": {
+                  "is": {
+                    "unavailable": "无法获得检测到的缺失库名称"
+                  }
+                }
+              }
+            },
+            "library": {
+              "name": {
+                "is": {
+                  "not": {
+                    "a": {
+                      "valid": {
+                        "package": {
+                          "search": "检测到的库名称不是有效的软件包搜索词"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "service": {
+              "package": {
+                "name": {
+                  "is": {
+                    "not": {
+                      "valid": "检测到的服务/软件包名称无效"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "native": {
+            "package": {
+              "manager": {
+                "did": {
+                  "not": {
+                    "install": {
+                      "the": {
+                        "selected": "系统原生软件包管理器未安装所选软件包"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "original": {
+            "command": {
+              "and": {
+                "timeout": {
+                  "are": {
+                    "unavailable": {
+                      "to": {
+                        "rec": "恢复流程无法获取原始命令和超时设置。请使用更长的超时时间重新运行原操作。"
+                      }
+                    }
+                  }
+                }
+              },
+              "is": {
+                "unavailable": {
+                  "to": {
+                    "recovery": {
+                      "rerun": {
+                        "i": "恢复流程无法获取原始命令。请明确使用平台的管理员机制重新运行；pkmgr 不会自动提升其权限。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "are": {
+          "you": {
+            "sure": {
+              "you": {
+                "want": {
+                  "to": {
+                    "proceed": "确定要继续吗？"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "type": {
+          "yes": {
+            "in": {
+              "capitals": {
+                "to": {
+                  "confirm": "输入大写 'YES' 以确认："
+                }
+              }
+            }
+          }
+        },
+        "executing": {
+          "command": "正在执行命令：{value0}"
+        },
+        "failed": {
+          "to": {
+            "execute": {
+              "command": "执行命令失败"
+            },
+            "reconfigure": {
+              "the": {
+                "requested": {
+                  "package": "重新配置请求的软件包失败"
+                }
+              }
+            }
+          }
+        },
+        "set": {
+          "environment": {
+            "variable": {
+              "export": {
+                "value": "设置环境变量：export {value0}=<value>"
+              }
+            }
+          }
+        },
+        "switch": {
+          "to": {
+            "python": {
+              "pkmgr": {
+                "python": {
+                  "use": "切换到 Python {value0}：pkmgr python use {value1}"
+                }
+              }
+            },
+            "node": {
+              "js": {
+                "pkmgr": {
+                  "node": {
+                    "use": "切换到 Node.js {value0}：pkmgr node use {value1}"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "package": {
+          "manager": {
+            "lock": {
+              "files": {
+                "are": {
+                  "not": {
+                    "removed": {
+                      "automaticall": "不会自动删除软件包管理器锁文件；请确认没有软件包操作正在进行，并查阅发行版的恢复指南"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "a": {
+          "404": {
+            "repository": {
+              "source": {
+                "cannot": {
+                  "be": {
+                    "replaced": {
+                      "safely": {
+                        "witho": "在不知道目标发行版版本的情况下，无法安全替换返回 404 的仓库源。请检查 `pkmgr repos list`，更正或删除已过时的源，然后运行 `pkmgr repos update`。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "searching": {
+          "for": {
+            "a": {
+              "package": {
+                "providing": {
+                  "th": "正在搜索提供缺失库的软件包..."
+                }
+              }
+            }
+          }
+        },
+        "no": {
+          "package": {
+            "was": {
+              "found": {
+                "for": {
+                  "the": {
+                    "detected": {
+                      "missing": {
+                        "library": "未找到提供检测到的缺失库的软件包"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "automatic": {
+          "keyring": {
+            "recovery": {
+              "is": {
+                "supported": {
+                  "only": {
+                    "for": {
+                      "pacman": "仅 pacman 系统支持自动密钥环恢复"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "service": {
+          "reconfiguration": {
+            "is": {
+              "supported": {
+                "only": {
+                  "for": {
+                    "apt": {
+                      "based": "仅基于 APT 的系统支持服务重新配置"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "reconfiguring": {
+          "the": {
+            "requested": {
+              "package": {
+                "failed": "重新配置请求的软件包失败"
+              }
+            }
+          }
+        },
+        "environment": {
+          "changes": {
+            "cannot": {
+              "be": {
+                "applied": {
+                  "to": {
+                    "the": {
+                      "parent": {
+                        "she": "子进程无法将环境更改应用到父 Shell；请在 Shell 中导出建议的值"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "execute": "  执行：{value0}",
+        "run": {
+          "built": {
+            "in": {
+              "fix": "  运行内置修复：{value0}"
+            }
+          }
+        },
+        "recovery": {
+          "commands": {
+            "cannot": {
+              "contain": {
+                "shell": {
+                  "operators": "恢复命令不能包含 Shell 运算符"
+                }
+              }
+            }
+          },
+          "has": {
+            "no": {
+              "original": {
+                "command": {
+                  "context": {
+                    "to": {
+                      "retry": "恢复流程没有原始命令上下文，无法重试"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "action": {
+          "failed": {
+            "in": {
+              "the": {
+                "native": {
+                  "package": {
+                    "manager": "系统原生软件包管理器中的 {action} 失败"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "action_failed_with_details": "系统原生软件包管理器中的 {action} 失败：{action}"
+      },
+      "no_safe_action": "组件“{component}”没有定义安全恢复操作",
+      "build_tools_unsupported": "软件包管理器“{manager}”不支持安装构建工具",
+      "cache_cleanup_unsupported": "不支持清理“{manager}”的原生软件包缓存",
+      "native_command_failed": "{action}；如有需要，请明确运行原生命令"
+    },
+    "recovery": {
+      "unknown_builtin_fix": "未知内置修复：{name}"
+    },
+    "repos": {
+      "config": {
+        "failed": {
+          "to": {
+            "read": {
+              "repository": {
+                "config": "读取仓库配置失败"
+              }
+            },
+            "parse": {
+              "repository": {
+                "config": "解析仓库配置失败"
+              }
+            },
+            "serialize": {
+              "repository": {
+                "config": "序列化仓库配置失败"
+              }
+            },
+            "write": {
+              "repository": {
+                "config": "写入仓库配置失败"
+              }
+            }
+          }
+        }
+      },
+      "gpg": {
+        "downloading": {
+          "repository": {
+            "signing": {
+              "key": "正在下载仓库签名密钥"
+            }
+          }
+        },
+        "failed": {
+          "to": {
+            "download": {
+              "gpg": {
+                "key": "下载 GPG 密钥失败"
+              }
+            },
+            "read": {
+              "downloaded": {
+                "gpg": {
+                  "key": "读取已下载的 GPG 密钥失败"
+                }
+              }
+            },
+            "import": {
+              "gpg": {
+                "key": {
+                  "with": {
+                    "apt": {
+                      "key": "使用 apt-key 导入 GPG 密钥失败"
+                    },
+                    "rpm": "使用 rpm 导入 GPG 密钥失败",
+                    "pacman": {
+                      "key": "使用 pacman-key 导入 GPG 密钥失败"
+                    },
+                    "gpg": "使用 gpg 导入 GPG 密钥失败"
+                  }
+                }
+              }
+            },
+            "locally": {
+              "trust": {
+                "the": {
+                  "imported": {
+                    "gpg": {
+                      "key": "无法在本地信任已导入的 GPG 密钥"
+                    }
+                  }
+                },
+                "gpg": {
+                  "key": {
+                    "fingerprint": "无法在本地信任 GPG 密钥 {fingerprint}：{fingerprint}"
+                  }
+                }
+              }
+            },
+            "get": {
+              "key": {
+                "fingerprint": "获取密钥指纹失败"
+              }
+            }
+          }
+        },
+        "download_failed": "下载 GPG 密钥失败：HTTP {status}",
+        "importing": {
+          "repository": {
+            "signing": {
+              "key": "正在导入仓库签名密钥"
+            }
+          }
+        },
+        "import_failed": "导入 GPG 密钥失败：{details}",
+        "could": {
+          "not": {
+            "extract": {
+              "a": {
+                "valid": {
+                  "fingerprint": {
+                    "from": {
+                      "key": "无法从密钥中提取有效指纹"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "manager": {
+        "repository": {
+          "listing": {
+            "is": {
+              "not": {
+                "supported": {
+                  "for": {
+                    "package": {
+                      "manager": "软件包管理器“{pm_name}”不支持列出仓库"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "added": {
+            "successfully": "已成功添加仓库 {value0}"
+          },
+          "removal": {
+            "is": {
+              "not": {
+                "supported": {
+                  "for": {
+                    "package": {
+                      "manager": "软件包管理器“{pm_name}”不支持删除仓库"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "removed": "已删除仓库 {value0}",
+          "cache": {
+            "updates": {
+              "are": {
+                "not": {
+                  "supported": {
+                    "for": {
+                      "package": "软件包管理器“{pm_name}”不支持更新仓库缓存"
+                    }
+                  }
+                }
+              }
+            },
+            "updated": "仓库缓存已更新"
+          },
+          "configuration": {
+            "is": {
+              "not": {
+                "supported": {
+                  "for": {
+                    "package": {
+                      "m": "软件包管理器“{pm_name}”不支持仓库配置"
+                    }
+                  }
+                }
+              }
+            },
+            "path": {
+              "has": {
+                "no": {
+                  "parent": "仓库配置路径没有父目录"
+                }
+              }
+            }
+          },
+          "source": {
+            "name": {
+              "was": {
+                "not": {
+                  "found": {
+                    "in": {
+                      "pm": "在 {pm} 中未找到仓库源“{name}”"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "reading": {
+          "etc": {
+            "apt": {
+              "sources": {
+                "list": "正在读取 /etc/apt/sources.list"
+              }
+            },
+            "pacman": {
+              "conf": "正在读取 /etc/pacman.conf"
+            }
+          },
+          "apt": {
+            "sources": {
+              "directory": "正在读取 APT 源目录"
+            }
+          },
+          "yum": {
+            "repository": {
+              "directory": "正在读取 YUM 仓库目录"
+            }
+          }
+        },
+        "adding": {
+          "repository": "正在添加仓库：{value0}",
+          "ppa": "正在添加 PPA：{value0}"
+        },
+        "auto": {
+          "detected": {
+            "repository": "自动检测到 {value0} 仓库"
+          }
+        },
+        "gpg": {
+          "key": {
+            "imported": {
+              "successfully": "GPG 密钥已成功导入"
+            }
+          }
+        },
+        "detected": {
+          "mirror": "检测到镜像：{value0}"
+        },
+        "repository_added_label": "已添加仓库 {value0}",
+        "ppa": {
+          "repositories": {
+            "are": {
+              "only": {
+                "supported": {
+                  "on": {
+                    "apt": {
+                      "based": {
+                        "system": "仅基于 APT 的系统支持 PPA 仓库"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "added": {
+            "successfully": "已成功添加 PPA"
+          }
+        },
+        "failed": {
+          "to": {
+            "add": {
+              "ppa": "添加 PPA 失败"
+            }
+          }
+        },
+        "add": {
+          "apt": {
+            "repository": {
+              "not": {
+                "found": {
+                  "install": {
+                    "software": {
+                      "propertie": "未找到 add-apt-repository。请安装 software-properties-common"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "removing": {
+          "repository": "正在删除仓库：{value0}"
+        },
+        "removed_item": "已删除 {value0}",
+        "removed": {
+          "repository": {
+            "repo": {
+              "name": "已删除仓库 {repo_name}"
+            }
+          }
+        },
+        "managed": {
+          "repository": {
+            "repo": {
+              "name": {
+                "was": {
+                  "not": {
+                    "found": "未找到受管理仓库“{repo_name}”"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "updating": {
+          "repository": {
+            "cache": "正在更新仓库缓存"
+          }
+        },
+        "chocolatey": {
+          "refreshes": {
+            "package": {
+              "metadata": {
+                "on": {
+                  "demand": "choco"
+                }
+              }
+            }
+          }
+        },
+        "pm": {
+          "name": {
+            "repository": {
+              "refresh": {
+                "failed": "刷新 {pm_name} 仓库失败：{pm_name}"
+              }
+            }
+          },
+          "source": {
+            "listing": {
+              "failed": "列出 {pm} 软件源失败：{pm}"
+            }
+          }
+        },
+        "created": "已创建 {value0}",
+        "native": {
+          "source": {
+            "listing": {
+              "is": {
+                "not": {
+                  "supported": {
+                    "for": {
+                      "pm": "“{pm}”不支持列出原生软件源"
+                    }
+                  }
+                }
+              }
+            },
+            "addition": {
+              "is": {
+                "not": {
+                  "supported": {
+                    "for": {
+                      "pm": "“{pm}”不支持添加原生软件源"
+                    }
+                  }
+                }
+              }
+            },
+            "removal": {
+              "is": {
+                "not": {
+                  "supported": {
+                    "for": {
+                      "pm": "“{pm}”不支持删除原生软件源"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "creating": {
+          "temporary": {
+            "repository": {
+              "configuration": "正在创建临时仓库配置"
+            }
+          }
+        },
+        "writing": {
+          "repository": {
+            "configuration": "正在写入仓库配置"
+          }
+        },
+        "syncing": {
+          "repository": {
+            "configuration": "正在同步仓库配置"
+          }
+        },
+        "preserving": {
+          "repository": {
+            "configuration": {
+              "permissions": "正在保留仓库配置权限"
+            }
+          }
+        },
+        "homebrew": {
+          "tap": {
+            "url": {
+              "must": {
+                "include": {
+                  "an": {
+                    "owner": {
+                      "and": {
+                        "repository": "Homebrew tap URL 必须包含所有者和仓库"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "program": {
+          "failed": "{program} 失败：{program}"
+        }
+      },
+      "read_apt_file": "正在读取 APT 仓库文件 {path}",
+      "read_repository_file": "正在读取仓库文件 {path}",
+      "unknown_format": "未知仓库格式：{format}",
+      "add_ppa_failed": "添加 PPA 失败：{details}",
+      "remove_repository_file": "正在删除仓库文件 {path}",
+      "refresh_failed": "正在运行 {pm_name} 仓库刷新",
+      "already_exists": "Pacman 仓库“{name}”已存在",
+      "source_listing_failed": "正在运行 {program} 软件源列表",
+      "invalid_name": "仓库名称“{name}”无效",
+      "invalid_source_name": "仓库源名称“{name}”无效",
+      "invalid_field_value": "{field} 无效：值不能为空且不得包含控制字符",
+      "create_without_overwrite_failed": "正在创建 {path}，不会覆盖现有文件",
+      "read_permissions_failed": "正在读取 {path} 的权限",
+      "replace_file_failed": "正在替换 {path}",
+      "read_file_failed": "正在读取 {path}",
+      "unmanaged_file": "拒绝删除未受管理的仓库文件 {path}",
+      "remove_file_failed": "正在删除 {path}",
+      "unmanaged_section": "拒绝删除未受管理的仓库节“{name}”",
+      "program_failed": "正在运行 {program}"
+    },
+    "tools": {
+      "store": {
+        "removal": {
+          "confirmation": {
+            "must": {
+              "name": {
+                "recorded": {
+                  "managed": {
+                    "paths": "删除确认必须指定已记录的受管理路径"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "read_records": "正在读取 {path} 中的受管理工具记录",
+        "parsing": {
+          "managed": {
+            "tool": {
+              "records": "正在解析受管理工具记录"
+            }
+          }
+        },
+        "managed": {
+          "tool": {
+            "record": {
+              "key": {
+                "does": {
+                  "not": {
+                    "match": {
+                      "its": {
+                        "tool": {
+                          "name": "受管理工具记录键与工具名称不匹配"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "is": {
+                "incomplete": "受管理工具记录不完整"
+              }
+            },
+            "repository": {
+              "is": {
+                "invalid": "受管理工具仓库无效"
+              }
+            },
+            "paths": {
+              "must": {
+                "be": {
+                  "absolute": {
+                    "and": {
+                      "unique": "受管理工具路径必须是唯一绝对路径"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "create_directory": "正在创建 {path}",
+        "create_record": "正在创建受管理工具记录 {path}",
+        "replace_record": "正在替换 {path}"
+      }
+    },
+    "update": {
+      "invalid": {
+        "branch": "分支无效：{}。有效分支：stable、beta、daily",
+        "checksum": {
+          "entry": "发布资源“{asset_name}”的 SHA-256 条目无效"
+        }
+      },
+      "no": {
+        "tag": {
+          "name": {
+            "in": {
+              "response": "响应中没有 tag_name"
+            }
+          }
+        },
+        "updates": {
+          "available": "没有可用更新"
+        }
+      },
+      "expected": {
+        "array": {
+          "of": {
+            "releases": "预期发布版本数组"
+          }
+        }
+      },
+      "branch": {
+        "set": "更新分支已设为：{branch}"
+      },
+      "checking": {
+        "branch": "正在检查 {branch} 分支的更新..."
+      },
+      "version": {
+        "available": "有新版本可用：{current} → {latest}"
+      },
+      "already": {
+        "current": "已是最新版本（{version}）"
+      },
+      "downloading": {
+        "version": "正在下载版本 {version}...",
+        "binary": "正在下载 {binary_name}"
+      },
+      "download": {
+        "failed": "更新下载失败",
+        "verified": "更新已下载并验证"
+      },
+      "read": {
+        "failed": "读取已下载更新失败"
+      },
+      "write": {
+        "failed": "写入已下载更新失败"
+      },
+      "flush": {
+        "failed": "刷新已下载更新失败"
+      },
+      "sync": {
+        "failed": "同步已下载更新失败"
+      },
+      "verification": {
+        "failed": "更新验证失败"
+      },
+      "update": {
+        "downloaded": {
+          "and": {
+            "verified": "更新已下载并验证"
+          }
+        }
+      },
+      "creating": {
+        "update": {
+          "backup": "正在创建更新备份..."
+        }
+      },
+      "installing": {
+        "new": {
+          "version": "正在安装新版本..."
+        }
+      },
+      "install": {
+        "failed": "以原子方式安装已下载更新失败"
+      },
+      "complete": "更新完成！已安装版本 {version}",
+      "restart": {
+        "pkmgr": {
+          "to": {
+            "use": {
+              "the": {
+                "new": {
+                  "version": "重启 pkmgr 以使用新版本"
+                }
+              }
+            }
+          }
+        }
+      },
+      "self": {
+        "updates": {
+          "unavailable": {
+            "os": "操作系统“{os}”不支持自更新",
+            "architecture": "架构“{arch}”不支持自更新"
+          }
+        }
+      },
+      "failed": {
+        "to": {
+          "download": {
+            "release": {
+              "checksum": {
+                "manifest": "下载发布校验和清单失败"
+              }
+            }
+          },
+          "read": {
+            "release": {
+              "checksum": {
+                "manifest": "读取发布校验和清单失败"
+              }
+            }
+          },
+          "create": {
+            "update": {
+              "staging": {
+                "file": "创建更新暂存文件失败"
+              }
+            }
+          },
+          "open": {
+            "current": {
+              "executable": "打开当前可执行文件失败"
+            }
+          },
+          "copy": {
+            "current": {
+              "executable": {
+                "into": {
+                  "backup": "将当前可执行文件复制到备份失败"
+                }
+              }
+            }
+          },
+          "sync": {
+            "update": {
+              "backup": "同步更新备份失败"
+            }
+          }
+        }
+      },
+      "release": {
+        "checksum": {
+          "manifest": {
+            "exceeds": {
+              "the": {
+                "size": {
+                  "limit": "发布校验和清单超出大小限制"
+                }
+              }
+            }
+          }
+        }
+      },
+      "checksum": {
+        "manifest": {
+          "is": {
+            "not": {
+              "utf": {
+                "8": "校验和清单不是 UTF-8"
+              }
+            }
+          }
+        },
+        "entry": {
+          "missing": "发布资源“{asset_name}”没有 SHA-256 条目"
+        },
+        "mismatch": "发布资源“{asset_name}”的 SHA-256 不匹配"
+      },
+      "duplicate": {
+        "checksum": {
+          "entry": "发布资源“{asset_name}”存在重复 SHA-256 条目"
+        }
+      },
+      "current": {
+        "executable": {
+          "path": {
+            "has": {
+              "no": {
+                "file": {
+                  "name": "当前可执行文件路径没有文件名"
+                }
+              }
+            }
+          }
+        }
+      },
+      "inspect_backup_failed": "检查备份 {path} 失败",
+      "invalid_backup": "现有更新备份无效：{path}",
+      "install_backup_failed": "安装备份 {path} 失败"
+    },
+    "usbs": {
+      "device": {
+        "usb": {
+          "device": {
+            "detection": {
+              "not": {
+                "supported": {
+                  "on": {
+                    "this": {
+                      "platform": "此平台不支持 USB 设备检测"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "failed": {
+          "to": {
+            "list": {
+              "disks": {
+                "using": {
+                  "diskutil": "使用 diskutil 列出磁盘失败"
+                }
+              }
+            },
+            "unmount": {
+              "device": "卸载设备失败"
+            },
+            "eject": {
+              "device": "弹出设备失败"
+            },
+            "parse": {
+              "disk": {
+                "size": "解析磁盘大小失败"
+              },
+              "lsblk": {
+                "json": "解析 lsblk JSON 失败"
+              }
+            }
+          }
+        }
+      },
+      "wizard": {
+        "usb": {
+          "device": {
+            "setup": {
+              "wizard": "USB 设备设置向导"
+            }
+          }
+        },
+        "no": {
+          "usb": {
+            "devices": {
+              "selected": {
+                "exiting": {
+                  "wiza": "未选择 USB 设备。正在退出向导。"
+                }
+              },
+              "detected": "未检测到 USB 设备。"
+            }
+          }
+        },
+        "operation": {
+          "completed": {
+            "successfully": "操作成功完成！"
+          },
+          "failed": "操作失败：{value0}"
+        },
+        "do": {
+          "you": {
+            "want": {
+              "to": {
+                "perform": {
+                  "another": {
+                    "usb": {
+                      "o": "要执行其他 USB 操作吗？"
+                    }
+                  }
+                },
+                "try": {
+                  "again": "要重试吗？"
+                }
+              }
+            }
+          }
+        },
+        "detecting": {
+          "usb": {
+            "devices": "正在检测 USB 设备..."
+          }
+        },
+        "please": {
+          "insert": {
+            "a": {
+              "usb": {
+                "device": {
+                  "and": {
+                    "try": {
+                      "a": "请插入 USB 设备后重试。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "detected": {
+          "usb": {
+            "devices": "检测到的 USB 设备"
+          }
+        },
+        "invalid": {
+          "selection": {
+            "please": {
+              "try": {
+                "again": "选择无效，请重试。"
+              }
+            }
+          }
+        },
+        "select_operation_heading": "选择操作",
+        "select": {
+          "operation": {
+            "1": {
+              "2": "选择操作 [1-2]："
+            }
+          }
+        },
+        "warning": {
+          "this": {
+            "will": {
+              "permanently": {
+                "erase": {
+                  "all": {
+                    "data": {
+                      "on": "警告：这将永久擦除 {value0} 上的所有数据"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "type": {
+          "yes": {
+            "in": {
+              "capitals": {
+                "to": {
+                  "confirm": "输入大写 'YES' 以确认："
+                }
+              }
+            }
+          }
+        },
+        "erase": {
+          "cancelled": "已取消擦除。"
+        },
+        "looking": {
+          "for": {
+            "isos": {
+              "in": "正在 {value0} 中查找 ISO"
+            }
+          }
+        },
+        "available": {
+          "iso": {
+            "files": "可用 ISO 文件"
+          }
+        },
+        "use": {
+          "pkmgr": {
+            "iso": {
+              "install": {
+                "distro": {
+                  "to": {
+                    "down": "使用 'pkmgr iso install <distro>' 下载 ISO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "enter": {
+          "iso": {
+            "file": {
+              "path": {
+                "or": {
+                  "cancel": "输入 ISO 文件路径（或输入 'cancel'）："
+                }
+              }
+            }
+          }
+        },
+        "file": {
+          "not": {
+            "found": "未找到文件：{value0}"
+          },
+          "does": {
+            "not": {
+              "appear": {
+                "to": {
+                  "be": {
+                    "an": {
+                      "iso": {
+                        "fi": "此文件似乎不是 ISO 文件。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "continue": {
+          "anyway": "仍要继续吗？"
+        },
+        "unmounting": {
+          "device": "正在卸载设备"
+        },
+        "this": {
+          "will": {
+            "overwrite": {
+              "all": {
+                "data": {
+                  "on": "这将覆盖 {value0} 上的所有数据"
+                }
+              }
+            }
+          }
+        },
+        "continue_prompt": "继续？",
+        "safely": {
+          "ejecting": {
+            "device": "正在安全弹出设备"
+          }
+        }
+      },
+      "writer": {
+        "failed": {
+          "to": {
+            "read": {
+              "iso": {
+                "file": "读取 ISO 文件失败"
+              },
+              "from": {
+                "iso": "读取 ISO 内容失败"
+              },
+              "file": {
+                "for": {
+                  "checksum": "读取文件以计算校验和失败"
+                }
+              }
+            },
+            "sync": {
+              "data": "同步数据失败"
+            },
+            "create": {
+              "filesystem": "创建文件系统失败"
+            },
+            "open": {
+              "iso": {
+                "file": "打开 ISO 文件失败"
+              },
+              "usb": {
+                "device": {
+                  "for": {
+                    "writing": "打开 USB 设备以写入失败"
+                  }
+                }
+              },
+              "device": {
+                "for": {
+                  "wiping": "打开设备以擦除失败"
+                }
+              },
+              "file": {
+                "for": {
+                  "checksum": "打开文件以计算校验和失败"
+                }
+              }
+            },
+            "flush": {
+              "partial": {
+                "usb": {
+                  "write": {
+                    "during": {
+                      "shutdown": "关闭期间刷新部分 USB 写入失败"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "to": {
+                  "usb": {
+                    "device": "刷新数据到 USB 设备失败"
+                  }
+                }
+              },
+              "device": "刷新设备失败"
+            },
+            "write": {
+              "to": {
+                "usb": {
+                  "device": "写入 USB 设备失败"
+                }
+              }
+            },
+            "wipe": {
+              "device": {
+                "header": "擦除设备头部失败",
+                "footer": "擦除设备尾部失败"
+              }
+            },
+            "seek": {
+              "to": {
+                "end": {
+                  "of": {
+                    "device": "定位到设备末尾失败"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "writing": {
+          "to": "正在将 {value0}（{value1}）写入 {value2}"
+        },
+        "syncing": {
+          "data": {
+            "to": {
+              "device": "正在将数据同步到设备",
+              "the": {
+                "usb": {
+                  "device": {
+                    "failed": "将数据同步到 USB 设备失败"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "verifying": {
+          "written": {
+            "data": "正在验证已写入数据"
+          }
+        },
+        "verification": {
+          "complete": "验证完成",
+          "failed": {
+            "checksums": {
+              "do": {
+                "not": {
+                  "match": "验证失败：校验和不匹配"
+                }
+              }
+            }
+          }
+        },
+        "successfully": {
+          "wrote": {
+            "iso": {
+              "to": "已成功将 ISO 写入 {value0}"
+            }
+          },
+          "erased": {
+            "and": {
+              "formatted": {
+                "as": "已成功擦除 {value0} 并将其格式化为 {value1}"
+              }
+            }
+          }
+        },
+        "erasing": {
+          "will": {
+            "permanently": {
+              "delete": {
+                "all": {
+                  "data": "擦除 {value0} 将永久删除所有数据！"
+                }
+              }
+            }
+          }
+        },
+        "wiping": {
+          "partition": {
+            "tables": "正在擦除分区表"
+          }
+        },
+        "creating": {
+          "filesystem": "正在创建 {value0} 文件系统"
+        },
+        "write": {
+          "operation": {
+            "cancelled": "已取消写入操作"
+          }
+        }
+      }
+    },
+    "usb": {
+      "unsafe_write_device": "向设备 {path} 写入不安全。",
+      "unsafe_erase_device": "擦除设备 {path} 不安全。",
+      "unsupported_filesystem": "不支持的文件系统：{filesystem}"
+    }
+  }
+}

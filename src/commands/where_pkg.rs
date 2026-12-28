@@ -1,4 +1,5 @@
 use crate::commands::Cli;
+use crate::common::i18n::{text, text_with};
 use crate::core::config::Config;
 use crate::core::platform::PlatformInfo;
 use crate::managers::PackageManagerFactory;
@@ -8,29 +9,35 @@ use std::path::Path;
 use std::process::Command;
 
 pub async fn execute(package: String, _cli: &Cli, _config: &Config, output: &Output) -> Result<()> {
-    output.print_header(&format!("📁 Package Location: {}", package));
+    output.print_header(&text_with(
+        "commands.where_pkg.header",
+        &[("package", &package)],
+    ));
 
     // Check if it's installed as a binary first
-    output.info("🔍 Searching in PATH...");
+    output.info(&text("commands.where_pkg.search_path"));
     let path_locations = find_in_path(&package);
 
     if !path_locations.is_empty() {
-        output.success("✅ Found in PATH:");
+        output.success(&text("commands.where_pkg.found_path"));
         for location in &path_locations {
-            output.info(&format!("  📂 {}", location));
+            output.info(&text_with(
+                "commands.where_pkg.path_location",
+                &[("path", location)],
+            ));
         }
     } else {
-        output.info("❌ Not found in PATH");
+        output.info(&text("commands.where_pkg.not_found_path"));
     }
 
     // Check package manager information
     let platform_info = PlatformInfo::detect_async().await?;
     let package_manager = PackageManagerFactory::create(&platform_info)
-        .context("Failed to create package manager")?;
+        .with_context(|| text("commands.where_pkg.manager_create_failed"))?;
 
-    output.info(&format!(
-        "🔍 Checking {} for package info...",
-        package_manager.name()
+    output.info(&text_with(
+        "commands.where_pkg.check_manager",
+        &[("manager", package_manager.name())],
     ));
 
     // Check if package is installed via package manager
@@ -40,57 +47,67 @@ pub async fn execute(package: String, _cli: &Cli, _config: &Config, output: &Out
 
     if let Some(is_installed) = installed_check.get(&package) {
         if *is_installed {
-            output.success(&format!(
-                "✅ Package '{}' is installed via {}",
-                package,
-                package_manager.name()
+            output.success(&text_with(
+                "commands.where_pkg.installed",
+                &[("package", &package), ("manager", package_manager.name())],
             ));
 
             // Try to get package info for additional details
             if let Ok(Some(info)) = package_manager.info(&package).await {
-                output.info(&format!("📦 Package: {}", info.name));
-                output.info(&format!("🏷️  Version: {}", info.version));
-                output.info(&format!("📂 Managed by: {}", info.source));
+                output.info(&text_with(
+                    "commands.where_pkg.package",
+                    &[("name", &info.name)],
+                ));
+                output.info(&text_with(
+                    "commands.where_pkg.version",
+                    &[("version", &info.version)],
+                ));
+                output.info(&text_with(
+                    "commands.where_pkg.managed_by",
+                    &[("source", &info.source)],
+                ));
             }
         } else {
-            output.info(&format!(
-                "❌ Package '{}' not installed via {}",
-                package,
-                package_manager.name()
+            output.info(&text_with(
+                "commands.where_pkg.not_installed",
+                &[("package", &package), ("manager", package_manager.name())],
             ));
         }
     }
 
     // Check common installation directories
-    output.info("🔍 Checking common installation directories...");
+    output.info(&text("commands.where_pkg.check_common"));
     let common_paths = get_common_paths();
     let mut found_in_common = false;
 
     for path in common_paths {
         let package_path = format!("{}/{}", path, package);
         if Path::new(&package_path).exists() {
-            output.info(&format!("  📂 {}", package_path));
+            output.info(&text_with(
+                "commands.where_pkg.common_path",
+                &[("path", &package_path)],
+            ));
             found_in_common = true;
         }
     }
 
     if !found_in_common {
-        output.info("❌ Not found in common directories");
+        output.info(&text("commands.where_pkg.not_found_common"));
     }
 
     // Check language-specific locations
-    output.info("🔍 Checking language-specific locations...");
+    output.info(&text("commands.where_pkg.check_language"));
     check_language_locations(&package, output);
 
     // Summary
     if path_locations.is_empty() && !found_in_common {
-        output.warn(&format!(
-            "⚠️  Package '{}' not found in standard locations",
-            package
+        output.warn(&text_with(
+            "commands.where_pkg.not_found_standard",
+            &[("package", &package)],
         ));
-        output.info(&format!(
-            "💡 Try: pkmgr search {} to find similar packages",
-            package
+        output.info(&text_with(
+            "commands.where_pkg.search_hint",
+            &[("package", &package)],
         ));
     }
 
@@ -167,7 +184,10 @@ fn check_language_locations(package: &str, output: &Output) {
             .map(str::trim)
             .filter(|path| !path.is_empty())
     {
-        output.info(&format!("🐍 Python package directory: {path}"));
+        output.info(&text_with(
+            "commands.where_pkg.python_location",
+            &[("path", path)],
+        ));
     }
 
     // Check npm packages
@@ -176,7 +196,10 @@ fn check_language_locations(package: &str, output: &Output) {
     {
         let output_str = String::from_utf8_lossy(&npm_output.stdout);
         if !output_str.contains("(empty)") && output_str.contains(package) {
-            output.info(&format!("📦 npm global package: {}", package));
+            output.info(&text_with(
+                "commands.where_pkg.npm_package",
+                &[("package", package)],
+            ));
         }
     }
 
@@ -187,7 +210,10 @@ fn check_language_locations(package: &str, output: &Output) {
     {
         let trimmed = location.trim();
         if !trimmed.is_empty() {
-            output.info(&format!("💎 Ruby gem: {}", trimmed));
+            output.info(&text_with(
+                "commands.where_pkg.ruby_gem",
+                &[("path", trimmed)],
+            ));
         }
     }
 }

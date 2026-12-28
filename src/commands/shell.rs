@@ -1,4 +1,5 @@
 use crate::commands::Cli;
+use crate::common::i18n::{text, text_with};
 use crate::core::config::Config;
 use crate::shell::{
     ShellType, completion::CompletionGenerator, detector::ShellDetector,
@@ -50,8 +51,8 @@ async fn load_integration(shell_name: Option<String>, output: &Output) -> Result
         ShellType::parse(&name)?
     } else {
         ShellDetector::detect_default_shell().unwrap_or_else(|_| {
-            output.warn("⚠️  Could not detect shell type");
-            output.info("Defaulting to Bash. Specify shell with: pkmgr shell load <shell>");
+            output.warn(&text("commands.shell.detect_failed"));
+            output.info(&text("commands.shell.default_bash_hint"));
             ShellType::Bash
         })
     };
@@ -64,10 +65,13 @@ async fn load_integration(shell_name: Option<String>, output: &Output) -> Result
 
     // Also provide installation instructions on stderr
     if ShellDetector::is_integration_installed(&shell) {
-        output.info("✅ Shell integration appears to be installed");
+        output.info(&text("commands.shell.integration_installed"));
     } else {
-        output.info("To install permanently:");
-        output.info(&ShellDetector::suggest_installation(&shell));
+        output.info(&text("commands.shell.install_permanently"));
+        output.info(&text_with(
+            "commands.shell.install_instruction",
+            &[("instruction", &ShellDetector::suggest_installation(&shell))],
+        ));
     }
 
     Ok(())
@@ -83,16 +87,18 @@ async fn generate_completions(shell_name: &str, output: &Output) -> Result<()> {
     if let Some(comp_dir) = shell.completion_dir() {
         let comp_path = PathBuf::from(&comp_dir).join("pkmgr");
 
-        output.info(&format!(
-            "📝 Installing completions to: {}",
-            comp_path.display()
+        output.info(&text_with(
+            "commands.shell.installing_completions",
+            &[("path", &comp_path.display().to_string())],
         ));
 
         // Create directory if needed
-        fs::create_dir_all(&comp_dir).context("Failed to create completion directory")?;
+        fs::create_dir_all(&comp_dir)
+            .with_context(|| text("commands.shell.create_completion_directory_failed"))?;
 
         // Write completion file
-        fs::write(&comp_path, completions).context("Failed to write completion file")?;
+        fs::write(&comp_path, completions)
+            .with_context(|| text("commands.shell.write_completion_file_failed"))?;
 
         // Make executable for shells that need it
         #[cfg(unix)]
@@ -103,33 +109,33 @@ async fn generate_completions(shell_name: &str, output: &Output) -> Result<()> {
             fs::set_permissions(&comp_path, perms)?;
         }
 
-        output.success(&format!(
-            "✅ Completions installed for {}",
-            shell.display_name()
+        output.success(&text_with(
+            "commands.shell.completions_installed",
+            &[("shell", shell.display_name())],
         ));
 
         // Shell-specific reload instructions
         match shell {
             ShellType::Bash => {
-                output.info("💡 Reload with: source ~/.bashrc");
+                output.info(&text("commands.shell.reload_bash"));
             }
             ShellType::Zsh => {
-                output.info("💡 Reload with: source ~/.zshrc");
-                output.info("   Or: rm -f ~/.zcompdump && compinit");
+                output.info(&text("commands.shell.reload_zsh"));
+                output.info(&text("commands.shell.reload_zsh_compinit"));
             }
             ShellType::Fish => {
-                output.info("💡 Completions will be available in new shells");
+                output.info(&text("commands.shell.completions_new_shell"));
             }
             _ => {}
         }
     } else {
         // Output to stdout for manual installation
         println!("{}", completions);
-        output.info(&format!(
-            "💡 {} doesn't have a standard completion directory",
-            shell.display_name()
+        output.info(&text_with(
+            "commands.shell.no_completion_directory",
+            &[("shell", shell.display_name())],
         ));
-        output.info("   Save the output above to an appropriate location");
+        output.info(&text("commands.shell.save_completion_output"));
     }
 
     Ok(())
@@ -145,11 +151,11 @@ async fn modify_path(add: bool, output: &Output) -> Result<()> {
     println!("{}", script);
 
     if add {
-        output.info("PATH modification script generated");
-        output.info("To apply: eval \"$(pkmgr shell add)\"");
+        output.info(&text("commands.shell.path_add_generated"));
+        output.info(&text("commands.shell.path_add_apply"));
     } else {
-        output.info("PATH removal script generated");
-        output.info("To apply: eval \"$(pkmgr shell remove)\"");
+        output.info(&text("commands.shell.path_remove_generated"));
+        output.info(&text("commands.shell.path_remove_apply"));
     }
 
     Ok(())

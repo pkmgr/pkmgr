@@ -78,7 +78,10 @@ impl ShellType {
             "fish" => Ok(ShellType::Fish),
             "powershell" | "pwsh" | "ps" => Ok(ShellType::PowerShell),
             "nushell" | "nu" => Ok(ShellType::Nushell),
-            _ => anyhow::bail!("Unknown shell type: {}", s),
+            _ => anyhow::bail!(
+                "{}",
+                crate::common::i18n::text_with("shell.errors.unknown_shell", &[("shell", s)])
+            ),
         }
     }
 

@@ -42,7 +42,13 @@ impl NativeManager {
                 | PlatformPackageManager::Pkgin
                 | PlatformPackageManager::MacPorts
         ) {
-            bail!("{} is not handled by the native manager adapter", manager);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.managers.native.manager_unsupported",
+                    &[("manager", &manager.to_string())]
+                )
+            );
         }
         Ok(Self { manager })
     }
@@ -65,10 +71,20 @@ impl NativeManager {
     fn plan(&self, operation: Operation, values: &[String]) -> Result<CommandPlan> {
         validate_package_arguments(values, matches!(operation, Operation::Search))?;
         if matches!(operation, Operation::Search) && values.is_empty() {
-            bail!("A package search query is required");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.managers.native.a.package.search.query.is.required"
+                )
+            );
         }
         if matches!(operation, Operation::Install | Operation::Remove) && values.is_empty() {
-            bail!("At least one package name is required");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.managers.native.at.least.one.package.name.is.required"
+                )
+            );
         }
         let program = match (&self.manager, operation) {
             (PlatformPackageManager::PkgAdd, Operation::Search | Operation::ListInstalled) => {
@@ -263,7 +279,12 @@ impl NativeManager {
                 requires_admin = true;
             }
             (PlatformPackageManager::PkgAdd, Operation::Refresh) => {
-                bail!("OpenBSD pkg_add has no separate metadata refresh operation")
+                bail!(
+                    "{}",
+                    crate::common::i18n::text(
+                        "domain.managers.native.openbsd.pkg.add.has.no.separate.metadata.refresh.operat"
+                    )
+                )
             }
             (PlatformPackageManager::PkgAdd, Operation::Upgrade) => {
                 args.push("-u".to_string());
@@ -334,7 +355,13 @@ impl NativeManager {
             (PlatformPackageManager::MacPorts, Operation::ListInstalled) => {
                 args.push("installed".to_string());
             }
-            _ => bail!("Unsupported operation for {}", self.manager),
+            _ => bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.managers.native.operation_unsupported",
+                    &[("manager", &self.manager.to_string())]
+                )
+            ),
         }
 
         Ok(CommandPlan {
@@ -357,7 +384,12 @@ impl NativeManager {
             .args(&plan.args)
             .output()
             .await
-            .with_context(|| format!("running {}", self.manager))
+            .with_context(|| {
+                crate::common::i18n::text_with(
+                    "domain.managers.native.run_command",
+                    &[("manager", &self.manager.to_string())],
+                )
+            })
     }
 
     fn ensure_success(&self, output: Output) -> Result<String> {
@@ -461,7 +493,10 @@ impl PackageManager for NativeManager {
     async fn list_installed(&self) -> Result<Vec<PackageInfo>> {
         if self.manager == PlatformPackageManager::Emerge {
             bail!(
-                "Installed package listing for emerge requires optional qlist tooling and is not supported by this adapter"
+                "{}",
+                crate::common::i18n::text(
+                    "domain.managers.native.installed.package.listing.for.emerge.requires.optional"
+                )
             )
         }
         let output =
@@ -813,7 +848,7 @@ mod tests {
         assert!(error.to_string().contains("qlist"));
 
         let error = emerge
-            .info("curl")
+            .info(&crate::common::i18n::text("domain.managers.native.curl"))
             .await
             .expect_err("unsupported package info must not look like missing package");
         assert!(error.to_string().contains("not supported reliably"));

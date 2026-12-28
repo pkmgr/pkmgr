@@ -3,9 +3,12 @@ use crate::binary::{
     safe_version_component, select_asset,
 };
 use crate::commands::Cli;
+use crate::common::i18n::{text, text_with};
 use crate::core::config::Config;
 use crate::core::platform::{Architecture, Platform, PlatformInfo};
-use crate::tools::{InstallScope, ManagedTool, ManagedToolStore, catalog, lookup, search};
+use crate::tools::{
+    InstallScope, ManagedTool, ManagedToolStore, ToolCategory, catalog, lookup, search,
+};
 use crate::ui::output::Output;
 use crate::utils::archive::Extractor;
 use crate::utils::download::Downloader;
@@ -80,8 +83,12 @@ fn list_catalog(output: &Output) -> Result<()> {
         .map(|tool| {
             vec![
                 tool.name.to_owned(),
-                format!("{:?}", tool.category),
-                tool.description.to_owned(),
+                category_label(tool.category, output),
+                if output.format == crate::ui::output::OutputFormat::Table {
+                    text(&format!("commands.tools.catalog.{}.description", tool.name))
+                } else {
+                    tool.description.to_owned()
+                },
                 tool.repository.to_owned(),
             ]
         })
@@ -89,10 +96,17 @@ fn list_catalog(output: &Output) -> Result<()> {
     if output.format == crate::ui::output::OutputFormat::Json {
         output.print_json(&serde_json::to_value(catalog())?)?;
     } else {
-        output.print_table(
-            &["Tool", "Category", "Description", "Release source"],
-            &rows,
+        let headers = localized_headers(
+            output,
+            &[
+                ("Tool", "commands.tools.table.tool"),
+                ("Category", "commands.tools.table.category"),
+                ("Description", "commands.tools.table.description"),
+                ("Release source", "commands.tools.table.release_source"),
+            ],
         );
+        let header_refs = headers.iter().map(String::as_str).collect::<Vec<_>>();
+        output.print_table(&header_refs, &rows);
     }
     Ok(())
 }
@@ -102,19 +116,32 @@ fn search_catalog(query: &str, output: &Output) -> Result<()> {
     if output.format == crate::ui::output::OutputFormat::Json {
         output.print_json(&serde_json::to_value(entries)?)?;
     } else if entries.is_empty() {
-        output.info("No curated tools matched the search.");
+        output.info(&text("commands.tools.no_search_results"));
     } else {
         let rows = entries
             .iter()
             .map(|tool| {
                 vec![
                     tool.name.to_owned(),
-                    format!("{:?}", tool.category),
-                    tool.description.to_owned(),
+                    category_label(tool.category, output),
+                    if output.format == crate::ui::output::OutputFormat::Table {
+                        text(&format!("commands.tools.catalog.{}.description", tool.name))
+                    } else {
+                        tool.description.to_owned()
+                    },
                 ]
             })
             .collect::<Vec<_>>();
-        output.print_table(&["Tool", "Category", "Description"], &rows);
+        let headers = localized_headers(
+            output,
+            &[
+                ("Tool", "commands.tools.table.tool"),
+                ("Category", "commands.tools.table.category"),
+                ("Description", "commands.tools.table.description"),
+            ],
+        );
+        let header_refs = headers.iter().map(String::as_str).collect::<Vec<_>>();
+        output.print_table(&header_refs, &rows);
     }
     Ok(())
 }
@@ -124,7 +151,7 @@ fn list_installed(config: &Config, output: &Output) -> Result<()> {
     if output.format == crate::ui::output::OutputFormat::Json {
         output.print_json(&serde_json::to_value(records)?)?;
     } else if records.is_empty() {
-        output.info("No curated tools are recorded as installed.");
+        output.info(&text("commands.tools.none_installed"));
     } else {
         let rows = records
             .iter()
@@ -133,7 +160,7 @@ fn list_installed(config: &Config, output: &Output) -> Result<()> {
                     record.name.clone(),
                     record.version.clone(),
                     record.repository.clone(),
-                    format!("{:?}", record.scope),
+                    scope_label(record.scope, output),
                     record
                         .paths
                         .iter()
@@ -143,33 +170,88 @@ fn list_installed(config: &Config, output: &Output) -> Result<()> {
                 ]
             })
             .collect::<Vec<_>>();
-        output.print_table(
-            &["Tool", "Version", "Source", "Scope", "Managed paths"],
-            &rows,
+        let headers = localized_headers(
+            output,
+            &[
+                ("Tool", "commands.tools.table.tool"),
+                ("Version", "commands.tools.table.version"),
+                ("Source", "commands.tools.table.source"),
+                ("Scope", "commands.tools.table.scope"),
+                ("Managed paths", "commands.tools.table.managed_paths"),
+            ],
         );
+        let header_refs = headers.iter().map(String::as_str).collect::<Vec<_>>();
+        output.print_table(&header_refs, &rows);
     }
     Ok(())
+}
+
+fn localized_headers(output: &Output, headers: &[(&str, &str)]) -> Vec<String> {
+    if output.format == crate::ui::output::OutputFormat::Table {
+        headers.iter().map(|(_, key)| text(key)).collect()
+    } else {
+        headers
+            .iter()
+            .map(|(source, _)| (*source).to_owned())
+            .collect()
+    }
 }
 
 fn show_info(name: &str, output: &Output) -> Result<()> {
-    let entry =
-        lookup(name).with_context(|| format!("{name} is not in the curated tool catalog"))?;
+    let entry = lookup(name)
+        .with_context(|| text_with("commands.tools.not_in_catalog", &[("name", name)]))?;
     output.print_header(entry.name);
-    output.info(entry.description);
-    output.info(&format!("Release source: {}", entry.repository));
-    output.info(&format!("Executable: {}", entry.executable));
-    if let Some(instructions) = entry.configuration {
-        output.info(&format!("Configuration: {instructions}"));
+    output.info(&text(&format!(
+        "commands.tools.catalog.{}.description",
+        entry.name
+    )));
+    output.info(&text_with(
+        "commands.tools.release_source",
+        &[("repository", entry.repository)],
+    ));
+    output.info(&text_with(
+        "commands.tools.executable",
+        &[("executable", entry.executable)],
+    ));
+    if entry.configuration.is_some() {
+        output.info(&text(&format!(
+            "commands.tools.catalog.{}.configuration",
+            entry.name
+        )));
     }
     Ok(())
 }
 
+fn category_label(category: ToolCategory, output: &Output) -> String {
+    if output.format != crate::ui::output::OutputFormat::Table {
+        return format!("{category:?}");
+    }
+    text(match category {
+        ToolCategory::Developer => "commands.tools.category.developer",
+        ToolCategory::Infrastructure => "commands.tools.category.infrastructure",
+        ToolCategory::Security => "commands.tools.category.security",
+    })
+}
+
+fn scope_label(scope: InstallScope, output: &Output) -> String {
+    if output.format != crate::ui::output::OutputFormat::Table {
+        return format!("{scope:?}");
+    }
+    text(match scope {
+        InstallScope::User => "commands.tools.scope.user",
+        InstallScope::System => "commands.tools.scope.system",
+    })
+}
+
 fn configure(name: &str, config: &Config, output: &Output) -> Result<()> {
-    let entry =
-        lookup(name).with_context(|| format!("{name} is not in the curated tool catalog"))?;
+    let entry = lookup(name)
+        .with_context(|| text_with("commands.tools.not_in_catalog", &[("name", name)]))?;
     let installed = store(config)?.get(entry.name)?;
     if installed.is_none() {
-        bail!("{} is not recorded as installed by pkmgr", entry.name);
+        bail!(
+            "{}",
+            text_with("commands.tools.not_installed", &[("name", entry.name)])
+        );
     }
     let config_root = tool_config_root(entry.name)?;
     match entry.name {
@@ -179,52 +261,84 @@ fn configure(name: &str, config: &Config, output: &Output) -> Result<()> {
                 "config.toml",
                 b"[settings]\nexperimental = false\n",
             )?;
-            output.info(&format!("Mise configuration: {}", config_root.join("config.toml").display()));
-            output.info("Activate it in a shell with `mise activate <shell>` and install runtimes with `mise use <tool>@<version>`.");
+            output.info(&text_with(
+                "commands.tools.mise_config",
+                &[(
+                    "path",
+                    &config_root.join("config.toml").display().to_string(),
+                )],
+            ));
+            output.info(&text("commands.tools.mise_hint"));
         }
         "continue" => {
             let contents = serde_json::to_vec_pretty(&serde_json::json!({
                 "models": [], "customCommands": [], "contextProviders": [], "slashCommands": []
             }))?;
             write_default_file(&config_root, "config.json", &contents)?;
-            output.info(&format!("Continue configuration: {}", config_root.join("config.json").display()));
-            output.info("Edit this file to add models and context providers.");
+            output.info(&text_with(
+                "commands.tools.continue_config",
+                &[(
+                    "path",
+                    &config_root.join("config.json").display().to_string(),
+                )],
+            ));
+            output.info(&text("commands.tools.continue_hint"));
         }
         "garage" => {
-            let home = dirs::home_dir().context("Could not locate the current user's home directory")?;
+            let home = dirs::home_dir().context(text("commands.tools.home_missing"))?;
             let data_dir = home.join(".local/share/garage");
             std::fs::create_dir_all(&data_dir)?;
             let contents = format!(
                 "metadata_dir = {:?}\ndata_dir = {:?}\nreplication_mode = \"none\"\nrpc_bind_addr = \"127.0.0.1:3901\"\nrpc_public_addr = \"127.0.0.1:3901\"\nrpc_secret = {:?}\n\n[s3_api]\ns3_region = \"garage\"\napi_bind_addr = \"127.0.0.1:3900\"\nroot_domain = \".s3.garage.localhost\"\n\n[s3_web]\nbind_addr = \"127.0.0.1:3902\"\nroot_domain = \".web.garage.localhost\"\n\n[admin]\napi_bind_addr = \"127.0.0.1:3903\"\n",
-                data_dir.join("meta").display().to_string(), data_dir.join("data").display().to_string(), uuid::Uuid::new_v4().to_string()
+                data_dir.join("meta").display().to_string(),
+                data_dir.join("data").display().to_string(),
+                uuid::Uuid::new_v4().to_string()
             );
             write_default_file(&config_root, "garage.toml", contents.as_bytes())?;
-            output.info(&format!("Garage configuration: {}", config_root.join("garage.toml").display()));
-            output.info("Review replication and bind settings before starting Garage.");
+            output.info(&text_with(
+                "commands.tools.garage_config",
+                &[(
+                    "path",
+                    &config_root.join("garage.toml").display().to_string(),
+                )],
+            ));
+            output.info(&text("commands.tools.garage_hint"));
         }
         "localai" | "tabby" => {
-            let home = dirs::home_dir().context("Could not locate the current user's home directory")?;
+            let home = dirs::home_dir().context(text("commands.tools.home_missing"))?;
             let data_dir = home.join(".local/share").join(entry.name);
             std::fs::create_dir_all(&config_root)?;
             std::fs::create_dir_all(&data_dir)?;
-            output.info(&format!("Configuration directory: {}", config_root.display()));
-            output.info(&format!("Data and model directory: {}", data_dir.display()));
+            output.info(&text_with(
+                "commands.tools.config_directory",
+                &[("path", &config_root.display().to_string())],
+            ));
+            output.info(&text_with(
+                "commands.tools.data_directory",
+                &[("path", &data_dir.display().to_string())],
+            ));
             if entry.name == "localai" {
-                output.info("Start LocalAI with `local-ai run`; download models only from sources you trust.");
+                output.info(&text("commands.tools.localai_hint"));
             } else {
-                output.info("Start Tabby with `tabby serve --device cpu` or select a supported accelerator.");
+                output.info(&text("commands.tools.tabby_hint"));
             }
         }
         _ => match entry.configuration {
-            Some(instructions) => output.info(instructions),
-            None => output.info(&format!("{} has no pkmgr-managed configuration files. Use its documented command-line options or configuration files.", entry.name)),
+            Some(_) => output.info(&text(&format!(
+                "commands.tools.catalog.{}.configuration",
+                entry.name
+            ))),
+            None => output.info(&text_with(
+                "commands.tools.no_configuration",
+                &[("name", entry.name)],
+            )),
         },
     }
     Ok(())
 }
 
 fn tool_config_root(name: &str) -> Result<PathBuf> {
-    let home = dirs::home_dir().context("Could not locate the current user's home directory")?;
+    let home = dirs::home_dir().context(text("commands.tools.home_missing"))?;
     Ok(match name {
         "continue" => home.join(".continue"),
         _ => home.join(".config").join(name),
@@ -244,17 +358,26 @@ fn write_default_file(directory: &Path, name: &str, contents: &[u8]) -> Result<(
                 path.display()
             );
         }
-        Err(error) => return Err(error).with_context(|| format!("Creating {}", path.display())),
+        Err(error) => {
+            return Err(error).with_context(|| {
+                text_with(
+                    "commands.tools.create_path_failed",
+                    &[("path", &path.display().to_string())],
+                )
+            });
+        }
     };
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
     }
-    if let Err(error) = file
-        .write_all(contents)
-        .with_context(|| format!("Writing {}", path.display()))
-    {
+    if let Err(error) = file.write_all(contents).with_context(|| {
+        text_with(
+            "commands.tools.write_path_failed",
+            &[("path", &path.display().to_string())],
+        )
+    }) {
         drop(file);
         let _ = std::fs::remove_file(&path);
         return Err(error);
@@ -269,17 +392,17 @@ async fn install_one(
     config: &Config,
     output: &Output,
 ) -> Result<()> {
-    let entry =
-        lookup(name).with_context(|| format!("{name} is not in the curated tool catalog"))?;
+    let entry = lookup(name)
+        .with_context(|| text_with("commands.tools.not_in_catalog", &[("name", name)]))?;
     let repository = Repository::parse(entry.repository)?;
     let releases = output
         .with_spinner(
-            &format!("Fetching releases for {}", entry.name),
+            &text_with("commands.tools.fetching_releases", &[("name", entry.name)]),
             ReleaseClient::new()?.releases(&repository),
         )
         .await?;
     let release = choose_release(&releases, None, config.binary_sources.include_prerelease)
-        .context("No published release was found")?;
+        .context(text("commands.tools.release_not_found"))?;
     let platform = PlatformInfo::detect();
     let asset = select_asset(
         &release.assets,
@@ -287,10 +410,12 @@ async fn install_one(
         platform_arch(&platform),
     )
     .with_context(|| {
-        format!(
-            "No release asset matches {}/{}",
-            platform_os(&platform),
-            platform_arch(&platform)
+        text_with(
+            "commands.tools.asset_not_found",
+            &[
+                ("os", platform_os(&platform)),
+                ("arch", platform_arch(&platform)),
+            ],
         )
     })?;
     validate_release_download_url(&asset.url)?;
@@ -326,14 +451,20 @@ async fn install_one(
                     .as_ref()
                     .is_none_or(|record| !record.paths.contains(path))
                 {
-                    bail!("Refusing to replace untracked path {}", path.display());
+                    bail!(
+                        "{}",
+                        text_with(
+                            "commands.tools.refuse_untracked_path",
+                            &[("path", &path.display().to_string())]
+                        )
+                    );
                 }
                 if !metadata.file_type().is_file() {
-                    bail!("Refusing to replace a managed path that is not a regular file");
+                    bail!("{}", text("commands.tools.refuse_non_regular_path"));
                 }
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error).context("Could not inspect target install path"),
+            Err(error) => return Err(error).context(text("commands.tools.inspect_target_failed")),
         }
     }
     tokio::fs::create_dir_all(&install_root).await?;
@@ -342,7 +473,10 @@ async fn install_one(
     let version = safe_version_component(&release.tag)?;
     let operation_id = uuid::Uuid::new_v4();
     let archive = staging_dir.join(format!("{}-{version}-{operation_id}.download", entry.name));
-    output.progress(&format!("Downloading {} {}", entry.name, release.tag));
+    output.progress(&text_with(
+        "commands.tools.downloading",
+        &[("name", entry.name), ("version", &release.tag)],
+    ));
     Downloader::new(output.clone())?
         .download_file(&asset.url, &archive)
         .await?;
@@ -355,14 +489,14 @@ async fn install_one(
             Downloader::new(output.clone())?
                 .download_file(&value, &checksum_file)
                 .await?;
-            let text = tokio::fs::read_to_string(&checksum_file).await?;
+            let checksum_text = tokio::fs::read_to_string(&checksum_file).await?;
             let _ = tokio::fs::remove_file(&checksum_file).await;
-            crate::binary::parse_checksum_manifest(&text, &asset.name, kind)
-                .context("Published checksum manifest does not contain the selected asset")?
+            crate::binary::parse_checksum_manifest(&checksum_text, &asset.name, kind)
+                .context(text("commands.tools.checksum_asset_missing"))?
         };
         verify_checksum(&archive, kind, &expected).await?;
     } else {
-        output.warn("No published checksum was available for this asset.");
+        output.warn(&text("commands.tools.checksum_unavailable"));
     }
     let mut staged_binaries = Vec::new();
     if asset_is_archive(&asset.name) {
@@ -374,7 +508,13 @@ async fn install_one(
         {
             let Some(source) = find_archive_executable(extracted.path(), name, &platform)? else {
                 if index == 0 {
-                    bail!("Release archive did not contain {}", entry.executable);
+                    bail!(
+                        "{}",
+                        text_with(
+                            "commands.tools.archive_executable_missing",
+                            &[("executable", entry.executable)]
+                        )
+                    );
                 }
                 continue;
             };
@@ -421,7 +561,13 @@ async fn install_one(
             ));
             if let Err(error) = tokio::fs::rename(&install_path, &backup).await {
                 restore_install_backups(&backups).await;
-                bail!("Could not safely stage the previous managed executable: {error}");
+                bail!(
+                    "{}",
+                    text_with(
+                        "commands.tools.stage_previous_failed",
+                        &[("reason", &error.to_string())]
+                    )
+                );
             }
             backups.push((install_path.clone(), backup));
         }
@@ -442,7 +588,7 @@ async fn install_one(
                 let _ = tokio::fs::remove_file(installed).await;
             }
             restore_install_backups(&backups).await;
-            return Err(error).context("Could not install staged tool");
+            return Err(error).context(text("commands.tools.install_stage_failed"));
         }
         installed_paths.push(install_path);
     }
@@ -461,20 +607,21 @@ async fn install_one(
             let _ = tokio::fs::remove_file(installed).await;
         }
         restore_install_backups(&backups).await;
-        return Err(error).context("Could not save managed tool record");
+        return Err(error).context(text("commands.tools.save_record_failed"));
     }
     for (_, backup) in backups {
         if tokio::fs::try_exists(&backup).await? {
             tokio::fs::remove_file(backup)
                 .await
-                .context("Could not remove staged previous executable")?;
+                .context(text("commands.tools.remove_stage_failed"))?;
         }
     }
     if let Some(prior_record) = prior.as_ref() {
         for obsolete_path in &obsolete_paths {
             if let Err(error) = remove_recorded_file(obsolete_path, prior_record, config) {
-                output.warn(&format!(
-                    "Installed the update; stale managed companion remains recorded: {error}"
+                output.warn(&text_with(
+                    "commands.tools.stale_companion",
+                    &[("reason", &error.to_string())],
                 ));
                 return Ok(());
             }
@@ -484,14 +631,20 @@ async fn install_one(
         }
     }
     let _ = tokio::fs::remove_file(&archive).await;
-    output.success(&format!("Installed {} {}", entry.name, release.tag));
-    output.info(&format!(
-        "Installed to: {}",
-        installed_paths
-            .iter()
-            .map(|path| path.display().to_string())
-            .collect::<Vec<_>>()
-            .join(", ")
+    output.success(&text_with(
+        "commands.tools.installed",
+        &[("name", entry.name), ("version", &release.tag)],
+    ));
+    output.info(&text_with(
+        "commands.tools.installed_to",
+        &[(
+            "paths",
+            &installed_paths
+                .iter()
+                .map(|path| path.display().to_string())
+                .collect::<Vec<_>>()
+                .join(", "),
+        )],
     ));
     Ok(())
 }
@@ -512,23 +665,30 @@ async fn update_managed(name: Option<&str>, config: &Config, output: &Output) ->
         .collect::<Vec<_>>();
     if selected.is_empty() {
         if let Some(name) = name {
-            bail!("{name} is not recorded as installed by pkmgr");
+            bail!(
+                "{}",
+                text_with("commands.tools.not_installed", &[("name", name)])
+            );
         }
-        output.info("No curated tools are recorded as installed.");
+        output.info(&text("commands.tools.none_installed"));
         return Ok(());
     }
     for record in selected {
         let root = install_root(config, record.scope)?;
-        let entry = lookup(&record.name)
-            .with_context(|| format!("{} is no longer in the curated catalog", record.name))?;
+        let entry = lookup(&record.name).with_context(|| {
+            text_with(
+                "commands.tools.removed_from_catalog",
+                &[("name", &record.name)],
+            )
+        })?;
         let source = entry.source()?;
         let releases = ReleaseClient::new()?.releases(&source).await?;
         let latest = choose_release(&releases, None, config.binary_sources.include_prerelease)
-            .context("No published release was found")?;
+            .context(text("commands.tools.release_not_found"))?;
         if latest.tag.trim_start_matches('v') == record.version.trim_start_matches('v') {
-            output.info(&format!(
-                "{} is already up to date ({})",
-                record.name, record.version
+            output.info(&text_with(
+                "commands.tools.up_to_date",
+                &[("name", &record.name), ("version", &record.version)],
             ));
             continue;
         }
@@ -538,12 +698,12 @@ async fn update_managed(name: Option<&str>, config: &Config, output: &Output) ->
 }
 
 fn remove_managed(name: &str, config: &Config, output: &Output) -> Result<()> {
-    let entry =
-        lookup(name).with_context(|| format!("{name} is not in the curated tool catalog"))?;
+    let entry = lookup(name)
+        .with_context(|| text_with("commands.tools.not_in_catalog", &[("name", name)]))?;
     let store = store(config)?;
     let record = store
         .get(entry.name)?
-        .with_context(|| format!("{} is not recorded as installed by pkmgr", entry.name))?;
+        .with_context(|| text_with("commands.tools.not_installed", &[("name", entry.name)]))?;
     if record.scope == InstallScope::System {
         install_root(config, InstallScope::System)?;
     }
@@ -561,7 +721,7 @@ fn remove_managed(name: &str, config: &Config, output: &Output) -> Result<()> {
         .iter()
         .any(|path| !expected_paths.contains(path))
     {
-        bail!("Refusing to remove paths that do not match the curated tool's managed executable");
+        bail!("{}", text("commands.tools.managed_path_mismatch"));
     }
     let mut removed = Vec::new();
     for path in &record.paths {
@@ -569,7 +729,10 @@ fn remove_managed(name: &str, config: &Config, output: &Output) -> Result<()> {
         removed.push(path.clone());
     }
     store.forget_after_removal(entry.name, &removed)?;
-    output.success(&format!("Removed {}", entry.name));
+    output.success(&text_with(
+        "commands.tools.removed",
+        &[("name", entry.name)],
+    ));
     Ok(())
 }
 
@@ -579,26 +742,26 @@ fn remove_recorded_file(path: &Path, record: &ManagedTool, config: &Config) -> R
         InstallScope::System => PathBuf::from("/usr/local/bin"),
     };
     if path.parent() != Some(expected_root.as_path()) {
-        bail!("Refusing to remove a managed path outside its recorded install scope");
+        bail!("{}", text("commands.tools.remove_outside_scope"));
     }
     let canonical_root = expected_root
         .canonicalize()
-        .context("Could not resolve the managed install directory")?;
+        .context(text("commands.tools.resolve_install_dir_failed"))?;
     let canonical_parent = path
         .parent()
-        .context("Managed executable path has no parent")?
+        .context(text("commands.tools.executable_parent_missing"))?
         .canonicalize()
-        .context("Could not resolve the managed executable directory")?;
+        .context(text("commands.tools.resolve_executable_dir_failed"))?;
     if canonical_parent != canonical_root {
-        bail!("Refusing to remove a managed path through a changed directory link");
+        bail!("{}", text("commands.tools.changed_directory_link"));
     }
     match std::fs::symlink_metadata(path) {
         Ok(metadata) if metadata.file_type().is_file() => {
-            std::fs::remove_file(path).context("Could not remove recorded managed file")
+            std::fs::remove_file(path).context(text("commands.tools.remove_recorded_file_failed"))
         }
-        Ok(_) => bail!("Refusing to remove a managed path that is not a regular file"),
+        Ok(_) => bail!("{}", text("commands.tools.remove_non_regular_file")),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error).context("Could not inspect recorded managed file"),
+        Err(error) => Err(error).context(text("commands.tools.inspect_recorded_file_failed")),
     }
 }
 
@@ -608,15 +771,13 @@ fn install_root(config: &Config, scope: InstallScope) -> Result<PathBuf> {
         InstallScope::System => {
             #[cfg(unix)]
             if unsafe { libc::geteuid() } != 0 {
-                bail!(
-                    "System-scope installation requires an explicitly privileged invocation; rerun with the required system privileges"
-                );
+                bail!("{}", text("commands.tools.system_privileges_required"));
             }
             #[cfg(windows)]
             {
                 let program_files = std::env::var_os("ProgramFiles")
                     .filter(|value| !value.is_empty())
-                    .context("ProgramFiles is unavailable for system-scope installation")?;
+                    .context(text("commands.tools.program_files_missing"))?;
                 Ok(PathBuf::from(program_files).join("pkmgr").join("bin"))
             }
             #[cfg(not(windows))]
@@ -695,7 +856,7 @@ fn is_digest(value: &str, kind: crate::binary::ChecksumKind) -> bool {
 }
 
 fn validate_release_download_url(value: &str) -> Result<()> {
-    let url = reqwest::Url::parse(value).context("Release contains an invalid download URL")?;
+    let url = reqwest::Url::parse(value).context(text("commands.tools.invalid_download_url"))?;
     let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
     let github_host = host == "github.com"
         || host == "githubusercontent.com"
@@ -706,7 +867,7 @@ fn validate_release_download_url(value: &str) -> Result<()> {
         || url.fragment().is_some()
         || !github_host
     {
-        bail!("Curated release downloads must use credential-free HTTPS GitHub asset URLs");
+        bail!("{}", text("commands.tools.invalid_release_url"));
     }
     Ok(())
 }
@@ -718,13 +879,13 @@ async fn verify_checksum(
 ) -> Result<()> {
     let bytes = tokio::fs::read(path)
         .await
-        .context("Could not read downloaded release asset")?;
+        .context(text("commands.tools.read_asset_failed"))?;
     let actual = match kind {
         crate::binary::ChecksumKind::Sha256 => format!("{:x}", Sha256::digest(&bytes)),
         crate::binary::ChecksumKind::Sha512 => format!("{:x}", Sha512::digest(&bytes)),
     };
     if !actual.eq_ignore_ascii_case(expected) {
-        bail!("Published checksum verification failed");
+        bail!("{}", text("commands.tools.checksum_failed"));
     }
     Ok(())
 }

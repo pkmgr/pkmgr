@@ -148,7 +148,7 @@ release:
 	for target in $(TARGETS); do \
 	  case "$$target" in \
 	    *-unknown-linux-musl|*-pc-windows-gnu|aarch64-pc-windows-gnullvm) \
-	      cargo --config .cargo/release-paths.toml --config "target.$$target.rustflags=[\"-C\",\"target-feature=+crt-static\"]" zigbuild --release --target "$$target" ;; \
+	      cargo --config .cargo/release-paths.toml zigbuild --release --target "$$target" ;; \
 	    *-unknown-freebsd) \
 	      CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$$freebsd_sysroot" VERSION="$(VERSION)" COMMIT_ID="$(COMMIT_ID)" BUILD_EPOCH="$(BUILD_EPOCH)" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$$freebsd_sysroot\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target "$$target" ;; \
 	    *) cargo --config .cargo/release-paths.toml zigbuild --release --target "$$target" ;; \

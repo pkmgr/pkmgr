@@ -23,10 +23,12 @@ impl ProfileExporter {
     ) -> Result<()> {
         let profile = Profile::load(profile_name)?;
 
-        self.output.progress(&format!(
-            "Exporting profile '{}' to {}",
-            profile_name,
-            output_path.display()
+        self.output.progress(&crate::common::i18n::text_with(
+            "domain.profiles.exporter.exporting.profile.to",
+            &[
+                ("value0", profile_name),
+                ("value1", &format!("{}", output_path.display())),
+            ],
         ));
 
         match format {
@@ -37,18 +39,23 @@ impl ProfileExporter {
         }
         set_export_permissions(output_path, matches!(format, ExportFormat::Shell))?;
 
-        self.output
-            .success(&format!("Profile exported to {}", output_path.display()));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.profiles.exporter.profile.exported.to",
+            &[("value0", &format!("{}", output_path.display()))],
+        ));
 
         Ok(())
     }
 
     /// Export as TOML
     fn export_toml(&self, profile: &Profile, output_path: &Path) -> Result<()> {
-        let content =
-            toml::to_string_pretty(profile).context("Failed to serialize profile to TOML")?;
+        let content = toml::to_string_pretty(profile).context(crate::common::i18n::text(
+            "domain.profiles.exporter.failed.to.serialize.profile.to.toml",
+        ))?;
 
-        fs::write(output_path, content).context("Failed to write TOML file")?;
+        fs::write(output_path, content).context(crate::common::i18n::text(
+            "domain.profiles.exporter.failed.to.write.toml.file",
+        ))?;
         set_export_permissions(output_path, false)?;
 
         Ok(())
@@ -56,10 +63,13 @@ impl ProfileExporter {
 
     /// Export as JSON
     fn export_json(&self, profile: &Profile, output_path: &Path) -> Result<()> {
-        let content =
-            serde_json::to_string_pretty(profile).context("Failed to serialize profile to JSON")?;
+        let content = serde_json::to_string_pretty(profile).context(crate::common::i18n::text(
+            "domain.profiles.exporter.failed.to.serialize.profile.to.json",
+        ))?;
 
-        fs::write(output_path, content).context("Failed to write JSON file")?;
+        fs::write(output_path, content).context(crate::common::i18n::text(
+            "domain.profiles.exporter.failed.to.write.json.file",
+        ))?;
         set_export_permissions(output_path, false)?;
 
         Ok(())
@@ -69,7 +79,10 @@ impl ProfileExporter {
     fn export_shell(&self, profile: &Profile, output_path: &Path) -> Result<()> {
         if profile.scripts.has_commands() {
             bail!(
-                "Cannot export profile shell commands; pkmgr does not execute commands stored in profiles"
+                "{}",
+                crate::common::i18n::text(
+                    "domain.profiles.exporter.cannot.export.profile.shell.commands.pkmgr.does.not.exe"
+                )
             );
         }
 
@@ -94,7 +107,12 @@ impl ProfileExporter {
             script.push_str("# Environment variables\n");
             for (key, value) in &profile.environment {
                 if !valid_environment_key(key) {
-                    anyhow::bail!("Invalid environment variable name in profile: {key}");
+                    anyhow::bail!(
+                        "{}",
+                        crate::common::i18n::text(
+                            "domain.profiles.exporter.invalid.environment.variable.name.in.profile.key"
+                        )
+                    );
                 }
                 script.push_str(&format!("export {key}={}\n", shell_quote(value)));
             }
@@ -158,7 +176,9 @@ impl ProfileExporter {
 
         script.push_str("echo \"Profile installation complete!\"\n");
 
-        fs::write(output_path, script).context("Failed to write shell script")?;
+        fs::write(output_path, script).context(crate::common::i18n::text(
+            "domain.profiles.exporter.failed.to.write.shell.script",
+        ))?;
 
         // Make executable
         #[cfg(unix)]
@@ -201,7 +221,12 @@ impl ProfileExporter {
                         .chars()
                         .any(|character| matches!(character, '\n' | '\r' | '\0'))
                 {
-                    anyhow::bail!("Invalid environment value in profile for Dockerfile export");
+                    anyhow::bail!(
+                        "{}",
+                        crate::common::i18n::text(
+                            "domain.profiles.exporter.invalid.environment.value.in.profile.for.dockerfile.exp"
+                        )
+                    );
                 }
                 let value = value
                     .replace('\\', "\\\\")
@@ -285,7 +310,9 @@ impl ProfileExporter {
 
         dockerfile.push_str("CMD [\"/bin/bash\"]\n");
 
-        fs::write(output_path, dockerfile).context("Failed to write Dockerfile")?;
+        fs::write(output_path, dockerfile).context(crate::common::i18n::text(
+            "domain.profiles.exporter.failed.to.write.dockerfile",
+        ))?;
         set_export_permissions(output_path, false)?;
 
         Ok(())

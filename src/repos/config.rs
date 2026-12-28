@@ -68,9 +68,12 @@ impl RepositoryConfig {
 
     fn load_from_path(config_path: &std::path::Path) -> Result<Self> {
         if config_path.exists() {
-            let content =
-                fs::read_to_string(config_path).context("Failed to read repository config")?;
-            toml::from_str(&content).context("Failed to parse repository config")
+            let content = fs::read_to_string(config_path).context(crate::common::i18n::text(
+                "domain.repos.config.failed.to.read.repository.config",
+            ))?;
+            toml::from_str(&content).context(crate::common::i18n::text(
+                "domain.repos.config.failed.to.parse.repository.config",
+            ))
         } else {
             Ok(Self::default())
         }
@@ -87,9 +90,12 @@ impl RepositoryConfig {
             set_private_dir(parent)?;
         }
 
-        let content =
-            toml::to_string_pretty(self).context("Failed to serialize repository config")?;
-        fs::write(config_path, content).context("Failed to write repository config")?;
+        let content = toml::to_string_pretty(self).context(crate::common::i18n::text(
+            "domain.repos.config.failed.to.serialize.repository.config",
+        ))?;
+        fs::write(config_path, content).context(crate::common::i18n::text(
+            "domain.repos.config.failed.to.write.repository.config",
+        ))?;
         set_private_file(config_path)?;
         Ok(())
     }

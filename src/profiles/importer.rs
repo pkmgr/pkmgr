@@ -15,12 +15,17 @@ impl ProfileImporter {
 
     /// Import a profile from a local file
     pub async fn import(&self, source: &str, name: Option<String>) -> Result<()> {
-        self.output
-            .progress(&format!("Importing profile from {}", source));
+        self.output.progress(&crate::common::i18n::text_with(
+            "domain.profiles.importer.importing.profile.from",
+            &[("value0", source)],
+        ));
 
         if source.starts_with("http://") || source.starts_with("https://") {
             bail!(
-                "Remote profile imports are disabled; download the profile through a trusted channel and import the local file"
+                "{}",
+                crate::common::i18n::text(
+                    "domain.profiles.importer.remote.profile.imports.are.disabled.download.the.profil"
+                )
             );
         }
         let profile = self.import_from_file(Path::new(source))?;
@@ -33,14 +38,22 @@ impl ProfileImporter {
 
         // Check if profile already exists
         if Profile::list_all()?.contains(&profile.name) {
-            bail!("Profile '{}' already exists", profile.name);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.profiles.already_exists",
+                    &[("name", &profile.name)]
+                )
+            );
         }
 
         // Save the profile
         profile.save()?;
 
-        self.output
-            .success(&format!("Profile '{}' imported successfully", profile.name));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.profiles.importer.profile.imported.successfully",
+            &[("value0", &profile.name.to_string())],
+        ));
 
         Ok(())
     }
@@ -48,10 +61,18 @@ impl ProfileImporter {
     /// Import from a local file
     fn import_from_file(&self, path: &Path) -> Result<Profile> {
         if !path.exists() {
-            bail!("File not found: {}", path.display());
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.profiles.file_not_found",
+                    &[("path", &path.display().to_string())]
+                )
+            );
         }
 
-        let content = fs::read_to_string(path).context("Failed to read profile file")?;
+        let content = fs::read_to_string(path).context(crate::common::i18n::text(
+            "domain.profiles.importer.failed.to.read.profile.file",
+        ))?;
 
         // Try to detect format and parse
         if path.extension().and_then(|s| s.to_str()) == Some("json") {
@@ -64,12 +85,16 @@ impl ProfileImporter {
 
     /// Parse TOML format
     fn parse_toml(&self, content: &str) -> Result<Profile> {
-        toml::from_str(content).context("Failed to parse profile as TOML")
+        toml::from_str(content).context(crate::common::i18n::text(
+            "domain.profiles.importer.failed.to.parse.profile.as.toml",
+        ))
     }
 
     /// Parse JSON format
     fn parse_json(&self, content: &str) -> Result<Profile> {
-        serde_json::from_str(content).context("Failed to parse profile as JSON")
+        serde_json::from_str(content).context(crate::common::i18n::text(
+            "domain.profiles.importer.failed.to.parse.profile.as.json",
+        ))
     }
 }
 

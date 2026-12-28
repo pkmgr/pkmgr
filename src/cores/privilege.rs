@@ -82,21 +82,25 @@ impl PrivilegeManager {
         if self.is_root() {
             return Ok(command.to_vec());
         }
-        bail!(
-            "{operation} requires administrator privileges. Rerun the command explicitly with the platform's administrator mechanism."
-        );
+        bail!(crate::common::i18n::text_with(
+            "errors.privilege.requires_admin",
+            &[("operation", operation)],
+        ));
     }
 
     pub fn check_configuration(&self) -> Result<()> {
-        self.output.section("Current Privilege Status");
+        self.output
+            .section(&crate::common::i18n::text("privilege.status.heading"));
         match self.has_privileges() {
-            PrivilegeStatus::Root => self.output.success("Running with administrator privileges"),
-            PrivilegeStatus::Available => self.output.info(
-                "Administrator access may be available; pkmgr will not elevate commands automatically",
-            ),
-            PrivilegeStatus::None => self.output.info(
-                "No administrator access detected; user-scope features remain available",
-            ),
+            PrivilegeStatus::Root => self
+                .output
+                .success(&crate::common::i18n::text("privilege.status.root")),
+            PrivilegeStatus::Available => self
+                .output
+                .info(&crate::common::i18n::text("privilege.status.available")),
+            PrivilegeStatus::None => self
+                .output
+                .info(&crate::common::i18n::text("privilege.status.none")),
         }
         Ok(())
     }

@@ -1,3 +1,4 @@
+use crate::common::i18n::{text, text_with};
 use crate::ui::{output::Output, progress::ProgressManager};
 use anyhow::{Context, Result, bail};
 use reqwest::{Client, Response, Url, header::HeaderMap, redirect};
@@ -29,10 +30,10 @@ impl Downloader {
             .get(url)
             .send()
             .await
-            .context("Failed to send download request")?;
+            .context(text("errors.download.send_request"))?;
         let response = response
             .error_for_status()
-            .context("Download server returned an unsuccessful status")?;
+            .context(text("errors.download.unsuccessful_status"))?;
 
         let total_size = response.content_length().unwrap_or(0);
 
@@ -54,10 +55,10 @@ impl Downloader {
         use futures_util::StreamExt;
 
         while let Some(chunk) = stream.next().await {
-            let chunk = chunk.context("Failed to download chunk")?;
+            let chunk = chunk.context(text("errors.download.chunk"))?;
             file.write_all(&chunk)
                 .await
-                .context("Failed to write chunk to file")?;
+                .context(text("errors.download.write_chunk"))?;
 
             downloaded += chunk.len() as u64;
             self.progress_manager.update_download_bar(
@@ -79,8 +80,8 @@ impl Downloader {
         staged
             .persist(dest)
             .map_err(|error| error.error)
-            .context("Failed to install completed download")?;
-        pb.finish_with_message("Download complete");
+            .context(text("errors.download.install_completed"))?;
+        pb.finish_with_message(text("progress.download.complete"));
         Ok(())
     }
 
@@ -95,7 +96,10 @@ impl Downloader {
         if let Some(expected) = expected_checksum {
             let actual = self.calculate_sha256(dest).await?;
             if actual != expected {
-                anyhow::bail!("Checksum mismatch: expected {}, got {}", expected, actual);
+                anyhow::bail!(text_with(
+                    "errors.download.checksum_mismatch",
+                    &[("expected", expected), ("actual", &actual)],
+                ));
             }
         }
 
@@ -129,7 +133,7 @@ pub fn safe_http_client(user_agent: &str, timeout: std::time::Duration) -> Resul
 }
 
 pub async fn validate_public_url(value: &str) -> Result<()> {
-    let url = Url::parse(value).context("Invalid download URL")?;
+    let url = Url::parse(value).context(text("errors.download.invalid_url"))?;
     resolve_public_url(&url).await?;
     Ok(())
 }
@@ -179,7 +183,7 @@ impl SafeGetRequest {
             return Err(error);
         }
 
-        let mut url = Url::parse(&self.url).context("Invalid download URL")?;
+        let mut url = Url::parse(&self.url).context(text("errors.download.invalid_url"))?;
         for redirect_count in 0..=MAX_REDIRECTS {
             let addresses = resolve_public_url(&url).await?;
             let client = pinned_http_client(&url, &addresses, &self.user_agent, self.timeout)?;
@@ -188,7 +192,7 @@ impl SafeGetRequest {
                 .headers(self.headers.clone())
                 .send()
                 .await
-                .context("Failed to send HTTP request")?;
+                .context(text("errors.download.send_http_request"))?;
 
             if !is_redirect_status(response.status()) {
                 return Ok(response);
@@ -198,21 +202,21 @@ impl SafeGetRequest {
                 return Ok(response);
             };
             if redirect_count == MAX_REDIRECTS {
-                bail!("HTTP redirect limit exceeded");
+                bail!(text("errors.download.redirect_limit"));
             }
             let location = location
                 .to_str()
-                .context("HTTP redirect has an invalid Location header")?;
+                .context(text("errors.download.redirect_location"))?;
             let next_url = url
                 .join(location)
-                .context("HTTP redirect has an invalid destination")?;
+                .context(text("errors.download.redirect_destination"))?;
             if next_url.origin() != url.origin() {
                 self.headers.clear();
             }
             url = next_url;
         }
 
-        bail!("HTTP redirect limit exceeded")
+        bail!(text("errors.download.redirect_limit"))
     }
 }
 
@@ -233,7 +237,7 @@ async fn resolve_public_url(url: &Url) -> Result<Vec<SocketAddr>> {
     resolve_public_url_with(url, |host, port| async move {
         tokio::net::lookup_host((host.as_str(), port))
             .await
-            .context("Could not resolve download host")
+            .context(text("errors.download.resolve_host"))
             .map(Iterator::collect)
     })
     .await
@@ -245,17 +249,17 @@ where
     Fut: Future<Output = Result<Vec<SocketAddr>>>,
 {
     if !is_safe_url_shape(url) {
-        bail!("Download URL must use HTTP(S) and a public host without credentials");
+        bail!(text("errors.download.unsafe_url_shape"));
     }
     let Some(host) = url.host_str() else {
-        bail!("Download URL has no host");
+        bail!(text("errors.download.missing_host"));
     };
     let Some(port) = url.port_or_known_default() else {
-        bail!("Download URL has no valid port");
+        bail!(text("errors.download.invalid_port"));
     };
     if let Ok(address) = host.parse::<IpAddr>() {
         if !is_public_ip(address) {
-            bail!("Download URL resolves to a private or reserved address");
+            bail!(text("errors.download.private_address"));
         }
         return Ok(vec![SocketAddr::new(address, port)]);
     }
@@ -266,7 +270,7 @@ where
 
 fn validate_resolved_addresses(addresses: &[SocketAddr]) -> Result<()> {
     if addresses.is_empty() || addresses.iter().any(|address| !is_public_ip(address.ip())) {
-        bail!("Download URL resolves to a private or reserved address");
+        bail!(text("errors.download.private_address"));
     }
     Ok(())
 }
@@ -277,7 +281,9 @@ fn pinned_http_client(
     user_agent: &str,
     timeout: std::time::Duration,
 ) -> Result<Client> {
-    let host = url.host_str().context("Download URL has no host")?;
+    let host = url
+        .host_str()
+        .context(text("errors.download.missing_host"))?;
     let mut builder = super::http_client::builder()?
         .user_agent(user_agent)
         .timeout(timeout)

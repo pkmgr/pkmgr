@@ -42,29 +42,42 @@ impl IsoVerifier {
                 .verify_checksum(iso_path, checksum_path, checksum_filename)
                 .await?;
             if !checksum_valid {
-                self.output.error("Checksum verification failed");
+                self.output.error(&crate::common::i18n::text(
+                    "domain.isos.verification.checksum.verification.failed",
+                ));
                 return Ok(false);
             }
-            self.output.success("Checksum verified");
+            self.output.success(&crate::common::i18n::text(
+                "domain.isos.verification.checksum.verified",
+            ));
             verified = true;
         }
 
         if let Some(signature_path) = signature_path {
             let signed_file = checksum_path.unwrap_or(iso_path);
-            self.output.progress("Verifying GPG signature");
+            self.output.progress(&crate::common::i18n::text(
+                "domain.isos.verification.verifying.gpg.signature",
+            ));
             if !self.verify_signature(signed_file, signature_path).await? {
-                self.output.error("Signature verification failed");
+                self.output.error(&crate::common::i18n::text(
+                    "domain.isos.verification.signature.verification.failed",
+                ));
                 return Ok(false);
             }
-            self.output.success("Signature verified");
+            self.output.success(&crate::common::i18n::text(
+                "domain.isos.verification.signature.verified",
+            ));
             verified = true;
         }
 
         if verified {
-            self.output.success("ISO verification complete");
+            self.output.success(&crate::common::i18n::text(
+                "domain.isos.verification.iso.verification.complete",
+            ));
         } else {
-            self.output
-                .warn("No published checksum or signature was available; this ISO is unverified");
+            self.output.warn(&crate::common::i18n::text(
+                "domain.isos.verification.no.published.checksum.or.signature.w",
+            ));
         }
         Ok(verified)
     }
@@ -93,11 +106,10 @@ impl IsoVerifier {
             .ok_or_else(|| anyhow::anyhow!("No checksum found for {}", iso_filename))?;
 
         // Calculate the actual checksum
-        let actual_checksum = self
-            .output
-            .with_spinner_sync("Verifying ISO checksum", || {
-                self.calculate_checksum(iso_path, expected_checksum.len())
-            })?;
+        let actual_checksum = self.output.with_spinner_sync(
+            &crate::common::i18n::text("domain.isos.verification.verifying.iso.checksum"),
+            || self.calculate_checksum(iso_path, expected_checksum.len()),
+        )?;
 
         // Compare checksums
         Ok(actual_checksum.to_lowercase() == expected_checksum.to_lowercase())
@@ -108,7 +120,9 @@ impl IsoVerifier {
             .arg(signature_path)
             .arg(file_path)
             .output()
-            .context("Could not run gpgv to verify the published signature")?;
+            .context(crate::common::i18n::text(
+                "domain.isos.verification.could.not.run.gpgv.to.verify.the.published.signature",
+            ))?;
         if !result.status.success() {
             self.output.debug(&String::from_utf8_lossy(&result.stderr));
         }
@@ -119,7 +133,9 @@ impl IsoVerifier {
         &self,
         checksum_path: &Path,
     ) -> Result<std::collections::HashMap<String, String>> {
-        let file = File::open(checksum_path).context("Failed to open checksum file")?;
+        let file = File::open(checksum_path).context(crate::common::i18n::text(
+            "domain.isos.verification.failed.to.open.checksum.file",
+        ))?;
         let reader = BufReader::new(file);
 
         let mut checksums = std::collections::HashMap::new();
@@ -174,21 +190,34 @@ impl IsoVerifier {
                 }
                 Ok(format!("{:x}", hasher.finalize()))
             }
-            _ => anyhow::bail!("Published checksum uses an unsupported algorithm"),
+            _ => anyhow::bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.isos.verification.published.checksum.uses.an.unsupported.algorithm"
+                )
+            ),
         }
     }
 }
 
 /// Handle missing checksums according to spec
 pub async fn handle_missing_checksums(output: &Output) -> Result<bool> {
-    output.warn("WARNING: No checksums available for this ISO");
-    output.warn("This ISO cannot be verified for integrity.");
-    output.warn("Download may be corrupted or tampered with.");
+    output.warn(&crate::common::i18n::text(
+        "domain.isos.verification.warning.no.checksums.available.for.t",
+    ));
+    output.warn(&crate::common::i18n::text(
+        "domain.isos.verification.this.iso.cannot.be.verified.for.inte",
+    ));
+    output.warn(&crate::common::i18n::text(
+        "domain.isos.verification.download.may.be.corrupted.or.tampere",
+    ));
 
     // According to spec: "Offer to continue anyway"
     let prompt = output.prompt();
 
-    prompt.confirm("Continue without verification?")
+    prompt.confirm(&crate::common::i18n::text(
+        "domain.isos.verification.continue.without.verification",
+    ))
 }
 
 /// Handle failed verification according to spec
@@ -197,22 +226,34 @@ pub async fn handle_failed_verification(
     output: &Output,
     retry_count: u32,
 ) -> Result<bool> {
-    output.error(&format!("Verification failed for {}", iso_path.display()));
+    output.error(&crate::common::i18n::text_with(
+        "domain.isos.verification.verification.failed.for",
+        &[("value0", &format!("{}", iso_path.display()))],
+    ));
 
     if retry_count < 2 {
-        output.info(&format!("Retry attempt {} of 2", retry_count + 1));
+        output.info(&crate::common::i18n::text_with(
+            "domain.isos.verification.retry.attempt.of.2",
+            &[("value0", &format!("{}", retry_count + 1))],
+        ));
 
         // Delete corrupted file
         if iso_path.exists() {
             tokio::fs::remove_file(iso_path).await?;
-            output.info("Deleted corrupted file");
+            output.info(&crate::common::i18n::text(
+                "domain.isos.verification.deleted.corrupted.file",
+            ));
         }
 
         // Return true to retry download
         Ok(true)
     } else {
-        output.error("Maximum retry attempts reached");
-        output.error("Failed to download and verify ISO");
+        output.error(&crate::common::i18n::text(
+            "domain.isos.verification.maximum.retry.attempts.reached",
+        ));
+        output.error(&crate::common::i18n::text(
+            "domain.isos.verification.failed.to.download.and.verify.iso",
+        ));
         Ok(false)
     }
 }

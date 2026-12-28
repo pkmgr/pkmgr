@@ -233,9 +233,9 @@ impl TransactionManager {
         let transaction = Transaction::load(&self.data_dir, transaction_id).await?;
 
         if transaction.is_some() {
-            anyhow::bail!(
-                "Transaction rollback is not available because the native package manager does not provide a safe inverse operation"
-            )
+            anyhow::bail!(crate::common::i18n::text(
+                "errors.transaction.rollback_unavailable"
+            ))
         }
 
         Ok(false)

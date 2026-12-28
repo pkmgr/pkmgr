@@ -30,14 +30,18 @@ impl UsbWizard {
 
     /// Launch the interactive USB wizard
     pub async fn run(&self) -> Result<()> {
-        self.output.section("USB Device Setup Wizard");
+        self.output.section(&crate::common::i18n::text(
+            "domain.usbs.wizard.usb.device.setup.wizard",
+        ));
 
         loop {
             // Step 1: Device Selection
             let device = match self.select_device().await? {
                 Some(device) => device,
                 None => {
-                    self.output.info("No USB devices selected. Exiting wizard.");
+                    self.output.info(&crate::common::i18n::text(
+                        "domain.usbs.wizard.no.usb.devices.selected.exiting.wiza",
+                    ));
                     return Ok(());
                 }
             };
@@ -52,19 +56,25 @@ impl UsbWizard {
             // Step 3: Execute Operation
             match self.execute_operation(operation, &device).await {
                 Ok(_) => {
-                    self.output.success("Operation completed successfully!");
+                    self.output.success(&crate::common::i18n::text(
+                        "domain.usbs.wizard.operation.completed.successfully",
+                    ));
 
-                    if !self
-                        .prompt
-                        .confirm("Do you want to perform another USB operation?")?
-                    {
+                    if !self.prompt.confirm(&crate::common::i18n::text(
+                        "domain.usbs.wizard.do.you.want.to.perform.another.usb.o",
+                    ))? {
                         break;
                     }
                 }
                 Err(e) => {
-                    self.output.error(&format!("Operation failed: {}", e));
+                    self.output.error(&crate::common::i18n::text_with(
+                        "domain.usbs.wizard.operation.failed",
+                        &[("value0", &format!("{}", e))],
+                    ));
 
-                    if !self.prompt.confirm("Do you want to try again?")? {
+                    if !self.prompt.confirm(&crate::common::i18n::text(
+                        "domain.usbs.wizard.do.you.want.to.try.again",
+                    ))? {
                         break;
                     }
                 }
@@ -76,19 +86,26 @@ impl UsbWizard {
 
     /// Select a USB device
     async fn select_device(&self) -> Result<Option<UsbDevice>> {
-        self.output.progress("Detecting USB devices...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.usbs.wizard.detecting.usb.devices",
+        ));
 
         let devices = self.detector.list_usb_devices()?;
 
         if devices.is_empty() {
-            self.output.warn("No USB devices detected.");
-            self.output
-                .info("Please insert a USB device and try again.");
+            self.output.warn(&crate::common::i18n::text(
+                "domain.usbs.wizard.no.usb.devices.detected",
+            ));
+            self.output.info(&crate::common::i18n::text(
+                "domain.usbs.wizard.please.insert.a.usb.device.and.try.a",
+            ));
             return Ok(None);
         }
 
         // Display device list
-        self.output.section("Detected USB Devices");
+        self.output.section(&crate::common::i18n::text(
+            "domain.usbs.wizard.detected.usb.devices",
+        ));
 
         for (i, device) in devices.iter().enumerate() {
             let _status = if device.is_mounted {
@@ -133,7 +150,9 @@ impl UsbWizard {
                     if let Some(index) = selected_index(&choice, devices.len()) {
                         return Ok(Some(devices[index].clone()));
                     }
-                    self.output.warn("Invalid selection. Please try again.");
+                    self.output.warn(&crate::common::i18n::text(
+                        "domain.usbs.wizard.invalid.selection.please.try.again",
+                    ));
                 }
             }
         }
@@ -141,7 +160,9 @@ impl UsbWizard {
 
     /// Select operation to perform
     async fn select_operation(&self, device: &UsbDevice) -> Result<OperationSelection> {
-        self.output.section("Select Operation");
+        self.output.section(&crate::common::i18n::text(
+            "domain.usbs.wizard.select_operation_heading",
+        ));
 
         println!("Device: {} ({})", device.name, device.format_size());
         println!();
@@ -152,7 +173,9 @@ impl UsbWizard {
         println!();
 
         loop {
-            let choice = self.prompt.input("Select operation [1-2]: ")?;
+            let choice = self.prompt.input(&crate::common::i18n::text(
+                "domain.usbs.wizard.select.operation.1.2",
+            ))?;
 
             match choice.to_lowercase().as_str() {
                 "1" => {
@@ -166,24 +189,30 @@ impl UsbWizard {
                 }
                 "2" => {
                     // Erase device
-                    self.output.error(&format!(
-                        "WARNING: This will PERMANENTLY ERASE all data on {}",
-                        device.path.display()
+                    self.output.error(&crate::common::i18n::text_with(
+                        "domain.usbs.wizard.warning.this.will.permanently.erase.all.data.on",
+                        &[("value0", &format!("{}", device.path.display()))],
                     ));
 
-                    let confirm = self.prompt.input("Type 'YES' in capitals to confirm: ")?;
+                    let confirm = self.prompt.input(&crate::common::i18n::text(
+                        "domain.usbs.wizard.type.yes.in.capitals.to.confirm",
+                    ))?;
                     if confirm == "YES" {
                         return Ok(OperationSelection::Run(UsbOperation::Erase {
                             device: device.path.clone(),
                         }));
                     } else {
-                        self.output.info("Erase cancelled.");
+                        self.output.info(&crate::common::i18n::text(
+                            "domain.usbs.wizard.erase.cancelled",
+                        ));
                     }
                 }
                 "b" => return Ok(OperationSelection::Back),
                 "q" => return Ok(OperationSelection::Quit),
                 _ => {
-                    self.output.warn("Invalid selection. Please try again.");
+                    self.output.warn(&crate::common::i18n::text(
+                        "domain.usbs.wizard.invalid.selection.please.try.again",
+                    ));
                 }
             }
         }
@@ -197,8 +226,10 @@ impl UsbWizard {
             .unwrap_or_else(|| PathBuf::from("/tmp"));
 
         if iso_dir.exists() {
-            self.output
-                .info(&format!("Looking for ISOs in {}", iso_dir.display()));
+            self.output.info(&crate::common::i18n::text_with(
+                "domain.usbs.wizard.looking.for.isos.in",
+                &[("value0", &format!("{}", iso_dir.display()))],
+            ));
 
             let mut isos = Vec::new();
 
@@ -219,7 +250,9 @@ impl UsbWizard {
             }
 
             if !isos.is_empty() {
-                self.output.section("Available ISO Files");
+                self.output.section(&crate::common::i18n::text(
+                    "domain.usbs.wizard.available.iso.files",
+                ));
 
                 for (i, iso) in isos.iter().enumerate() {
                     let name = iso
@@ -249,8 +282,9 @@ impl UsbWizard {
                     match choice.to_lowercase().as_str() {
                         "m" => break, // Fall through to manual entry
                         "d" => {
-                            self.output
-                                .info("Use 'pkmgr iso install <distro>' to download ISOs");
+                            self.output.info(&crate::common::i18n::text(
+                                "domain.usbs.wizard.use.pkmgr.iso.install.distro.to.down",
+                            ));
                             return Ok(None);
                         }
                         "c" => return Ok(None),
@@ -258,7 +292,9 @@ impl UsbWizard {
                             if let Some(index) = selected_index(&choice, isos.len()) {
                                 return Ok(Some(isos[index].clone()));
                             }
-                            self.output.warn("Invalid selection. Please try again.");
+                            self.output.warn(&crate::common::i18n::text(
+                                "domain.usbs.wizard.invalid.selection.please.try.again",
+                            ));
                         }
                     }
                 }
@@ -266,7 +302,9 @@ impl UsbWizard {
         }
 
         // Manual path entry
-        let path = self.prompt.input("Enter ISO file path (or 'cancel'): ")?;
+        let path = self.prompt.input(&crate::common::i18n::text(
+            "domain.usbs.wizard.enter.iso.file.path.or.cancel",
+        ))?;
 
         if path.to_lowercase() == "cancel" {
             return Ok(None);
@@ -275,8 +313,10 @@ impl UsbWizard {
         let iso_path = PathBuf::from(path);
 
         if !iso_path.exists() {
-            self.output
-                .error(&format!("File not found: {}", iso_path.display()));
+            self.output.error(&crate::common::i18n::text_with(
+                "domain.usbs.wizard.file.not.found",
+                &[("value0", &format!("{}", iso_path.display()))],
+            ));
             return Ok(None);
         }
 
@@ -285,8 +325,12 @@ impl UsbWizard {
             .and_then(|s| s.to_str())
             .is_some_and(|ext| !ext.eq_ignore_ascii_case("iso"))
         {
-            self.output.warn("File does not appear to be an ISO file.");
-            if !self.prompt.confirm("Continue anyway?")? {
+            self.output.warn(&crate::common::i18n::text(
+                "domain.usbs.wizard.file.does.not.appear.to.be.an.iso.fi",
+            ));
+            if !self.prompt.confirm(&crate::common::i18n::text(
+                "domain.usbs.wizard.continue.anyway",
+            ))? {
                 return Ok(None);
             }
         }
@@ -299,9 +343,10 @@ impl UsbWizard {
         let mut operation_device = device.clone();
         // First unmount the device if needed
         if operation_device.is_mounted {
-            self.output.with_spinner_sync("Unmounting device", || {
-                self.detector.unmount_device(&operation_device)
-            })?;
+            self.output.with_spinner_sync(
+                &crate::common::i18n::text("domain.usbs.wizard.unmounting.device"),
+                || self.detector.unmount_device(&operation_device),
+            )?;
             operation_device.is_mounted = false;
         }
 
@@ -313,21 +358,23 @@ impl UsbWizard {
                 device: device_path,
             } => {
                 // Confirm operation
-                self.output.warn(&format!(
-                    "This will overwrite all data on {}",
-                    device_path.display()
+                self.output.warn(&crate::common::i18n::text_with(
+                    "domain.usbs.wizard.this.will.overwrite.all.data.on",
+                    &[("value0", &format!("{}", device_path.display()))],
                 ));
 
-                if !self.prompt.confirm("Continue?")? {
+                if !self.prompt.confirm(&crate::common::i18n::text(
+                    "domain.usbs.wizard.continue_prompt",
+                ))? {
                     return Ok(());
                 }
 
                 writer.write_iso(&iso_path, &operation_device, true).await?;
 
-                self.output
-                    .with_spinner_sync("Safely ejecting device", || {
-                        self.detector.eject_device(&operation_device)
-                    })?;
+                self.output.with_spinner_sync(
+                    &crate::common::i18n::text("domain.usbs.wizard.safely.ejecting.device"),
+                    || self.detector.eject_device(&operation_device),
+                )?;
             }
 
             UsbOperation::Erase {

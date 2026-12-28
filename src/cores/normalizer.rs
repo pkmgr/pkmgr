@@ -424,7 +424,9 @@ impl PackageNormalizer {
         // Warn about deprecated packages
         match (package_name, package_manager) {
             ("docker.io", PackageManager::Apt) => {
-                bail!("❌ Use 'docker-ce' instead of 'docker.io' (outdated version)")
+                bail!(crate::common::i18n::text(
+                    "errors.package.docker_io_outdated"
+                ))
             }
             _ => Ok(()),
         }

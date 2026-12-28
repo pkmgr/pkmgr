@@ -7,6 +7,7 @@ pub mod binary;
 #[path = "caches/mod.rs"]
 pub mod cache;
 pub mod commands;
+pub mod common;
 #[path = "cores/mod.rs"]
 pub mod core;
 #[path = "doctors/mod.rs"]

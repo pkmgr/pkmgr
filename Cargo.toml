@@ -60,7 +60,7 @@ rcgen = { version = "0.13.2", default-features = false, features = ["aws_lc_rs"]
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_System_Registry"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Globalization", "Win32_System_Registry"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "dragonfly", target_os = "netbsd", target_os = "openbsd"))'.dependencies]
 zbus = { version = "6.9", default-features = false, features = ["proxy", "tokio"] }

@@ -49,6 +49,13 @@ maintainer_email: jason@casjaysdev.pro
   project-specific version selection where supported. Provide a common interface
   to the installed runtime package tools, including pip, npm/Yarn, RubyGems,
   CPAN, Go modules, Cargo, and LuaRocks where available.
+- **Localization:** Translate user-facing CLI and TUI text, including help,
+  into Arabic, Belarusian, Bengali, Chinese, English, French, German, Italian,
+  Japanese, Korean, Persian, Polish, Portuguese, Russian, Spanish, Thai, and
+  Ukrainian. Select message language through `LANG`, `LC_ALL`, and
+  `LC_MESSAGES`; use `LC_NUMERIC` for number formatting and `LC_TIME` for date
+  and time formatting. Use `TZ` when valid and otherwise the operating-system
+  time zone.
 - **Curated developer tools:** Install, configure, update, and remove a
   maintained catalog of developer, infrastructure, cloud, security, and AI
   tools. Record which tools pkmgr installed and support user-level and

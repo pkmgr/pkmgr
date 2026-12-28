@@ -27,16 +27,26 @@ impl LanguageInstaller {
 
     pub async fn install_version(&self, version: &str) -> Result<PathBuf> {
         validate_version(version)?;
-        self.output
-            .info(&format!("Installing {} {}", self.language, version));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.languages.installer.installing_runtime",
+            &[("value0", &self.language.to_string()), ("value1", version)],
+        ));
 
         let install_path = self.base_dir.join(version);
         if install_path.exists() {
-            bail!("{} {} is already installed", self.language, version);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.languages.already_installed",
+                    &[("language", &self.language), ("version", version)]
+                )
+            );
         }
         fs::create_dir_all(&install_path)
             .await
-            .context("Failed to create installation directory")?;
+            .context(crate::common::i18n::text(
+                "domain.languages.installer.failed.to.create.installation.directory",
+            ))?;
 
         let result = match self.language.as_str() {
             "python" => self.install_python(version, &install_path).await,
@@ -58,19 +68,21 @@ impl LanguageInstaller {
                 let _ = self.mise_command(&["uninstall", &target]).status().await;
             }
             fs::remove_dir_all(&install_path).await.with_context(|| {
-                format!(
-                    "Installation failed and partial directory {} could not be removed",
-                    install_path.display()
+                crate::common::i18n::text_with(
+                    "domain.languages.installer.partial_directory_cleanup_failed",
+                    &[("path", &install_path.display().to_string())],
                 )
             })?;
             return Err(error);
         }
 
-        self.output.success(&format!(
-            "Installed {} {} to {}",
-            self.language,
-            version,
-            install_path.display()
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.languages.installer.installed.to",
+            &[
+                ("value0", &self.language.to_string()),
+                ("value1", version),
+                ("value2", &format!("{}", install_path.display())),
+            ],
         ));
 
         Ok(install_path)
@@ -78,7 +90,9 @@ impl LanguageInstaller {
 
     async fn install_python(&self, version: &str, install_path: &Path) -> Result<()> {
         ensure_unix_runtime(&self.language)?;
-        self.output.info("Installing Python from python.org");
+        self.output.info(&crate::common::i18n::text(
+            "domain.languages.installer.installing.python.from.python.org",
+        ));
 
         let _arch = self.detect_architecture();
         let download_url = format!(
@@ -98,7 +112,7 @@ impl LanguageInstaller {
             Ok(path) => path,
             Err(error) => {
                 fs::remove_file(&archive_path).await?;
-                return Err(error).context("Python release signature metadata is required; refusing to install the archive");
+                return Err(error).context(crate::common::i18n::text("domain.languages.installer.python.release.signature.metadata.is.required.refusing"));
             }
         };
         let verification = self
@@ -107,12 +121,18 @@ impl LanguageInstaller {
         let bundle_cleanup = fs::remove_file(&bundle_path).await;
         if let Err(error) = verification {
             fs::remove_file(&archive_path).await?;
-            bundle_cleanup.context("Removing the Python signature bundle")?;
+            bundle_cleanup.context(crate::common::i18n::text(
+                "domain.languages.installer.removing.the.python.signature.bundle",
+            ))?;
             return Err(error);
         }
-        bundle_cleanup.context("Removing the Python signature bundle")?;
+        bundle_cleanup.context(crate::common::i18n::text(
+            "domain.languages.installer.removing.the.python.signature.bundle",
+        ))?;
 
-        self.output.info("Building Python from source");
+        self.output.info(&crate::common::i18n::text(
+            "domain.languages.installer.building.python.from.source",
+        ));
         let build_dir = archive_path
             .parent()
             .unwrap()
@@ -124,15 +144,19 @@ impl LanguageInstaller {
             "tar",
             &[
                 "-xzf",
-                archive_path
-                    .to_str()
-                    .context("Archive path is not valid UTF-8")?,
+                archive_path.to_str().context(crate::common::i18n::text(
+                    "domain.languages.installer.archive.path.is.not.valid.utf.8",
+                ))?,
                 "-C",
                 archive_path
                     .parent()
-                    .context("Archive has no parent directory")?
+                    .context(crate::common::i18n::text(
+                        "domain.languages.installer.archive.has.no.parent.directory",
+                    ))?
                     .to_str()
-                    .context("Archive directory is not valid UTF-8")?,
+                    .context(crate::common::i18n::text(
+                        "domain.languages.installer.archive.directory.is.not.valid.utf.8",
+                    ))?,
             ],
             None,
         )
@@ -159,7 +183,9 @@ impl LanguageInstaller {
     }
 
     async fn install_node(&self, version: &str, install_path: &Path) -> Result<()> {
-        self.output.info("Installing Node.js from nodejs.org");
+        self.output.info(&crate::common::i18n::text(
+            "domain.languages.installer.installing.node.js.from.nodejs.org",
+        ));
 
         let arch = self.detect_architecture();
         let platform = runtime_platform()?;
@@ -188,13 +214,13 @@ impl LanguageInstaller {
             "tar",
             &[
                 extract_flag,
-                archive_path
-                    .to_str()
-                    .context("Archive path is not valid UTF-8")?,
+                archive_path.to_str().context(crate::common::i18n::text(
+                    "domain.languages.installer.archive.path.is.not.valid.utf.8",
+                ))?,
                 "-C",
-                install_path
-                    .to_str()
-                    .context("Install path is not valid UTF-8")?,
+                install_path.to_str().context(crate::common::i18n::text(
+                    "domain.languages.installer.install.path.is.not.valid.utf.8",
+                ))?,
                 "--strip-components=1",
             ],
             None,
@@ -205,7 +231,9 @@ impl LanguageInstaller {
     }
 
     async fn install_go(&self, version: &str, install_path: &Path) -> Result<()> {
-        self.output.info("Installing Go from go.dev");
+        self.output.info(&crate::common::i18n::text(
+            "domain.languages.installer.installing.go.from.go.dev",
+        ));
 
         let platform = go_platform()?;
         let arch = go_architecture()?;
@@ -228,13 +256,13 @@ impl LanguageInstaller {
             "tar",
             &[
                 extract_flag,
-                archive_path
-                    .to_str()
-                    .context("Archive path is not valid UTF-8")?,
+                archive_path.to_str().context(crate::common::i18n::text(
+                    "domain.languages.installer.archive.path.is.not.valid.utf.8",
+                ))?,
                 "-C",
-                install_path
-                    .to_str()
-                    .context("Install path is not valid UTF-8")?,
+                install_path.to_str().context(crate::common::i18n::text(
+                    "domain.languages.installer.install.path.is.not.valid.utf.8",
+                ))?,
                 "--strip-components=1",
             ],
             None,
@@ -245,7 +273,9 @@ impl LanguageInstaller {
     }
 
     async fn install_rust(&self, version: &str, install_path: &Path) -> Result<()> {
-        self.output.info("Installing Rust using rustup");
+        self.output.info(&crate::common::i18n::text(
+            "domain.languages.installer.installing.rust.using.rustup",
+        ));
 
         // Use rustup for Rust installation
         let rustup_home = install_path.join("rustup");
@@ -253,22 +283,27 @@ impl LanguageInstaller {
         fs::create_dir_all(install_path).await?;
 
         self.output
-            .with_spinner("Installing Rust toolchain", async {
-                let output = Command::new("rustup")
-                    .env("RUSTUP_HOME", &rustup_home)
-                    .env("CARGO_HOME", install_path)
-                    .args(["toolchain", "install", version])
-                    .output()
-                    .await
-                    .context("Failed to install Rust toolchain")?;
-                if !output.status.success() {
-                    bail!(
-                        "rustup failed: {}",
-                        String::from_utf8_lossy(&output.stderr).trim()
-                    );
-                }
-                Ok::<(), anyhow::Error>(())
-            })
+            .with_spinner(
+                &crate::common::i18n::text("domain.languages.installer.installing.rust.toolchain"),
+                async {
+                    let output = Command::new("rustup")
+                        .env("RUSTUP_HOME", &rustup_home)
+                        .env("CARGO_HOME", install_path)
+                        .args(["toolchain", "install", version])
+                        .output()
+                        .await
+                        .context(crate::common::i18n::text(
+                            "domain.languages.installer.failed.to.install.rust.toolchain",
+                        ))?;
+                    if !output.status.success() {
+                        bail!(
+                            "rustup failed: {}",
+                            String::from_utf8_lossy(&output.stderr).trim()
+                        );
+                    }
+                    Ok::<(), anyhow::Error>(())
+                },
+            )
             .await?;
 
         Ok(())
@@ -277,9 +312,16 @@ impl LanguageInstaller {
     async fn install_ruby(&self, version: &str, install_path: &Path) -> Result<()> {
         ensure_unix_runtime(&self.language)?;
         if version.len() < 3 {
-            bail!("Ruby versions must include at least major and minor numbers");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.languages.installer.ruby.versions.must.include.at.least.major.and.minor.num"
+                )
+            );
         }
-        self.output.info("Installing Ruby from ruby-lang.org");
+        self.output.info(&crate::common::i18n::text(
+            "domain.languages.installer.installing.ruby.from.ruby.lang.org",
+        ));
 
         let series = version.split('.').take(2).collect::<Vec<_>>().join(".");
         let filename = format!("ruby-{version}.tar.gz");
@@ -290,7 +332,9 @@ impl LanguageInstaller {
             .download_verified(&download_url, &filename, &checksum)
             .await?;
 
-        self.output.info("Building Ruby from source");
+        self.output.info(&crate::common::i18n::text(
+            "domain.languages.installer.building.ruby.from.source",
+        ));
         let build_dir = archive_path
             .parent()
             .unwrap()
@@ -302,15 +346,19 @@ impl LanguageInstaller {
             "tar",
             &[
                 "-xzf",
-                archive_path
-                    .to_str()
-                    .context("Archive path is not valid UTF-8")?,
+                archive_path.to_str().context(crate::common::i18n::text(
+                    "domain.languages.installer.archive.path.is.not.valid.utf.8",
+                ))?,
                 "-C",
                 archive_path
                     .parent()
-                    .context("Archive has no parent directory")?
+                    .context(crate::common::i18n::text(
+                        "domain.languages.installer.archive.has.no.parent.directory",
+                    ))?
                     .to_str()
-                    .context("Archive directory is not valid UTF-8")?,
+                    .context(crate::common::i18n::text(
+                        "domain.languages.installer.archive.directory.is.not.valid.utf.8",
+                    ))?,
             ],
             None,
         )
@@ -341,16 +389,21 @@ impl LanguageInstaller {
 
         let file_path = self.temp_dir.join(filename);
 
-        self.output.info(&format!("Downloading from {}", url));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.languages.installer.downloading.from",
+            &[("value0", url)],
+        ));
 
         let downloader = Downloader::new(self.output.clone())?;
         downloader.download_file(url, &file_path).await?;
         let content_len = fs::metadata(&file_path).await?.len();
 
-        self.output.success(&format!(
-            "Downloaded {} ({})",
-            filename,
-            self.output.format_size(content_len)
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.languages.installer.downloaded",
+            &[
+                ("value0", filename),
+                ("value1", &self.output.format_size(content_len).to_string()),
+            ],
         ));
 
         Ok(file_path)
@@ -373,36 +426,46 @@ impl LanguageInstaller {
             if file_path.is_file() {
                 fs::remove_file(&file_path)
                     .await
-                    .context("Removing an archive that failed checksum verification")?;
+                    .context(crate::common::i18n::text("domain.languages.installer.removing.an.archive.that.failed.checksum.verification"))?;
             }
-            return Err(error).context("Runtime archive integrity verification failed");
+            return Err(error).context(crate::common::i18n::text(
+                "domain.languages.installer.runtime.archive.integrity.verification.failed",
+            ));
         }
-        self.output.success(&format!(
-            "Verified {} ({})",
-            filename,
-            self.output
-                .format_size(fs::metadata(&file_path).await?.len())
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.languages.installer.verified_runtime",
+            &[
+                ("value0", filename),
+                (
+                    "value1",
+                    &self
+                        .output
+                        .format_size(fs::metadata(&file_path).await?.len())
+                        .to_string(),
+                ),
+            ],
         ));
         Ok(file_path)
     }
 
     async fn verify_sigstore_bundle(&self, archive: &Path, bundle: &Path) -> Result<()> {
-        self.output
-            .step("Verifying Python release Sigstore signature");
+        self.output.step(&crate::common::i18n::text(
+            "domain.languages.installer.verifying.python.release.sigstore.si",
+        ));
         let mut command = Command::new("cosign");
         command.args([
             "verify-blob",
             "--bundle",
-            bundle
-                .to_str()
-                .context("Sigstore bundle path is not valid UTF-8")?,
+            bundle.to_str().context(crate::common::i18n::text(
+                "domain.languages.installer.sigstore.bundle.path.is.not.valid.utf.8",
+            ))?,
             "--certificate-identity-regexp",
             r"^[A-Za-z0-9._%+-]+@python\.org$",
             "--certificate-oidc-issuer",
             "https://accounts.google.com",
-            archive
-                .to_str()
-                .context("Archive path is not valid UTF-8")?,
+            archive.to_str().context(crate::common::i18n::text(
+                "domain.languages.installer.archive.path.is.not.valid.utf.8",
+            ))?,
         ]);
         command
             .env("NO_COLOR", "1")
@@ -417,7 +480,9 @@ impl LanguageInstaller {
                 String::from_utf8_lossy(&result.stderr).trim()
             );
         }
-        self.output.success("Verified Python release signature");
+        self.output.success(&crate::common::i18n::text(
+            "domain.languages.installer.verified.python.release.signature",
+        ));
         Ok(())
     }
 
@@ -442,9 +507,15 @@ impl LanguageInstaller {
                     .mise_command(&["ls-remote", self.mise_plugin_name()])
                     .output()
                     .await
-                    .context("Listing runtime versions requires the mise version manager")?;
+                    .context(crate::common::i18n::text("domain.languages.installer.listing.runtime.versions.requires.the.mise.version.mana"))?;
                 if !output.status.success() {
-                    bail!("mise could not list {} versions", self.language);
+                    bail!(
+                        "{}",
+                        crate::common::i18n::text_with(
+                            "domain.languages.mise_list_failed",
+                            &[("language", &self.language)]
+                        )
+                    );
                 }
                 Ok(String::from_utf8_lossy(&output.stdout)
                     .lines()
@@ -453,7 +524,13 @@ impl LanguageInstaller {
                     .map(str::to_owned)
                     .collect())
             }
-            _ => bail!("Unsupported language: {}", self.language),
+            _ => bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.languages.unsupported_language",
+                    &[("language", &self.language)]
+                )
+            ),
         }
     }
 
@@ -463,17 +540,14 @@ impl LanguageInstaller {
         fs::create_dir_all(record_dir).await?;
         fs::create_dir_all(self.mise_config_dir()).await?;
         self.output
-            .with_spinner(&format!("Installing {target} with mise"), async {
+            .with_spinner(&crate::common::i18n::text_with("domain.languages.installer.installing.target.with.mise", &[("target", &target.to_string())]), async {
                 let install = self
                     .mise_command(&["install", &target])
                     .output()
                     .await
-                    .context("mise is required to install this language runtime")?;
+                    .context(crate::common::i18n::text("domain.languages.installer.mise.is.required.to.install.this.language.runtime"))?;
                 if !install.status.success() {
-                    bail!(
-                        "mise failed to install {target}: {}",
-                        String::from_utf8_lossy(&install.stderr).trim()
-                    );
+                    bail!("{}", crate::common::i18n::text_with("domain.languages.installer.mise.failed.to.install.target", &[("target", &target.to_string()), ("value0", String::from_utf8_lossy(&install.stderr).trim())]));
                 }
                 Ok::<(), anyhow::Error>(())
             })
@@ -482,17 +556,29 @@ impl LanguageInstaller {
             .mise_command(&["where", &target])
             .output()
             .await
-            .context("mise could not locate the installed runtime")?;
+            .context(crate::common::i18n::text(
+                "domain.languages.installer.mise.could.not.locate.the.installed.runtime",
+            ))?;
         if !where_output.status.success() {
             let _ = self.mise_command(&["uninstall", &target]).status().await;
-            bail!("mise could not locate installed runtime {target}");
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.languages.runtime.not_found",
+                    &[("target", &target)]
+                )
+            );
         }
         let install_path = PathBuf::from(String::from_utf8_lossy(&where_output.stdout).trim());
         let owned_root = self.mise_data_dir().join("installs").join(plugin);
         if !install_path.starts_with(&owned_root) || !self.runtime_binary_exists(&install_path) {
             let _ = self.mise_command(&["uninstall", &target]).status().await;
             bail!(
-                "mise resolved {target} outside pkmgr's managed runtime directory or the runtime executable is missing"
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.languages.runtime.outside_managed_directory",
+                    &[("target", &target)]
+                )
             );
         }
         let install_path_text = install_path.to_string_lossy().into_owned();
@@ -516,7 +602,11 @@ impl LanguageInstaller {
                 }
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error).context("Failed to read installed versions"),
+            Err(error) => {
+                return Err(error).context(crate::common::i18n::text(
+                    "domain.languages.installer.failed.to.read.installed.versions",
+                ));
+            }
         }
         versions.sort_by(|left, right| version_order(right, left));
         Ok(versions)
@@ -526,13 +616,21 @@ impl LanguageInstaller {
         validate_version(version)?;
         let path = self.base_dir.join(version);
         if !self.version_executable_exists(&path) {
-            bail!("{} {} is not installed by pkmgr", self.language, version);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.languages.not_installed_by_pkmgr",
+                    &[("language", &self.language), ("version", version)]
+                )
+            );
         }
         fs::create_dir_all(&self.base_dir).await?;
         let current = self.base_dir.join("current");
         fs::write(current, format!("{version}\n")).await?;
-        self.output
-            .success(&format!("Using {} {}", self.language, version));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.languages.installer.using",
+            &[("value0", &self.language.to_string()), ("value1", version)],
+        ));
         Ok(())
     }
 
@@ -540,7 +638,13 @@ impl LanguageInstaller {
         validate_version(version)?;
         let path = self.base_dir.join(version);
         if !self.version_executable_exists(&path) {
-            bail!("{} {} is not installed by pkmgr", self.language, version);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.languages.not_installed_by_pkmgr",
+                    &[("language", &self.language), ("version", version)]
+                )
+            );
         }
         if fs::read_to_string(self.base_dir.join("current"))
             .await
@@ -557,17 +661,27 @@ impl LanguageInstaller {
                 .mise_command(&["uninstall", &target])
                 .output()
                 .await
-                .context("mise is required to remove this managed runtime")?;
+                .context(crate::common::i18n::text(
+                    "domain.languages.installer.mise.is.required.to.remove.this.managed.runtime",
+                ))?;
             if !result.status.success() {
                 bail!(
-                    "mise failed to remove {target}: {}",
-                    String::from_utf8_lossy(&result.stderr).trim()
+                    "{}",
+                    crate::common::i18n::text_with(
+                        "domain.languages.installer.mise.failed.to.remove.target",
+                        &[
+                            ("target", &target.to_string()),
+                            ("value0", String::from_utf8_lossy(&result.stderr).trim())
+                        ]
+                    )
                 );
             }
         }
         fs::remove_dir_all(path).await?;
-        self.output
-            .success(&format!("Removed {} {}", self.language, version));
+        self.output.success(&crate::common::i18n::text_with(
+            "domain.languages.installer.removed",
+            &[("value0", &self.language.to_string()), ("value1", version)],
+        ));
         Ok(())
     }
 
@@ -669,13 +783,21 @@ impl LanguageInstaller {
                     .env("NO_COLOR", "1")
                     .env("CLICOLOR", "0")
                     .env("FORCE_COLOR", "0");
-                let output = command
-                    .output()
-                    .await
-                    .with_context(|| format!("Failed to run {label}"))?;
+                let output = command.output().await.with_context(|| {
+                    crate::common::i18n::text_with(
+                        "domain.languages.installer.command_failed",
+                        &[("command", label)],
+                    )
+                })?;
                 if !output.status.success() {
                     let stderr = String::from_utf8_lossy(&output.stderr);
-                    bail!("{label} failed: {}", stderr.trim());
+                    bail!(
+                        "{}",
+                        crate::common::i18n::text_with(
+                            "domain.languages.installer.label.failed",
+                            &[("label", label), ("value0", stderr.trim())]
+                        )
+                    );
                 }
                 Ok::<(), anyhow::Error>(())
             })
@@ -688,12 +810,27 @@ async fn fetch_text(url: &str) -> Result<String> {
         .get(url)
         .send()
         .await
-        .with_context(|| format!("Fetching trusted release metadata from {url}"))?
+        .with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.languages.installer.fetch_release_metadata",
+                &[("url", url)],
+            )
+        })?
         .error_for_status()
-        .with_context(|| format!("Release metadata request failed for {url}"))?
+        .with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.languages.installer.release_metadata_request_failed",
+                &[("url", url)],
+            )
+        })?
         .text()
         .await
-        .with_context(|| format!("Reading release metadata from {url}"))
+        .with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.languages.installer.read_release_metadata",
+                &[("url", url)],
+            )
+        })
 }
 
 fn checksum_for_filename(list: &str, filename: &str) -> Result<String> {
@@ -708,42 +845,60 @@ fn checksum_for_filename(list: &str, filename: &str) -> Result<String> {
             return Ok(checksum.to_ascii_lowercase());
         }
     }
-    bail!("The release checksum list does not contain {filename}; refusing to install it")
+    bail!(
+        "{}",
+        crate::common::i18n::text_with(
+            "domain.languages.release.checksum_missing",
+            &[("filename", filename)]
+        )
+    )
 }
 
 fn go_checksum_for_filename(metadata: &str, filename: &str) -> Result<String> {
-    let releases: serde_json::Value =
-        serde_json::from_str(metadata).context("Parsing Go release metadata")?;
-    for release in releases
-        .as_array()
-        .context("Go release metadata must be an array")?
-    {
+    let releases: serde_json::Value = serde_json::from_str(metadata).context(
+        crate::common::i18n::text("domain.languages.installer.parsing.go.release.metadata"),
+    )?;
+    for release in releases.as_array().context(crate::common::i18n::text(
+        "domain.languages.installer.go.release.metadata.must.be.an.array",
+    ))? {
         let Some(files) = release["files"].as_array() else {
             continue;
         };
         for file in files {
             if file["filename"].as_str() == Some(filename) {
-                let checksum = file["sha256"]
-                    .as_str()
-                    .context("Go release metadata omitted SHA-256")?;
+                let checksum = file["sha256"].as_str().context(crate::common::i18n::text(
+                    "domain.languages.installer.go.release.metadata.omitted.sha.256",
+                ))?;
                 validate_sha256(checksum)?;
                 return Ok(checksum.to_ascii_lowercase());
             }
         }
     }
-    bail!("Go release metadata does not contain {filename}; refusing to install it")
+    bail!(
+        "{}",
+        crate::common::i18n::text_with(
+            "domain.languages.go.release.checksum_missing",
+            &[("filename", filename)]
+        )
+    )
 }
 
 fn ruby_checksum_for_version(page: &str, filename: &str) -> Result<String> {
     let Some(asset_start) = page.find(filename) else {
         bail!(
-            "Ruby's official downloads page does not publish checksum metadata for {filename}; refusing to install it"
+            "{}",
+            crate::common::i18n::text(
+                "domain.languages.installer.ruby.s.official.downloads.page.does.not.publish.checksu"
+            )
         )
     };
     let excerpt = &page[asset_start..page.len().min(asset_start.saturating_add(700))];
     let Some(checksum_start) = excerpt.find("sha256:").map(|index| index + "sha256:".len()) else {
         bail!(
-            "Ruby's official downloads page does not publish a SHA-256 checksum for {filename}; refusing to install it"
+            "{}",
+            crate::common::i18n::text(
+                "domain.languages.installer.ruby.s.official.downloads.page.does.not.publish.a.sha.2"
+            )
         )
     };
     let checksum = excerpt[checksum_start..]
@@ -761,7 +916,12 @@ fn validate_sha256(checksum: &str) -> Result<()> {
             .chars()
             .all(|character| character.is_ascii_hexdigit())
     {
-        bail!("Release metadata contained an invalid SHA-256 checksum")
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.languages.installer.release.metadata.contained.an.invalid.sha.256.checksum"
+            )
+        )
     }
     Ok(())
 }
@@ -771,7 +931,10 @@ fn go_platform() -> Result<&'static str> {
         "linux" => Ok("linux"),
         "macos" => Ok("darwin"),
         "windows" => Ok("windows"),
-        other => bail!("Go releases do not support operating system {other}"),
+        other => bail!(
+            "{}",
+            crate::common::i18n::text_with("domain.languages.go.unsupported_os", &[("os", other)])
+        ),
     }
 }
 
@@ -780,7 +943,13 @@ fn go_architecture() -> Result<&'static str> {
         "x86_64" => Ok("amd64"),
         "aarch64" => Ok("arm64"),
         "arm" => Ok("armv6l"),
-        other => bail!("Go releases do not support architecture {other}"),
+        other => bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.languages.go.unsupported_architecture",
+                &[("architecture", other)]
+            )
+        ),
     }
 }
 
@@ -795,14 +964,26 @@ fn validate_version(version: &str) -> Result<()> {
             .next()
             .is_some_and(|character| character.is_ascii_alphanumeric())
     {
-        bail!("Invalid language version: {version}");
+        bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.languages.invalid_version",
+                &[("version", version)]
+            )
+        );
     }
     Ok(())
 }
 
 fn ensure_unix_runtime(language: &str) -> Result<()> {
     if cfg!(target_os = "windows") {
-        bail!("Installing {language} from source archives is not supported on Windows");
+        bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.languages.source_archives_unsupported",
+                &[("language", language)]
+            )
+        );
     }
     Ok(())
 }
@@ -812,7 +993,13 @@ fn runtime_platform() -> Result<&'static str> {
         "linux" => Ok("linux"),
         "macos" => Ok("darwin"),
         "windows" => Ok("win"),
-        other => bail!("Runtime downloads are not supported on {other}"),
+        other => bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.languages.downloads_unsupported_os",
+                &[("os", other)]
+            )
+        ),
     }
 }
 

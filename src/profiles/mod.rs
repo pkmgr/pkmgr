@@ -177,16 +177,28 @@ impl Profile {
         ancestors: &mut HashSet<String>,
     ) -> Result<Self> {
         if !ancestors.insert(name.to_string()) {
-            bail!("Profile inheritance cycle detected at '{}'", name);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.profiles.inheritance_cycle",
+                    &[("name", name)]
+                )
+            );
         }
         let result = (|| {
             let path = profile_path(directory, name)?;
             if !path.exists() {
-                bail!("Profile '{}' not found", name);
+                bail!(
+                    "{}",
+                    crate::common::i18n::text_with("domain.profiles.not_found", &[("name", name)])
+                );
             }
-            let content = fs::read_to_string(&path).context("Failed to read profile file")?;
-            let mut profile: Profile =
-                toml::from_str(&content).context("Failed to parse profile")?;
+            let content = fs::read_to_string(&path).context(crate::common::i18n::text(
+                "domain.profiles.mod.failed.to.read.profile.file",
+            ))?;
+            let mut profile: Profile = toml::from_str(&content).context(
+                crate::common::i18n::text("domain.profiles.mod.failed.to.parse.profile"),
+            )?;
             if let Some(parent_name) = profile.parent.clone() {
                 let mut parent = Self::load_with_inheritance(directory, &parent_name, ancestors)?;
                 parent.merge(&profile);
@@ -209,8 +221,12 @@ impl Profile {
         fs::create_dir_all(directory)?;
         set_profile_permissions(directory, 0o700)?;
         let path = profile_path(directory, &self.name)?;
-        let content = toml::to_string_pretty(self).context("Failed to serialize profile")?;
-        fs::write(&path, content).context("Failed to write profile file")?;
+        let content = toml::to_string_pretty(self).context(crate::common::i18n::text(
+            "domain.profiles.mod.failed.to.serialize.profile",
+        ))?;
+        fs::write(&path, content).context(crate::common::i18n::text(
+            "domain.profiles.mod.failed.to.write.profile.file",
+        ))?;
         set_profile_permissions(&path, 0o600)?;
         Ok(())
     }
@@ -249,7 +265,10 @@ impl Profile {
             fs::remove_file(path)?;
             Ok(())
         } else {
-            bail!("Profile '{}' not found", name);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with("domain.profiles.not_found", &[("name", name)])
+            );
         }
     }
 
@@ -275,7 +294,12 @@ fn profile_path(directory: &Path, name: &str) -> Result<PathBuf> {
             character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.')
         })
     {
-        bail!("Invalid profile name: use letters, numbers, dots, underscores, or hyphens");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.profiles.mod.invalid.profile.name.use.letters.numbers.dots.underscor"
+            )
+        );
     }
     Ok(directory.join(format!("{name}.toml")))
 }

@@ -33,11 +33,15 @@ impl ErrorFixer {
             return Ok(false);
         }
 
-        self.output
-            .progress(&format!("Applying fix: {}", fix.description));
+        self.output.progress(&crate::common::i18n::text_with(
+            "domain.recoveries.fixer.applying.fix",
+            &[("value0", &fix.description.to_string())],
+        ));
 
         if self.dry_run {
-            self.output.info("Dry run mode - would execute:");
+            self.output.info(&crate::common::i18n::text(
+                "domain.recoveries.fixer.dry.run.mode.would.execute",
+            ));
             self.display_fix_strategy(&fix.strategy, &analysis.extracted_data);
             return Ok(false);
         }
@@ -48,9 +52,13 @@ impl ErrorFixer {
             .await?;
 
         if success {
-            self.output.success("Fix applied successfully");
+            self.output.success(&crate::common::i18n::text(
+                "domain.recoveries.fixer.fix.applied.successfully",
+            ));
         } else {
-            self.output.error("Fix failed to resolve the issue");
+            self.output.error(&crate::common::i18n::text(
+                "domain.recoveries.fixer.fix.failed.to.resolve.the.issue",
+            ));
         }
 
         Ok(success)
@@ -67,28 +75,44 @@ impl ErrorFixer {
         match fix.risk_level {
             RiskLevel::Safe => Ok(true),
             RiskLevel::Low => {
-                self.output
-                    .warn(&format!("This fix has low risk: {}", fix.description));
-                self.prompt.confirm("Apply this fix?")
+                self.output.warn(&crate::common::i18n::text_with(
+                    "domain.recoveries.fixer.this.fix.has.low.risk",
+                    &[("value0", &fix.description.to_string())],
+                ));
+                self.prompt.confirm(&crate::common::i18n::text(
+                    "domain.recoveries.fixer.apply.this.fix",
+                ))
             }
             RiskLevel::Medium => {
-                self.output
-                    .warn(&format!("⚡ This fix has medium risk: {}", fix.description));
-                self.output
-                    .warn("The operation is reversible but may modify system state");
-                self.prompt.confirm("Apply this fix?")
+                self.output.warn(&crate::common::i18n::text_with(
+                    "domain.recoveries.fixer.this.fix.has.medium.risk",
+                    &[("value0", &fix.description.to_string())],
+                ));
+                self.output.warn(&crate::common::i18n::text(
+                    "domain.recoveries.fixer.the.operation.is.reversible.but.may",
+                ));
+                self.prompt.confirm(&crate::common::i18n::text(
+                    "domain.recoveries.fixer.apply.this.fix",
+                ))
             }
             RiskLevel::High => {
-                self.output
-                    .error(&format!("🔥 This fix has HIGH RISK: {}", fix.description));
-                self.output
-                    .error("This operation may cause system instability");
+                self.output.error(&crate::common::i18n::text_with(
+                    "domain.recoveries.fixer.this.fix.has.high.risk",
+                    &[("value0", &fix.description.to_string())],
+                ));
+                self.output.error(&crate::common::i18n::text(
+                    "domain.recoveries.fixer.this.operation.may.cause.system.inst",
+                ));
 
-                if !self.prompt.confirm("Are you sure you want to proceed?")? {
+                if !self.prompt.confirm(&crate::common::i18n::text(
+                    "domain.recoveries.fixer.are.you.sure.you.want.to.proceed",
+                ))? {
                     return Ok(false);
                 }
 
-                self.output.error("Type 'YES' in capitals to confirm:");
+                self.output.error(&crate::common::i18n::text(
+                    "domain.recoveries.fixer.type.yes.in.capitals.to.confirm",
+                ));
                 let confirm = self.prompt.input("")?;
                 Ok(confirm == "YES")
             }
@@ -173,12 +197,18 @@ impl ErrorFixer {
             return Ok(false);
         }
 
-        self.output.info(&format!("Executing command: {}", args[0]));
+        self.output.info(&crate::common::i18n::text_with(
+            "domain.recoveries.fixer.executing.command",
+            &[("value0", &args[0].to_string())],
+        ));
 
-        let output = Command::new(&args[0])
-            .args(&args[1..])
-            .output()
-            .context("Failed to execute command")?;
+        let output =
+            Command::new(&args[0])
+                .args(&args[1..])
+                .output()
+                .context(crate::common::i18n::text(
+                    "domain.recoveries.fixer.failed.to.execute.command",
+                ))?;
 
         Ok(output.status.success())
     }
@@ -187,7 +217,10 @@ impl ErrorFixer {
     async fn execute_builtin(&self, name: &str, data: &HashMap<String, String>) -> Result<bool> {
         match name {
             "retry_with_sudo" => bail!(
-                "The original command is unavailable to recovery. Rerun it explicitly with the platform's administrator mechanism; pkmgr will not elevate it automatically."
+                "{}",
+                crate::common::i18n::text(
+                    "domain.recoveries.fixer.the.original.command.is.unavailable.to.recovery.rerun.i"
+                )
             ),
 
             "clear_locks" => self.clear_package_locks().await,
@@ -200,29 +233,42 @@ impl ErrorFixer {
                 if let Some(library) = data.get("library") {
                     self.find_and_install_library(library).await
                 } else {
-                    bail!("The detected missing library name is unavailable")
+                    bail!(
+                        "{}",
+                        crate::common::i18n::text(
+                            "domain.recoveries.fixer.the.detected.missing.library.name.is.unavailable"
+                        )
+                    )
                 }
             }
 
             "cleanup_disk_space" => self.cleanup_disk_space().await,
 
             "retry_with_timeout" => bail!(
-                "The original command and timeout are unavailable to recovery. Rerun the original operation with a longer timeout."
+                "{}",
+                crate::common::i18n::text(
+                    "domain.recoveries.fixer.the.original.command.and.timeout.are.unavailable.to.rec"
+                )
             ),
 
             "suggest_env_var" => {
                 if let Some(var) = data.get("variable") {
-                    self.output
-                        .info(&format!("Set environment variable: export {}=<value>", var));
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.recoveries.fixer.set.environment.variable.export.value",
+                        &[("value0", &var.to_string())],
+                    ));
                 }
                 Ok(false)
             }
 
             "switch_python_version" => {
                 if let Some(version) = data.get("version") {
-                    self.output.info(&format!(
-                        "Switch to Python {}: pkmgr python use {}",
-                        version, version
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.recoveries.fixer.switch.to.python.pkmgr.python.use",
+                        &[
+                            ("value0", &version.to_string()),
+                            ("value1", &version.to_string()),
+                        ],
                     ));
                 }
                 Ok(false)
@@ -230,16 +276,25 @@ impl ErrorFixer {
 
             "switch_node_version" => {
                 if let Some(version) = data.get("version") {
-                    self.output.info(&format!(
-                        "Switch to Node.js {}: pkmgr node use {}",
-                        version, version
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.recoveries.fixer.switch.to.node.js.pkmgr.node.use",
+                        &[
+                            ("value0", &version.to_string()),
+                            ("value1", &version.to_string()),
+                        ],
                     ));
                 }
                 Ok(false)
             }
 
             _ => {
-                bail!("Unknown built-in fix: {}", name)
+                bail!(
+                    "{}",
+                    crate::common::i18n::text_with(
+                        "domain.recovery.unknown_builtin_fix",
+                        &[("name", name)]
+                    )
+                )
             }
         }
     }
@@ -247,14 +302,20 @@ impl ErrorFixer {
     /// Clear package manager locks
     async fn clear_package_locks(&self) -> Result<bool> {
         bail!(
-            "Package manager lock files are not removed automatically; verify no package operation is active and consult your distribution's recovery guidance"
+            "{}",
+            crate::common::i18n::text(
+                "domain.recoveries.fixer.package.manager.lock.files.are.not.removed.automaticall"
+            )
         )
     }
 
     /// Fix 404 repositories
     async fn fix_404_repositories(&self) -> Result<bool> {
         bail!(
-            "A 404 repository source cannot be replaced safely without knowing the intended distribution release. Review `pkmgr repos list`, correct or remove the obsolete source, then run `pkmgr repos update`."
+            "{}",
+            crate::common::i18n::text(
+                "domain.recoveries.fixer.a.404.repository.source.cannot.be.replaced.safely.witho"
+            )
         )
     }
 
@@ -272,10 +333,16 @@ impl ErrorFixer {
     /// Find and install missing library
     async fn find_and_install_library(&self, library: &str) -> Result<bool> {
         if !safe_package_identifier(library) {
-            bail!("The detected library name is not a valid package search term")
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.recoveries.fixer.the.detected.library.name.is.not.a.valid.package.search"
+                )
+            )
         }
-        self.output
-            .progress("Searching for a package providing the missing library...");
+        self.output.progress(&crate::common::i18n::text(
+            "domain.recoveries.fixer.searching.for.a.package.providing.th",
+        ));
         let platform = Platform::detect()?;
         let manager = PackageManagerFactory::create(&platform)?;
         let results = manager.search(library).await?;
@@ -285,7 +352,12 @@ impl ErrorFixer {
             .filter(|package| safe_package_identifier(&package.name))
             .collect();
         if packages.is_empty() {
-            bail!("No package was found for the detected missing library")
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.recoveries.fixer.no.package.was.found.for.the.detected.missing.library"
+                )
+            )
         }
 
         let labels: Vec<String> = packages
@@ -310,7 +382,12 @@ impl ErrorFixer {
         }
         let install_result = manager.install(std::slice::from_ref(&package.name)).await?;
         if !install_result.success {
-            bail!("The native package manager did not install the selected package")
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.recoveries.fixer.the.native.package.manager.did.not.install.the.selected"
+                )
+            )
         }
         Ok(true)
     }
@@ -355,7 +432,13 @@ impl ErrorFixer {
     /// Update a system component
     async fn update_component(&self, component: &str) -> Result<bool> {
         if component != "keyring" {
-            bail!("No safe recovery action is defined for component '{component}'")
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.recoveries.no_safe_action",
+                    &[("component", component)]
+                )
+            )
         }
         let platform = Platform::detect()?;
         let manager = platform
@@ -363,7 +446,12 @@ impl ErrorFixer {
             .map(|manager| manager.to_string())
             .unwrap_or_default();
         if manager != "pacman" {
-            bail!("Automatic keyring recovery is supported only for pacman systems")
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.recoveries.fixer.automatic.keyring.recovery.is.supported.only.for.pacman"
+                )
+            )
         }
         run_native_command(
             &self.output,
@@ -377,7 +465,12 @@ impl ErrorFixer {
     /// Reconfigure a service
     async fn reconfigure_service(&self, service: &str) -> Result<bool> {
         if !safe_package_identifier(service) {
-            bail!("The detected service/package name is not valid")
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.recoveries.fixer.the.detected.service.package.name.is.not.valid"
+                )
+            )
         }
         let platform = Platform::detect()?;
         let manager = platform
@@ -385,14 +478,26 @@ impl ErrorFixer {
             .map(|manager| manager.to_string())
             .unwrap_or_default();
         if manager != "apt" {
-            bail!("Service reconfiguration is supported only for APT-based systems")
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.recoveries.fixer.service.reconfiguration.is.supported.only.for.apt.based"
+                )
+            )
         }
         let status = Command::new("dpkg-reconfigure")
             .arg(service)
             .status()
-            .context("Failed to reconfigure the requested package")?;
+            .context(crate::common::i18n::text(
+                "domain.recoveries.fixer.failed.to.reconfigure.the.requested.package",
+            ))?;
         if !status.success() {
-            bail!("Reconfiguring the requested package failed");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.recoveries.fixer.reconfiguring.the.requested.package.failed"
+                )
+            );
         }
         Ok(true)
     }
@@ -407,7 +512,10 @@ impl ErrorFixer {
             return Ok(false);
         }
         bail!(
-            "Environment changes cannot be applied to the parent shell by a child process; export the suggested values in your shell"
+            "{}",
+            crate::common::i18n::text(
+                "domain.recoveries.fixer.environment.changes.cannot.be.applied.to.the.parent.she"
+            )
         )
     }
 
@@ -430,7 +538,10 @@ impl ErrorFixer {
                     .iter()
                     .map(|arg| self.substitute_variables(arg, data))
                     .collect();
-                self.output.info(&format!("  Execute: {}", args.join(" ")));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.recoveries.fixer.execute",
+                    &[("value0", &args.join(" ").to_string())],
+                ));
             }
 
             FixStrategy::CommandSequence(commands) => {
@@ -439,17 +550,25 @@ impl ErrorFixer {
                         .iter()
                         .map(|arg| self.substitute_variables(arg, data))
                         .collect();
-                    self.output.info(&format!("  Execute: {}", args.join(" ")));
+                    self.output.info(&crate::common::i18n::text_with(
+                        "domain.recoveries.fixer.execute",
+                        &[("value0", &args.join(" ").to_string())],
+                    ));
                 }
             }
 
             FixStrategy::BuiltIn(name) => {
-                self.output.info(&format!("  Run built-in fix: {}", name));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.recoveries.fixer.run.built.in.fix",
+                    &[("value0", &name.to_string())],
+                ));
             }
 
             _ => {
-                self.output
-                    .info(&format!("  Apply fix strategy: {:?}", strategy));
+                self.output.info(&crate::common::i18n::text_with(
+                    "domain.recoveries.fixer.apply.fix.strategy",
+                    &[("value0", &format!("{:?}", strategy))],
+                ));
             }
         }
     }
@@ -468,7 +587,12 @@ where
     }
     let prepared: Vec<String> = args.iter().map(|arg| substitute(arg, data)).collect();
     if prepared.iter().any(|arg| is_shell_operator(arg)) {
-        bail!("Recovery commands cannot contain shell operators")
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.recoveries.fixer.recovery.commands.cannot.contain.shell.operators"
+            )
+        )
     }
     Ok(prepared)
 }
@@ -483,7 +607,13 @@ fn build_tools_command(manager: &str) -> Result<(&'static str, &'static [&'stati
         "dnf" => Ok(("dnf", &["-y", "group", "install", "Development Tools"])),
         "yum" => Ok(("yum", &["-y", "groupinstall", "Development Tools"])),
         "pacman" => Ok(("pacman", &["-S", "--needed", "--noconfirm", "base-devel"])),
-        _ => bail!("Build-tool installation is not supported for package manager '{manager}'"),
+        _ => bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.recoveries.build_tools_unsupported",
+                &[("manager", manager)]
+            )
+        ),
     }
 }
 
@@ -493,7 +623,13 @@ fn cleanup_command(manager: &str) -> Result<(&'static str, &'static [&'static st
         "dnf" => Ok(("dnf", &["clean", "packages"])),
         "yum" => Ok(("yum", &["clean", "packages"])),
         "pacman" => Ok(("pacman", &["-Sc", "--noconfirm"])),
-        _ => bail!("Native package-cache cleanup is not supported for '{manager}'"),
+        _ => bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.recoveries.cache_cleanup_unsupported",
+                &[("manager", manager)]
+            )
+        ),
     }
 }
 
@@ -509,7 +645,12 @@ fn safe_package_identifier(identifier: &str) -> bool {
 
 fn finish_clean_retry(executed_steps: usize, retry_original: bool) -> Result<bool> {
     if retry_original {
-        bail!("Recovery has no original command context to retry")
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.recoveries.fixer.recovery.has.no.original.command.context.to.retry"
+            )
+        )
     }
     Ok(executed_steps > 0)
 }
@@ -527,7 +668,10 @@ async fn run_native_command(
                 .output()
                 .await
                 .with_context(|| {
-                    format!("{action}; run the native command explicitly if required")
+                    crate::common::i18n::text_with(
+                        "domain.recoveries.native_command_failed",
+                        &[("action", action)],
+                    )
                 })?;
             if !result.status.success() {
                 let details = if result.stderr.is_empty() {
@@ -537,9 +681,20 @@ async fn run_native_command(
                 };
                 let details = details.trim();
                 if details.is_empty() {
-                    bail!("{action} failed in the native package manager");
+                    bail!(
+                        "{}",
+                        crate::common::i18n::text(
+                            "domain.recoveries.fixer.action.failed.in.the.native.package.manager"
+                        )
+                    );
                 }
-                bail!("{action} failed in the native package manager: {}", details);
+                bail!(
+                    "{}",
+                    crate::common::i18n::text_with(
+                        "domain.recoveries.fixer.action_failed_with_details",
+                        &[("action", action), ("details", details)]
+                    )
+                );
             }
             Ok::<bool, anyhow::Error>(true)
         })

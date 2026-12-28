@@ -221,7 +221,10 @@ impl Output {
     pub fn format_rate(&self, bytes_per_second: f64) -> String {
         let bytes_per_second = bytes_per_second.max(0.0).round() as u64;
         if self.format == OutputFormat::Table {
-            format!("{} per second", self.format_size(bytes_per_second))
+            crate::common::i18n::text_with(
+                "format.rate_per_second",
+                &[("size", &self.format_size(bytes_per_second))],
+            )
         } else {
             format!("{bytes_per_second} bytes per second")
         }
@@ -696,38 +699,55 @@ impl Output {
     // Progress indicators for different operations
     pub fn download_start(&self, name: &str, size: Option<u64>) {
         if let Some(size) = size {
-            self.progress(&format!(
-                "Downloading {} ({})",
-                name,
-                crate::format::size(size)
+            self.progress(&crate::common::i18n::text_with(
+                "ui.progress.download_start_size",
+                &[("name", name), ("size", &crate::format::size(size))],
             ));
         } else {
-            self.progress(&format!("Downloading {}", name));
+            self.progress(&crate::common::i18n::text_with(
+                "ui.progress.download_start",
+                &[("name", name)],
+            ));
         }
     }
 
     pub fn install_start(&self, package: &str) {
-        self.progress(&format!("Installing {}", package));
+        self.progress(&crate::common::i18n::text_with(
+            "ui.progress.install_start",
+            &[("package", package)],
+        ));
     }
 
     pub fn remove_start(&self, package: &str) {
-        self.progress(&format!("Removing {}", package));
+        self.progress(&crate::common::i18n::text_with(
+            "ui.progress.remove_start",
+            &[("package", package)],
+        ));
     }
 
     pub fn update_start(&self, package: &str) {
-        self.progress(&format!("Updating {}", package));
+        self.progress(&crate::common::i18n::text_with(
+            "ui.progress.update_start",
+            &[("package", package)],
+        ));
     }
 
     pub fn build_start(&self, package: &str) {
-        self.progress(&format!("Building {}", package));
+        self.progress(&crate::common::i18n::text_with(
+            "ui.progress.build_start",
+            &[("package", package)],
+        ));
     }
 
     pub fn verify_start(&self, item: &str) {
-        self.progress(&format!("Verifying {}", item));
+        self.progress(&crate::common::i18n::text_with(
+            "ui.progress.verify_start",
+            &[("item", item)],
+        ));
     }
 
     pub fn cleanup_start(&self) {
-        self.progress("Cleaning up");
+        self.progress(&crate::common::i18n::text("ui.progress.cleanup"));
     }
 
     // Alias for print_section to match usage in code

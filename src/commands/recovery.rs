@@ -1,4 +1,5 @@
 use crate::commands::Cli;
+use crate::common::i18n::{text, text_with};
 use crate::core::config::Config;
 use crate::core::platform::{Platform, PlatformInfo};
 use crate::recovery::{ErrorAnalyzer, ErrorFixer, RecoveryStrategies};
@@ -32,18 +33,19 @@ async fn analyze_last_error(
     output: &Output,
     platform: PlatformInfo,
 ) -> Result<()> {
-    output.section("Error Recovery Analysis");
+    output.section(&text("commands.recovery.analysis_title"));
 
     // Read last error from log file
     let log_path = last_error_path()?;
 
     if !log_path.exists() {
-        output.info("No recent errors found to analyze");
-        output.info("Error recovery is automatically triggered when commands fail");
+        output.info(&text("commands.recovery.no_recent_errors"));
+        output.info(&text("commands.recovery.automatic_recovery_hint"));
         return Ok(());
     }
 
-    let error_content = fs::read_to_string(&log_path).context("Failed to read error log")?;
+    let error_content =
+        fs::read_to_string(&log_path).context(text("commands.recovery.error_log_read_failed"))?;
 
     // Parse error content
     let lines: Vec<&str> = error_content.lines().collect();
@@ -68,8 +70,8 @@ async fn analyze_last_error(
     let analyses = analyzer.analyze(stdout, stderr, exit_code);
 
     if analyses.is_empty() {
-        output.warn("No known error patterns matched");
-        output.info("The error may require manual intervention");
+        output.warn(&text("commands.recovery.no_patterns_matched"));
+        output.info(&text("commands.recovery.manual_intervention_hint"));
         return Ok(());
     }
 
@@ -81,16 +83,19 @@ async fn analyze_last_error(
         let fixer = ErrorFixer::new(output.clone(), dry_run, auto);
 
         for analysis in &analyses {
-            output.section(&format!(
-                "Applying fixes for: {}",
-                analysis.matched_pattern.name
+            output.section(&text_with(
+                "commands.recovery.applying_fixes",
+                &[("pattern", &analysis.matched_pattern.name)],
             ));
 
             for fix in &analysis.suggested_fixes {
                 let applied = fixer.apply_fix(analysis, fix).await?;
 
                 if applied {
-                    output.success(&format!("✅ Applied fix: {}", fix.description));
+                    output.success(&text_with(
+                        "commands.recovery.applied_fix",
+                        &[("description", &fix.description)],
+                    ));
                     // If one fix works, we're done
                     break;
                 }
@@ -112,47 +117,49 @@ async fn run_system_recovery(
     output: &Output,
     platform: PlatformInfo,
 ) -> Result<()> {
-    output.section("System Recovery");
+    output.section(&text("commands.recovery.system_title"));
 
     // Display recovery capabilities
     let stats = RecoveryStrategies::get_statistics();
-    output.info("🔧 Recovery Pattern Database:");
-    output.info(&format!(
-        "   • Total patterns: {}",
-        output.format_count(stats.total_patterns as u64)
+    output.info(&text("commands.recovery.database_title"));
+    output.info(&text_with(
+        "commands.recovery.pattern_total",
+        &[("count", &output.format_count(stats.total_patterns as u64))],
     ));
-    output.info(&format!(
-        "   • Arch patterns: {}",
-        output.format_count(stats.arch_patterns as u64)
+    output.info(&text_with(
+        "commands.recovery.pattern_arch",
+        &[("count", &output.format_count(stats.arch_patterns as u64))],
     ));
-    output.info(&format!(
-        "   • Debian patterns: {}",
-        output.format_count(stats.debian_patterns as u64)
+    output.info(&text_with(
+        "commands.recovery.pattern_debian",
+        &[("count", &output.format_count(stats.debian_patterns as u64))],
     ));
-    output.info(&format!(
-        "   • Fedora patterns: {}",
-        output.format_count(stats.fedora_patterns as u64)
+    output.info(&text_with(
+        "commands.recovery.pattern_fedora",
+        &[("count", &output.format_count(stats.fedora_patterns as u64))],
     ));
-    output.info(&format!(
-        "   • Common patterns: {}",
-        output.format_count(stats.common_patterns as u64)
+    output.info(&text_with(
+        "commands.recovery.pattern_common",
+        &[("count", &output.format_count(stats.common_patterns as u64))],
     ));
-    output.info(&format!(
-        "   • Success rate: {:.0}%",
-        stats.success_rate * 100.0
+    output.info(&text_with(
+        "commands.recovery.success_rate",
+        &[("percent", &format!("{:.0}", stats.success_rate * 100.0))],
     ));
 
-    output.section("Recovery Categories");
+    output.section(&text("commands.recovery.categories_title"));
     for (category, count) in &stats.categories {
-        output.info(&format!(
-            "   • {}: {} patterns",
-            category,
-            output.format_count(*count as u64)
+        output.info(&text_with(
+            "commands.recovery.category_count",
+            &[
+                ("category", category),
+                ("count", &output.format_count(*count as u64)),
+            ],
         ));
     }
 
     // Check for common issues
-    output.section("Checking for Common Issues");
+    output.section(&text("commands.recovery.common_issues_title"));
 
     // Check package manager locks
     check_package_locks(output, &platform, auto, dry_run).await?;
@@ -166,7 +173,7 @@ async fn run_system_recovery(
     // Check disk space
     check_disk_space(output, &platform).await?;
 
-    output.success("✅ System recovery check complete");
+    output.success(&text("commands.recovery.check_complete"));
 
     Ok(())
 }
@@ -177,7 +184,7 @@ async fn check_package_locks(
     auto: bool,
     dry_run: bool,
 ) -> Result<()> {
-    output.progress("Checking for package manager locks...");
+    output.progress(&text("commands.recovery.checking_locks"));
 
     let lock_files = match platform.distribution.as_deref().unwrap_or("") {
         dist if dist.contains("ubuntu") || dist.contains("debian") => {
@@ -199,24 +206,27 @@ async fn check_package_locks(
     let mut found_locks = false;
     for lock_file in &lock_files {
         if Path::new(lock_file).exists() {
-            output.warn(&format!("⚠️  Found lock file: {}", lock_file));
+            output.warn(&text_with(
+                "commands.recovery.lock_found",
+                &[("path", lock_file)],
+            ));
             found_locks = true;
         }
     }
 
     if found_locks {
         if auto || dry_run {
-            output.info("Would remove stale lock files");
+            output.info(&text("commands.recovery.would_remove_locks"));
         } else {
-            output.warn("Package manager locks detected. These may be from:");
-            output.info("  • Another package manager running");
-            output.info("  • Previous interrupted operation");
-            output.info("  • System update in progress");
+            output.warn(&text("commands.recovery.locks_detected"));
+            output.info(&text("commands.recovery.lock_reason_manager"));
+            output.info(&text("commands.recovery.lock_reason_interrupted"));
+            output.info(&text("commands.recovery.lock_reason_update"));
             output.info("");
-            output.info("Run 'pkmgr fix --auto' to clear locks if no operations are running");
+            output.info(&text("commands.recovery.clear_locks_hint"));
         }
     } else {
-        output.success("✓ No package manager locks found");
+        output.success(&text("commands.recovery.no_locks"));
     }
 
     Ok(())
@@ -228,7 +238,7 @@ async fn check_broken_deps(
     auto: bool,
     dry_run: bool,
 ) -> Result<()> {
-    output.progress("Checking for broken dependencies...");
+    output.progress(&text("commands.recovery.checking_dependencies"));
 
     // Platform-specific dependency check commands
     let check_cmd = match platform.distribution.as_deref().unwrap_or("") {
@@ -249,15 +259,15 @@ async fn check_broken_deps(
             .context(format!("Failed to run {}", cmd))?;
 
         if !result.status.success() || !result.stdout.is_empty() {
-            output.warn("⚠️  Broken dependencies detected");
+            output.warn(&text("commands.recovery.broken_dependencies"));
 
             if auto || dry_run {
-                output.info("Would fix broken dependencies");
+                output.info(&text("commands.recovery.would_fix_dependencies"));
             } else {
-                output.info("Run 'pkmgr fix --auto' to repair dependencies");
+                output.info(&text("commands.recovery.fix_dependencies_hint"));
             }
         } else {
-            output.success("✓ No broken dependencies found");
+            output.success(&text("commands.recovery.no_broken_dependencies"));
         }
     }
 
@@ -270,7 +280,7 @@ async fn check_repo_issues(
     auto: bool,
     dry_run: bool,
 ) -> Result<()> {
-    output.progress("Checking repository configuration...");
+    output.progress(&text("commands.recovery.checking_repositories"));
 
     // Check for expired GPG keys
     let gpg_check = std::process::Command::new("gpg")
@@ -285,18 +295,18 @@ async fn check_repo_issues(
             .collect();
 
         if !expired_keys.is_empty() {
-            output.warn(&format!(
-                "⚠️  Found {} expired GPG keys",
-                output.format_count(expired_keys.len() as u64)
+            output.warn(&text_with(
+                "commands.recovery.expired_keys",
+                &[("count", &output.format_count(expired_keys.len() as u64))],
             ));
 
             if auto || dry_run {
-                output.info("Would refresh expired keys");
+                output.info(&text("commands.recovery.would_refresh_keys"));
             } else {
-                output.info("Run 'pkmgr fix --auto' to refresh keys");
+                output.info(&text("commands.recovery.refresh_keys_hint"));
             }
         } else {
-            output.success("✓ All GPG keys are valid");
+            output.success(&text("commands.recovery.valid_keys"));
         }
     }
 
@@ -304,7 +314,7 @@ async fn check_repo_issues(
 }
 
 async fn check_disk_space(output: &Output, _platform: &PlatformInfo) -> Result<()> {
-    output.progress("Checking disk space...");
+    output.progress(&text("commands.recovery.checking_disk_space"));
 
     // Get disk usage for key directories
     let paths = vec!["/", "/var", "/tmp", "/home"];
@@ -317,9 +327,9 @@ async fn check_disk_space(output: &Output, _platform: &PlatformInfo) -> Result<(
             let percent_used = ((total - available) as f64 / total as f64 * 100.0) as u8;
 
             if percent_used > 90 {
-                output.warn(&format!(
-                    "⚠️  Low disk space on {}: {}% used",
-                    path, percent_used
+                output.warn(&text_with(
+                    "commands.recovery.low_disk_space",
+                    &[("path", path), ("percent", &percent_used.to_string())],
                 ));
                 low_space = true;
             }
@@ -327,9 +337,9 @@ async fn check_disk_space(output: &Output, _platform: &PlatformInfo) -> Result<(
     }
 
     if low_space {
-        output.info("Consider running 'pkmgr cache clean' to free space");
+        output.info(&text("commands.recovery.clean_cache_hint"));
     } else {
-        output.success("✓ Adequate disk space available");
+        output.success(&text("commands.recovery.disk_space_ok"));
     }
 
     Ok(())
@@ -361,14 +371,14 @@ pub async fn recover_from_error(
 
     for analysis in &analyses {
         if analyzer.should_auto_fix(analysis) {
-            output.info(&format!(
-                "🔧 Attempting automatic recovery: {}",
-                analysis.matched_pattern.name
+            output.info(&text_with(
+                "commands.recovery.attempting_auto_recovery",
+                &[("pattern", &analysis.matched_pattern.name)],
             ));
 
             for fix in &analysis.suggested_fixes {
                 if fixer.apply_fix(analysis, fix).await? {
-                    output.success("✅ Error recovered automatically");
+                    output.success(&text("commands.recovery.recovered_automatically"));
                     return Ok(true);
                 }
             }
@@ -377,9 +387,9 @@ pub async fn recover_from_error(
 
     // If we couldn't auto-fix, show analysis to user
     if !analyses.is_empty() {
-        output.section("Error Analysis");
+        output.section(&text("commands.recovery.error_analysis_title"));
         analyzer.display_analysis(&analyses);
-        output.info("💡 Run 'pkmgr fix --last-error' to apply suggested fixes");
+        output.info(&text("commands.recovery.apply_suggestions_hint"));
     }
 
     Ok(false)
@@ -389,7 +399,7 @@ fn save_last_error(stdout: &str, stderr: &str, exit_code: i32, command: &str) ->
     let log_path = last_error_path()?;
     let data_dir = log_path
         .parent()
-        .context("Last error path has no parent directory")?;
+        .context(text("commands.recovery.error_path_parent_missing"))?;
 
     fs::create_dir_all(data_dir)?;
     crate::core::config::set_private_dir(data_dir)?;

@@ -9,7 +9,8 @@ pipeline {
         PROJECT_IMAGE = 'casjaysdev/rust:latest'
         REGISTRY = 'ghcr.io'
         PROJECT_ORG = 'pkmgr'
-        GIT_CREDENTIALS_ID = 'github-token'
+        JENKINS_PACKAGE_CREDENTIAL_ID = 'github-package-token'
+        JENKINS_RELEASE_CREDENTIAL_ID = 'github-release-token'
     }
     stages {
         stage('Lint') {
@@ -83,12 +84,12 @@ pipeline {
                 }
                 stage('Container Image Scan') {
                     steps {
-                        sh '''PROJECT_NAME="$(git remote get-url origin | sed -E 's|.*[:/]([^/]+)(\\.git)?$|\\1|')"
+                        sh '''PROJECT_NAME="$(git remote get-url origin | awk -F '[:/]' '{ name = $NF; sub(/[.]git$/, "", name); print name }')"
                         IMAGE_NAME="${PROJECT_NAME}:ci"
                         BUILD_EPOCH="$(date -u +%s)"
                         BUILD_DATE="$(date -u -d "@$BUILD_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
-                        PROJECT_ORG="$(git remote get-url origin | sed -E 's|.*[:/]([^/]+)/[^/]+(\.git)?$|\1|')"
-                        PROJECT_NAME="$(git remote get-url origin | sed -E 's|.*[:/]([^/]+)(\.git)?$|\1|')"
+                        PROJECT_ORG="$(git remote get-url origin | awk -F '[:/]' '{ print $(NF - 1) }')"
+                        PROJECT_NAME="$(git remote get-url origin | awk -F '[:/]' '{ name = $NF; sub(/[.]git$/, "", name); print name }')"
                         VERSION="$(git rev-parse --short=7 HEAD)"
                         DISTRIBUTION_LICENSE="$(sed -n 's/^distribution_license:[[:space:]]*//p' IDEA.md | head -n 1)"
                         if [ -z "$DISTRIBUTION_LICENSE" ]; then DISTRIBUTION_LICENSE=GPL-3.0-or-later; fi
@@ -129,19 +130,19 @@ pipeline {
             }
             steps {
                 script {
-                    withCredentials([string(credentialsId: env.GIT_CREDENTIALS_ID, variable: 'REGISTRY_TOKEN')]) {
+                    withCredentials([string(credentialsId: env.JENKINS_PACKAGE_CREDENTIAL_ID, variable: 'REGISTRY_TOKEN')]) {
                         def publish = {
                             sh '''#!/usr/bin/env bash
                         set -euo pipefail
                         if [ "${BRANCH_NAME:-}" = main ] && [ -n "${GIT_PREVIOUS_COMMIT:-}" ]; then
                           changed="$(git diff --name-only "$GIT_PREVIOUS_COMMIT" HEAD)"
-                          if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '(^docs/|\.md$)'; then
+                          if [ -n "$changed" ] && ! printf '%s\\n' "$changed" | grep -qvE '(^docs/|\\.md$)'; then
                             echo 'Only documentation changed; skipping image publication.'
                             exit 0
                           fi
                         fi
                         REGISTRY_HOST="${REGISTRY:?REGISTRY must name the primary registry host}"
-                        PROJECT_NAME="$(git remote get-url origin | sed -E 's|.*[:/]([^/]+)(\\.git)?$|\\1|')"
+                        PROJECT_NAME="$(git remote get-url origin | awk -F '[:/]' '{ name = $NF; sub(/[.]git$/, "", name); print name }')"
                         IMAGE="${REGISTRY_HOST}/${PROJECT_ORG}/${PROJECT_NAME,,}"
                         COMMIT_ID="$(git rev-parse --short=7 HEAD)"
                         VERSION="$COMMIT_ID"
@@ -175,10 +176,10 @@ pipeline {
                           for tag in "${TAGS[@]}"; do docker buildx imagetools create --tag "$third_party:${tag##*:}" "$tag"; done
                         fi
                         if [ "${BRANCH_NAME:-}" = main ] && [ -f docker/Dockerfile.dev ]; then
-                          docker buildx build --platform "linux/amd64,linux/arm64" --push --file docker/Dockerfile.dev \
-                            --annotation "manifest:org.opencontainers.image.licenses=$DISTRIBUTION_LICENSE" \
-                            --build-arg PROJECT_ORG="$PROJECT_ORG" --build-arg PROJECT_NAME="$PROJECT_NAME" \
-                            --build-arg COMMIT_ID="$COMMIT_ID" --build-arg BUILD_DATE="$BUILD_DATE" \
+                          docker buildx build --platform "linux/amd64,linux/arm64" --push --file docker/Dockerfile.dev \\
+                            --annotation "manifest:org.opencontainers.image.licenses=$DISTRIBUTION_LICENSE" \\
+                            --build-arg PROJECT_ORG="$PROJECT_ORG" --build-arg PROJECT_NAME="$PROJECT_NAME" \\
+                            --build-arg COMMIT_ID="$COMMIT_ID" --build-arg BUILD_DATE="$BUILD_DATE" \\
                             --build-arg BUILD_EPOCH="$BUILD_EPOCH" --tag "$IMAGE:devel" .
                           if [ -n "${DOCKER_USERNAME:-}" ]; then
                             docker buildx imagetools create --tag "$third_party:devel" "$IMAGE:devel"
@@ -198,21 +199,23 @@ pipeline {
             }
         }
         stage('Release') {
-            when { tag pattern: '^[vV]?[0-9]+\\.[0-9]+\\.[0-9]+$', comparator: 'REGEXP' }
+            when { tag pattern: '^[vV]?[0-9]+[.][0-9]+[.][0-9]+$', comparator: 'REGEXP' }
             steps {
-                sh '''mkdir -p binaries
-                PROJECT_NAME="$(git remote get-url origin | sed -E 's|.*[:/]([^/]+)(\\.git)?$|\\1|')"
+                script {
+                    withCredentials([string(credentialsId: env.JENKINS_RELEASE_CREDENTIAL_ID, variable: 'RELEASE_TOKEN')]) {
+                        sh '''mkdir -p binaries
+                PROJECT_NAME="$(git remote get-url origin | awk -F '[:/]' '{ name = $NF; sub(/[.]git$/, "", name); print name }')"
                 BUILD_EPOCH="$(date -u +%s)"
                 COMMIT_ID="$(git rev-parse --short=7 HEAD)"
                 VERSION="${TAG_NAME#[vV]}"
-                RUST_TOOLCHAIN="$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)"
+                RUST_TOOLCHAIN="$(awk -F '"' '/^channel = / { print $2; exit }' rust-toolchain.toml)"
                 export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
                 export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
                 for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
                   case "$TARGET" in
                     *-unknown-freebsd) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e RUSTUP_TOOLCHAIN="$RUST_TOOLCHAIN" -e TARGET="$TARGET" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'set -eu; SYSROOT="/tmp/pkmgr/pkmgr/freebsd/14.5"; ARCHIVE="$SYSROOT/base.txz"; mkdir -p "$SYSROOT"; curl -fL --retry 3 https://download.freebsd.org/releases/amd64/14.5-RELEASE/base.txz -o "$ARCHIVE"; printf "%s  %s\n" d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a "$ARCHIVE" | sha256sum -c -; tar -xJf "$ARCHIVE" -C "$SYSROOT" ./lib ./usr/include ./usr/lib ./usr/libdata; rustup target add --toolchain "$RUSTUP_TOOLCHAIN" "$TARGET"; rustup component add --toolchain "$RUSTUP_TOOLCHAIN" llvm-tools-preview; CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$SYSROOT" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$SYSROOT\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target "$TARGET"' ;;
-                    *-unknown-linux-musl|*-pc-windows-*) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e CFLAGS_aarch64_pc_windows_gnullvm=-target\ aarch64-windows-gnu -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml --config "target.$TARGET.rustflags=['-C','target-feature=+crt-static']" zigbuild --release --target "$TARGET" ;;
-                    *) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e CFLAGS_aarch64_pc_windows_gnullvm=-target\ aarch64-windows-gnu -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+                    *-unknown-linux-musl|*-pc-windows-*) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e "CFLAGS_aarch64_pc_windows_gnullvm=-target aarch64-windows-gnu" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+                    *) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e "CFLAGS_aarch64_pc_windows_gnullvm=-target aarch64-windows-gnu" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
                   esac
                   case "$TARGET" in
                     x86_64-unknown-freebsd) ARTIFACT="$PROJECT_NAME-freebsd-amd64"; BIN=pkmgr ;;
@@ -227,13 +230,13 @@ pipeline {
                   case "$TARGET" in
                     *-unknown-linux-musl) LINKAGE="$("$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" ldd "target/$TARGET/release/$BIN" 2>&1 || true)"; printf '%s\n' "$LINKAGE"; printf '%s\n' "$LINKAGE" | grep -qiE 'not a dynamic executable|statically linked|not a valid dynamic program' ;;
                     *-unknown-freebsd) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" -p "$1"' sh "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; if grep -Eq '^[[:space:]]*(NEEDED|INTERP)([[:space:]]|$)' binaries/linkage.txt; then echo 'ERROR: Unexpected dynamic ELF metadata in FreeBSD binary'; exit 1; fi; rm -- binaries/linkage.txt ;;
-                    *-apple-darwin) LINKAGE="$("$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" --macho --dylibs-used "$1"' sh "target/$TARGET/release/$BIN")"; printf '%s\n' "$LINKAGE"; if printf '%s\n' "$LINKAGE" | sed -n '2,$p' | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\.B\.dylib|libSystem\.B\.dylib([[:space:]]|$))'; then echo 'ERROR: Unexpected non-Apple dynamic library dependency'; exit 1; fi ;;
-                    *-pc-windows-*) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" --private-headers "$1"' sh "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"; test -n "$dependencies"; if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\.dll$' <<< "$dependencies"; then echo 'ERROR: Unexpected non-Windows system DLL dependency'; exit 1; fi; rm -- binaries/linkage.txt ;;
+                    *-apple-darwin) LINKAGE="$("$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" --macho --dylibs-used "$1"' sh "target/$TARGET/release/$BIN")"; printf '%s\n' "$LINKAGE"; if printf '%s\n' "$LINKAGE" | sed -n '2,$p' | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem[.]B[.]dylib|libSystem[.]B[.]dylib([[:space:]]|$))'; then echo 'ERROR: Unexpected non-Apple dynamic library dependency'; exit 1; fi ;;
+                    *-pc-windows-*) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" --private-headers "$1"' sh "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"; test -n "$dependencies"; if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)[.]dll$' <<< "$dependencies"; then echo 'ERROR: Unexpected non-Windows system DLL dependency'; exit 1; fi; rm -- binaries/linkage.txt ;;
                   esac
                 done
                 cp Cargo.toml Cargo.lock binaries/
-                "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e BUILD_EPOCH="$BUILD_EPOCH" -v "$PWD:/work" -w /work/binaries "$TOOLCHAIN_IMAGE" cargo cyclonedx --manifest-path Cargo.toml --format json
-                mv -- binaries/pkmgr.cdx.json "binaries/$PROJECT_NAME-bom.json"
+                "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e BUILD_EPOCH="$BUILD_EPOCH" -v "$PWD:/work" -w /work/binaries "$TOOLCHAIN_IMAGE" cargo cyclonedx --manifest-path Cargo.toml --format json --override-filename bom
+                mv -- binaries/bom.cdx.json "binaries/$PROJECT_NAME-bom.json"
                 rm -- binaries/Cargo.toml binaries/Cargo.lock
                 DISTRIBUTION_LICENSE="$(sed -n 's/^distribution_license:[[:space:]]*//p' IDEA.md | head -n 1)"
                 if [ -z "$DISTRIBUTION_LICENSE" ]; then DISTRIBUTION_LICENSE=GPL-3.0-or-later; fi
@@ -249,6 +252,65 @@ pipeline {
                 while IFS= read -r file; do sha512sum "$file"; done < "$release_files" > sha512.txt
                 if grep -nE -- '\\$\\{|\\$\\{\\{|\\{(project_name|project_org|version)\\}' release-notes.txt; then echo 'ERROR: unexpanded release placeholder'; exit 1; fi
                 '''
+                        sh '''set -euo pipefail
+                        REMOTE_URL="$(git remote get-url origin)"
+                        case "$REMOTE_URL" in
+                          https://github.com/*) REPOSITORY_PATH="${REMOTE_URL#https://github.com/}" ;;
+                          ssh://git@github.com/*) REPOSITORY_PATH="${REMOTE_URL#ssh://git@github.com/}" ;;
+                          git@github.com:*) REPOSITORY_PATH="${REMOTE_URL#git@github.com:}" ;;
+                          *) echo 'ERROR: Jenkins release API supports the GitHub origin only'; exit 1 ;;
+                        esac
+                        REPOSITORY_PATH="${REPOSITORY_PATH%.git}"
+                        case "$REPOSITORY_PATH" in */*) ;; *) echo 'ERROR: GitHub origin must include owner and repository'; exit 1 ;; esac
+                        "$PWD/scripts/docker-run.sh" --rm \\
+                          -e RELEASE_TOKEN -e TAG_NAME="$TAG_NAME" \\
+                          -e GITHUB_REPOSITORY="$REPOSITORY_PATH" \\
+                          -i -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -s <<'API_SCRIPT'
+                        set -eu
+                        API_URL="https://api.github.com/repos/$GITHUB_REPOSITORY"
+                        response="$(curl --silent --show-error --write-out '\n%{http_code}' \\
+                          --header "Authorization: Bearer $RELEASE_TOKEN" \\
+                          --header 'Accept: application/vnd.github+json' \\
+                          "$API_URL/releases/tags/$TAG_NAME")"
+                        status="$(printf '%s\n' "$response" | tail -n 1)"
+                        release_json="$(printf '%s\n' "$response" | sed '$d')"
+                        if [ "$status" = 404 ]; then
+                          release_json="$(jq -n --arg tag "$TAG_NAME" --rawfile body binaries/release-notes.txt \\
+                            '{tag_name: $tag, name: $tag, body: $body, draft: false, prerelease: false}' | \\
+                            curl --fail --silent --show-error --request POST \\
+                              --header "Authorization: Bearer $RELEASE_TOKEN" \\
+                              --header 'Accept: application/vnd.github+json' \\
+                              --header 'Content-Type: application/json' --data-binary @- \\
+                              "$API_URL/releases")"
+                        elif [ "$status" != 200 ]; then
+                          echo "ERROR: GitHub release lookup failed with HTTP $status"
+                          exit 1
+                        fi
+                        release_id="$(printf '%s' "$release_json" | jq -er '.id')"
+                        for file in binaries/*; do
+                          asset="${file##*/}"
+                          assets="$(curl --fail --silent --show-error \\
+                            --header "Authorization: Bearer $RELEASE_TOKEN" \\
+                            --header 'Accept: application/vnd.github+json' \\
+                            "$API_URL/releases/$release_id/assets")"
+                          asset_ids="$(printf '%s' "$assets" | jq -r --arg name "$asset" '.[] | select(.name == $name) | .id')"
+                          for asset_id in $asset_ids; do
+                            curl --fail --silent --show-error --request DELETE \
+                              --header "Authorization: Bearer $RELEASE_TOKEN" \
+                              --header 'Accept: application/vnd.github+json' \
+                              "$API_URL/releases/$release_id/assets/$asset_id" >/dev/null
+                          done
+                          curl --fail --silent --show-error --request POST \\
+                            --header "Authorization: Bearer $RELEASE_TOKEN" \\
+                            --header 'Accept: application/vnd.github+json' \\
+                            --header 'Content-Type: application/octet-stream' \\
+                            --data-binary "@$file" \\
+                            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=$asset" >/dev/null
+                        done
+                        API_SCRIPT
+                        '''
+                    }
+                }
                 archiveArtifacts artifacts: 'binaries/*', fingerprint: true
                 currentBuild.description = "Release ${env.TAG_NAME} artifacts and notes"
             }

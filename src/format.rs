@@ -1,48 +1,29 @@
-use serde::Deserialize;
-use std::collections::HashMap;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 pub fn duration(value: Duration) -> String {
     let seconds = value.as_secs();
     if seconds < 60 {
-        return unit(seconds, "format.seconds_one", "format.seconds_other");
+        return unit(seconds, "seconds");
     }
 
-    let (major, remainder, major_one, major_other, minor_one, minor_other) = if seconds < 3_600 {
-        (
-            seconds / 60,
-            seconds % 60,
-            "format.minutes_one",
-            "format.minutes_other",
-            "format.seconds_one",
-            "format.seconds_other",
-        )
+    let (major, remainder, major_unit, minor_unit) = if seconds < 3_600 {
+        (seconds / 60, seconds % 60, "minutes", "seconds")
     } else if seconds < 86_400 {
-        (
-            seconds / 3_600,
-            (seconds % 3_600) / 60,
-            "format.hours_one",
-            "format.hours_other",
-            "format.minutes_one",
-            "format.minutes_other",
-        )
+        (seconds / 3_600, (seconds % 3_600) / 60, "hours", "minutes")
     } else {
         (
             seconds / 86_400,
             (seconds % 86_400) / 3_600,
-            "format.days_one",
-            "format.days_other",
-            "format.hours_one",
-            "format.hours_other",
+            "days",
+            "hours",
         )
     };
 
-    let first = unit(major, major_one, major_other);
+    let first = unit(major, major_unit);
     if remainder == 0 {
         first
     } else {
-        format!("{first} {}", unit(remainder, minor_one, minor_other))
+        format!("{first} {}", unit(remainder, minor_unit))
     }
 }
 
@@ -51,15 +32,9 @@ pub fn duration_range(start: Duration, end: Duration) -> String {
 }
 
 pub fn size(bytes: u64) -> String {
-    const UNITS: [&str; 5] = [
-        "format.bytes_one",
-        "format.kilobytes_one",
-        "format.megabytes_one",
-        "format.gigabytes_one",
-        "format.terabytes_one",
-    ];
+    const UNITS: [&str; 5] = ["bytes", "kilobytes", "megabytes", "gigabytes", "terabytes"];
     if bytes < 1024 {
-        return unit(bytes, UNITS[0], "format.bytes_other");
+        return unit(bytes, UNITS[0]);
     }
 
     let mut value = bytes as f64;
@@ -74,12 +49,15 @@ pub fn size(bytes: u64) -> String {
     } else {
         format!("{rounded:.1}")
     };
-    let base = UNITS[unit_index]
-        .strip_prefix("format.")
-        .and_then(|value| value.strip_suffix("_one"))
-        .unwrap_or("bytes");
-    let label = localized_unit(base, rounded, locale_language());
-    format!("{amount} {label}")
+    let decimal =
+        crate::common::i18n::text_for(locale_language(), "format.numbers.decimal_separator");
+    let amount = amount.replace('.', &decimal);
+    let amount = localize_digits(&amount, locale_language());
+    crate::common::i18n::plural(
+        &format!("format.{}", UNITS[unit_index]),
+        rounded,
+        &[("count", &amount)],
+    )
 }
 
 pub fn count(value: u64) -> String {
@@ -89,16 +67,9 @@ pub fn count(value: u64) -> String {
 pub fn quantity(value: u64, unit_key: &str) -> String {
     let unit = unit_key
         .strip_prefix("format.")
-        .and_then(|key| {
-            key.strip_suffix("_one")
-                .or_else(|| key.strip_suffix("_other"))
-        })
+        .map(|key| key.split('_').next().unwrap_or(key))
         .unwrap_or(unit_key);
-    format!(
-        "{} {}",
-        count(value),
-        localized_unit(unit, value as f64, locale_language())
-    )
+    crate::common::i18n::plural(&format!("format.{unit}"), value as f64, &[])
 }
 
 fn grouped_count(value: u64, locale: &str) -> String {
@@ -111,7 +82,7 @@ fn grouped_count(value: u64, locale: &str) -> String {
         }
         output.push(digit);
     }
-    output
+    localize_digits(&output, crate::common::i18n::language_for(locale))
 }
 
 pub fn datetime(value: &jiff::Timestamp) -> String {
@@ -132,49 +103,25 @@ fn format_datetime(rendered: &str, language: &str) -> String {
     ) else {
         return rendered.to_owned();
     };
-    let day = day.trim_end_matches(',');
     let month = translate_month(language, month);
-    let value = match language {
-        "de" => format!("{day}. {month} {year} um {time} {zone}"),
-        "es" => format!("{day} de {month} de {year} a las {time} {zone}"),
-        "fr" => format!("{day} {month} {year} à {time} {zone}"),
-        "it" => format!("{day} {month} {year} alle {time} {zone}"),
-        "pt" => format!("{day} de {month} de {year} às {time} {zone}"),
-        "ar" => format!("{day} {month} {year} في {time} {zone}"),
-        "fa" => format!("{day} {month} {year} ساعت {time} {zone}"),
-        "bn" => format!("{day} {month}, {year} এ {time} {zone}"),
-        "th" => format!("{day} {month} {year} เวลา {time} {zone}"),
-        "ru" => format!("{day} {month} {year} г. в {time} {zone}"),
-        "uk" => format!("{day} {month} {year} р. о {time} {zone}"),
-        "be" => format!("{day} {month} {year} г. у {time} {zone}"),
-        "pl" => format!("{day} {month} {year} {time} {zone}"),
-        "ja" => format!("{year}年{month}{day}日 {time} {zone}"),
-        "zh" => format!("{year}年{month}{day}日 {time} {zone}"),
-        "ko" => format!("{year}년 {month} {day}일 {time} {zone}"),
-        _ => format!("{month} {day}, {year} at {time} {zone}"),
-    };
+    let pattern = crate::common::i18n::text_for(language, "format.datetime");
+    let value = pattern
+        .replace("%H:%M:%S", time)
+        .replace("%B", &month)
+        .replace("%d", day.trim_end_matches(','))
+        .replace("%Y", year)
+        .replace("%Z", zone);
     localize_digits(&value, language)
 }
 
-fn unit(value: u64, singular_key: &str, plural_key: &str) -> String {
-    let key = if value == 1 { singular_key } else { plural_key };
-    let base = key
-        .strip_prefix("format.")
-        .and_then(|value| {
-            value
-                .strip_suffix("_one")
-                .or_else(|| value.strip_suffix("_other"))
-        })
-        .unwrap_or("seconds");
-    format!(
-        "{} {}",
-        count(value),
-        localized_unit(base, value as f64, locale_language())
-    )
+fn unit(value: u64, name: &str) -> String {
+    crate::common::i18n::plural(&format!("format.{name}"), value as f64, &[])
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg(test)]
 enum PluralForm {
+    Zero,
     One,
     Two,
     Few,
@@ -182,159 +129,60 @@ enum PluralForm {
     Other,
 }
 
+#[cfg(test)]
 fn plural_form(language: &str, value: f64) -> PluralForm {
-    if value.fract() != 0.0 {
-        return PluralForm::Other;
-    }
-    let value = value as u64;
-    match language {
-        "ru" | "uk" | "be" => {
-            if value % 10 == 1 && value % 100 != 11 {
-                PluralForm::One
-            } else if (2..=4).contains(&(value % 10)) && !(12..=14).contains(&(value % 100)) {
-                PluralForm::Few
-            } else {
-                PluralForm::Many
-            }
-        }
-        "pl" => {
-            if value == 1 {
-                PluralForm::One
-            } else if (2..=4).contains(&(value % 10)) && !(12..=14).contains(&(value % 100)) {
-                PluralForm::Few
-            } else {
-                PluralForm::Many
-            }
-        }
-        "ar" => match value {
-            0 => PluralForm::Many,
-            1 => PluralForm::One,
-            2 => PluralForm::Two,
-            3..=10 => PluralForm::Few,
-            _ if (11..=99).contains(&(value % 100)) => PluralForm::Many,
-            _ => PluralForm::Other,
-        },
-        "fr" | "pt" if value <= 1 => PluralForm::One,
-        "ja" | "zh" | "ko" => PluralForm::Other,
-        _ if value == 1 => PluralForm::One,
+    match crate::common::i18n::plural_category(language, value) {
+        "zero" => PluralForm::Zero,
+        "one" => PluralForm::One,
+        "two" => PluralForm::Two,
+        "few" => PluralForm::Few,
+        "many" => PluralForm::Many,
         _ => PluralForm::Other,
     }
 }
 
-#[derive(Deserialize)]
-struct TranslationCatalog {
-    format: HashMap<String, String>,
-}
-
+#[cfg(test)]
 fn localized_unit(unit: &str, value: f64, language: &str) -> String {
-    let form = match plural_form(language, value) {
-        PluralForm::One => "one",
-        PluralForm::Two => "two",
-        PluralForm::Few => "few",
-        PluralForm::Many => "many",
-        PluralForm::Other => "other",
-    };
-    let key = format!("{unit}_{form}");
-    let catalogs = translation_catalogs();
-    catalogs
-        .get(language)
-        .and_then(|catalog| catalog.format.get(&key))
-        .or_else(|| {
-            catalogs
-                .get("en")
-                .and_then(|catalog| catalog.format.get(&key))
-        })
-        .or_else(|| {
-            catalogs
-                .get("en")
-                .and_then(|catalog| catalog.format.get(&format!("{unit}_other")))
-        })
-        .cloned()
-        .unwrap_or_else(|| unit.to_owned())
-}
-
-fn translation_catalogs() -> &'static HashMap<&'static str, TranslationCatalog> {
-    static CATALOGS: OnceLock<HashMap<&'static str, TranslationCatalog>> = OnceLock::new();
-    CATALOGS.get_or_init(|| {
-        [
-            ("ar", include_str!("../assets/locales/ar.toml")),
-            ("be", include_str!("../assets/locales/be.toml")),
-            ("de", include_str!("../assets/locales/de.toml")),
-            ("en", include_str!("../assets/locales/en.toml")),
-            ("es", include_str!("../assets/locales/es.toml")),
-            ("fr", include_str!("../assets/locales/fr.toml")),
-            ("it", include_str!("../assets/locales/it.toml")),
-            ("ja", include_str!("../assets/locales/ja.toml")),
-            ("ko", include_str!("../assets/locales/ko.toml")),
-            ("pl", include_str!("../assets/locales/pl.toml")),
-            ("pt", include_str!("../assets/locales/pt.toml")),
-            ("ru", include_str!("../assets/locales/ru.toml")),
-            ("uk", include_str!("../assets/locales/uk.toml")),
-            ("zh", include_str!("../assets/locales/zh.toml")),
-        ]
-        .into_iter()
-        .map(|(language, contents)| {
-            let catalog =
-                toml::from_str(contents).expect("embedded format translation catalog is valid");
-            (language, catalog)
-        })
-        .collect()
-    })
+    if !matches!(
+        unit,
+        "seconds"
+            | "minutes"
+            | "hours"
+            | "days"
+            | "bytes"
+            | "kilobytes"
+            | "megabytes"
+            | "gigabytes"
+            | "terabytes"
+    ) {
+        return unit.to_owned();
+    }
+    let category = crate::common::i18n::plural_category(language, value);
+    let message =
+        crate::common::i18n::text_for(language, &format!("plurals.format.{unit}.{category}"));
+    message.strip_prefix("{count} ").unwrap_or(unit).to_owned()
 }
 
 fn locale_language() -> &'static str {
-    language_from_locale(&locale())
+    crate::common::i18n::current_number_language()
 }
 
+#[cfg(test)]
 fn language_from_locale(locale: &str) -> &'static str {
-    let locale = locale.to_ascii_lowercase();
-    match locale.split(['_', '-', '.']).next().unwrap_or("en") {
-        "de" => "de",
-        "es" => "es",
-        "fr" => "fr",
-        "ru" => "ru",
-        "uk" => "uk",
-        "be" => "be",
-        "pl" => "pl",
-        "ar" => "ar",
-        "pt" => "pt",
-        "ja" => "ja",
-        "zh" => "zh",
-        "ko" => "ko",
-        "it" => "it",
-        _ => "en",
-    }
+    crate::common::i18n::language_for(locale)
 }
 
 fn locale_time_language() -> &'static str {
-    let locale = normalize_locale(locale_from_environment(&["LC_ALL", "LC_TIME", "LANG"]));
-    time_language_from_locale(&locale)
+    crate::common::i18n::current_time_language()
 }
 
+#[cfg(test)]
 fn time_language_from_locale(locale: &str) -> &'static str {
-    match locale.split(['_', '-', '.']).next().unwrap_or("en") {
-        "de" => "de",
-        "es" => "es",
-        "fr" => "fr",
-        "it" => "it",
-        "pt" => "pt",
-        "ar" => "ar",
-        "fa" => "fa",
-        "bn" => "bn",
-        "th" => "th",
-        "ru" => "ru",
-        "uk" => "uk",
-        "be" => "be",
-        "pl" => "pl",
-        "ja" => "ja",
-        "zh" => "zh",
-        "ko" => "ko",
-        _ => "en",
-    }
+    crate::common::i18n::language_for(locale)
 }
 
-fn translate_month<'a>(language: &str, english: &'a str) -> &'a str {
-    const ENGLISH: [&str; 12] = [
+fn translate_month(language: &str, english: &str) -> String {
+    const MONTHS: [&str; 12] = [
         "January",
         "February",
         "March",
@@ -348,255 +196,30 @@ fn translate_month<'a>(language: &str, english: &'a str) -> &'a str {
         "November",
         "December",
     ];
-    const GERMAN: [&str; 12] = [
-        "Januar",
-        "Februar",
-        "März",
-        "April",
-        "Mai",
-        "Juni",
-        "Juli",
-        "August",
-        "September",
-        "Oktober",
-        "November",
-        "Dezember",
-    ];
-    const FRENCH: [&str; 12] = [
-        "janvier",
-        "février",
-        "mars",
-        "avril",
-        "mai",
-        "juin",
-        "juillet",
-        "août",
-        "septembre",
-        "octobre",
-        "novembre",
-        "décembre",
-    ];
-    const SPANISH: [&str; 12] = [
-        "enero",
-        "febrero",
-        "marzo",
-        "abril",
-        "mayo",
-        "junio",
-        "julio",
-        "agosto",
-        "septiembre",
-        "octubre",
-        "noviembre",
-        "diciembre",
-    ];
-    const ITALIAN: [&str; 12] = [
-        "gennaio",
-        "febbraio",
-        "marzo",
-        "aprile",
-        "maggio",
-        "giugno",
-        "luglio",
-        "agosto",
-        "settembre",
-        "ottobre",
-        "novembre",
-        "dicembre",
-    ];
-    const PORTUGUESE: [&str; 12] = [
-        "janeiro",
-        "fevereiro",
-        "março",
-        "abril",
-        "maio",
-        "junho",
-        "julho",
-        "agosto",
-        "setembro",
-        "outubro",
-        "novembro",
-        "dezembro",
-    ];
-    const ARABIC: [&str; 12] = [
-        "يناير",
-        "فبراير",
-        "مارس",
-        "أبريل",
-        "مايو",
-        "يونيو",
-        "يوليو",
-        "أغسطس",
-        "سبتمبر",
-        "أكتوبر",
-        "نوفمبر",
-        "ديسمبر",
-    ];
-    const PERSIAN: [&str; 12] = [
-        "ژانویهٔ",
-        "فوریه",
-        "مارس",
-        "آوریل",
-        "مه",
-        "ژوئن",
-        "ژوئیه",
-        "اوت",
-        "سپتامبر",
-        "اکتبر",
-        "نوامبر",
-        "دسامبر",
-    ];
-    const BENGALI: [&str; 12] = [
-        "জানুয়ারি",
-        "ফেব্রুয়ারি",
-        "মার্চ",
-        "এপ্রিল",
-        "মে",
-        "জুন",
-        "জুলাই",
-        "আগস্ট",
-        "সেপ্টেম্বর",
-        "অক্টোবর",
-        "নভেম্বর",
-        "ডিসেম্বর",
-    ];
-    const THAI: [&str; 12] = [
-        "มกราคม",
-        "กุมภาพันธ์",
-        "มีนาคม",
-        "เมษายน",
-        "พฤษภาคม",
-        "มิถุนายน",
-        "กรกฎาคม",
-        "สิงหาคม",
-        "กันยายน",
-        "ตุลาคม",
-        "พฤศจิกายน",
-        "ธันวาคม",
-    ];
-    const RUSSIAN: [&str; 12] = [
-        "января",
-        "февраля",
-        "марта",
-        "апреля",
-        "мая",
-        "июня",
-        "июля",
-        "августа",
-        "сентября",
-        "октября",
-        "ноября",
-        "декабря",
-    ];
-    const UKRAINIAN: [&str; 12] = [
-        "січня",
-        "лютого",
-        "березня",
-        "квітня",
-        "травня",
-        "червня",
-        "липня",
-        "серпня",
-        "вересня",
-        "жовтня",
-        "листопада",
-        "грудня",
-    ];
-    const BELARUSIAN: [&str; 12] = [
-        "студзеня",
-        "лютага",
-        "сакавіка",
-        "красавіка",
-        "мая",
-        "чэрвеня",
-        "ліпеня",
-        "жніўня",
-        "верасня",
-        "кастрычніка",
-        "лістапада",
-        "снежня",
-    ];
-    const POLISH: [&str; 12] = [
-        "stycznia",
-        "lutego",
-        "marca",
-        "kwietnia",
-        "maja",
-        "czerwca",
-        "lipca",
-        "sierpnia",
-        "września",
-        "października",
-        "listopada",
-        "grudnia",
-    ];
-    const JAPANESE: [&str; 12] = [
-        "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月",
-    ];
-    const CHINESE: [&str; 12] = [
-        "一月",
-        "二月",
-        "三月",
-        "四月",
-        "五月",
-        "六月",
-        "七月",
-        "八月",
-        "九月",
-        "十月",
-        "十一月",
-        "十二月",
-    ];
-    const KOREAN: [&str; 12] = [
-        "1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월",
-    ];
-    let Some(index) = ENGLISH.iter().position(|month| *month == english) else {
-        return english;
+    let Some(index) = MONTHS.iter().position(|month| *month == english) else {
+        return english.to_owned();
     };
-    match language {
-        "de" => GERMAN[index],
-        "es" => SPANISH[index],
-        "fr" => FRENCH[index],
-        "it" => ITALIAN[index],
-        "pt" => PORTUGUESE[index],
-        "ar" => ARABIC[index],
-        "fa" => PERSIAN[index],
-        "bn" => BENGALI[index],
-        "th" => THAI[index],
-        "ru" => RUSSIAN[index],
-        "uk" => UKRAINIAN[index],
-        "be" => BELARUSIAN[index],
-        "pl" => POLISH[index],
-        "ja" => JAPANESE[index],
-        "zh" => CHINESE[index],
-        "ko" => KOREAN[index],
-        _ => ENGLISH[index],
-    }
+    crate::common::i18n::text_for(language, &format!("format.months.month_{:02}", index + 1))
 }
 
 fn localize_digits(value: &str, language: &str) -> String {
-    let digits = match language {
-        "ar" => Some(['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']),
-        "fa" => Some(['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹']),
-        "bn" => Some(['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']),
-        "th" => Some(['๐', '๑', '๒', '๓', '๔', '๕', '๖', '๗', '๘', '๙']),
-        _ => None,
-    };
-    let Some(digits) = digits else {
-        return value.to_owned();
-    };
+    let digits = crate::common::i18n::text_for(language, "format.digits");
+    let digits = digits.chars().collect::<Vec<_>>();
     value
         .chars()
         .map(|character| {
             character
                 .to_digit(10)
-                .map_or(character, |digit| digits[digit as usize])
+                .and_then(|digit| digits.get(digit as usize).copied())
+                .unwrap_or(character)
         })
         .collect()
 }
 
 fn locale() -> String {
-    normalize_locale(locale_from_environment(&["LC_ALL", "LC_NUMERIC", "LANG"]))
+    locale_from_environment(&["LC_ALL", "LC_NUMERIC", "LANG"])
+        .map(|locale| normalize_locale(Some(locale)))
+        .unwrap_or_else(|| crate::common::i18n::current_number_language().to_owned())
 }
 
 fn locale_from_environment(names: &[&str]) -> Option<String> {
@@ -619,9 +242,15 @@ fn grouping_separator(locale: String) -> char {
     }
     let language = locale.split(['_', '-', '.']).next().unwrap_or("en");
     match language {
-        "de" | "es" | "it" | "pt" | "nl" => '.',
-        "fr" | "ru" | "uk" | "sv" | "no" | "da" | "fi" => '\u{202f}',
-        _ => ',',
+        "nl" => '.',
+        "sv" | "no" | "da" | "fi" => '\u{202f}',
+        _ => crate::common::i18n::text_for(
+            crate::common::i18n::language_for(&locale),
+            "format.numbers.group_separator",
+        )
+        .chars()
+        .next()
+        .unwrap_or(','),
     }
 }
 
@@ -691,7 +320,7 @@ mod tests {
             ("be", 24.0, PluralForm::Few),
             ("pl", 1.0, PluralForm::One),
             ("pl", 5.0, PluralForm::Many),
-            ("ar", 0.0, PluralForm::Many),
+            ("ar", 0.0, PluralForm::Zero),
             ("ar", 1.0, PluralForm::One),
             ("ar", 2.0, PluralForm::Two),
             ("ar", 7.0, PluralForm::Few),
@@ -930,7 +559,7 @@ mod tests {
             ("it", "05 gennaio 2026 alle 14:03:07 UTC"),
             ("pt", "05 de janeiro de 2026 às 14:03:07 UTC"),
             ("ar", "٠٥ يناير ٢٠٢٦ في ١٤:٠٣:٠٧ UTC"),
-            ("fa", "۰۵ ژانویهٔ ۲۰۲۶ ساعت ۱۴:۰۳:۰۷ UTC"),
+            ("fa", "۰۵ ژانویه ۲۰۲۶، ساعت ۱۴:۰۳:۰۷ UTC"),
             ("bn", "০৫ জানুয়ারি, ২০২৬ এ ১৪:০৩:০৭ UTC"),
             ("th", "๐๕ มกราคม ๒๐๒๖ เวลา ๑๔:๐๓:๐๗ UTC"),
             ("ru", "05 января 2026 г. в 14:03:07 UTC"),

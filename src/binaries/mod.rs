@@ -31,7 +31,12 @@ impl Repository {
     pub fn parse(input: &str) -> Result<Self> {
         let input = input.trim();
         if input.is_empty() || input.chars().any(char::is_control) {
-            bail!("A repository URL or owner/repository path is required");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.a.repository.url.or.owner.repository.path.is.required"
+                )
+            );
         }
 
         let (hint, value) = if let Some((provider, value)) = input.split_once(':') {
@@ -51,7 +56,10 @@ impl Repository {
 
         if hint.as_deref() == Some("gitea") {
             bail!(
-                "Gitea repositories must include the instance URL, for example gitea:https://git.example.org/owner/repo"
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.gitea.repositories.must.include.the.instance.url.for.ex"
+                )
             );
         }
 
@@ -62,10 +70,20 @@ impl Repository {
             Some(_) => unreachable!(),
         };
         if provider == Provider::GitHub && path.split('/').count() != 2 {
-            bail!("GitHub repositories must use owner/repository format");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.github.repositories.must.use.owner.repository.format"
+                )
+            );
         }
         if path.split('/').count() < 2 {
-            bail!("Repository path must include an owner and repository name");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.repository.path.must.include.an.owner.and.repository.na"
+                )
+            );
         }
 
         Ok(Self {
@@ -80,15 +98,32 @@ impl Repository {
     }
 
     fn parse_url(value: &str, hint: Option<&str>) -> Result<Self> {
-        let url = Url::parse(value).context("Invalid repository URL")?;
+        let url = Url::parse(value).context(crate::common::i18n::text(
+            "domain.binaries.mod.invalid.repository.url",
+        ))?;
         if !matches!(url.scheme(), "http" | "https") {
-            bail!("Repository URLs must use HTTP or HTTPS");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.repository.urls.must.use.http.or.https"
+                )
+            );
         }
         if !url.username().is_empty() || url.password().is_some() {
-            bail!("Repository URLs must not contain credentials");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.repository.urls.must.not.contain.credentials"
+                )
+            );
         }
         if url.query().is_some() || url.fragment().is_some() {
-            bail!("Repository URLs must not contain query strings or fragments");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.repository.urls.must.not.contain.query.strings.or.fragm"
+                )
+            );
         }
 
         let host = url
@@ -115,7 +150,12 @@ impl Repository {
             Provider::GitHub | Provider::GitLab => (url.origin().ascii_serialization(), segments),
             Provider::Gitea => {
                 if segments.len() < 2 {
-                    bail!("Gitea repository URL must include owner and repository names");
+                    bail!(
+                        "{}",
+                        crate::common::i18n::text(
+                            "domain.binaries.mod.gitea.repository.url.must.include.owner.and.repository"
+                        )
+                    );
                 }
                 let split = segments.len() - 2;
                 let prefix = segments[..split].join("/");
@@ -135,7 +175,12 @@ impl Repository {
         let path = clean_project_path(&project_segments.join("/"))?;
         let count = path.split('/').count();
         if count < 2 || (provider == Provider::GitHub && count != 2) {
-            bail!("Repository URL must include a valid owner and repository path");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.repository.url.must.include.a.valid.owner.and.repositor"
+                )
+            );
         }
 
         Ok(Self {
@@ -215,7 +260,9 @@ impl SearchSource {
             Some("gitlab") => Ok(Self::GitLab),
             Some(value) if value.starts_with("gitea=") => {
                 let base = value.trim_start_matches("gitea=").trim_end_matches('/');
-                let parsed = Url::parse(base).context("Invalid Gitea instance URL")?;
+                let parsed = Url::parse(base).context(crate::common::i18n::text(
+                    "domain.binaries.mod.invalid.gitea.instance.url",
+                ))?;
                 if !matches!(parsed.scheme(), "http" | "https")
                     || !parsed.username().is_empty()
                     || parsed.password().is_some()
@@ -223,12 +270,20 @@ impl SearchSource {
                     || parsed.fragment().is_some()
                 {
                     bail!(
-                        "Gitea instance must be an HTTP(S) URL without credentials, query, or fragment"
+                        "{}",
+                        crate::common::i18n::text(
+                            "domain.binaries.mod.gitea.instance.must.be.an.http.s.url.without.credential"
+                        )
                     );
                 }
                 Ok(Self::Gitea(base.to_owned()))
             }
-            Some(_) => bail!("Source must be all, github, gitlab, or gitea=https://instance"),
+            Some(_) => bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.source.must.be.all.github.gitlab.or.gitea.https.instanc"
+                )
+            ),
         }
     }
 }
@@ -252,26 +307,41 @@ impl ReleaseClient {
             .header("Accept", "application/json")
             .send()
             .await
-            .context("Release service request failed")?;
+            .context(crate::common::i18n::text(
+                "domain.binaries.mod.release.service.request.failed",
+            ))?;
         let status = response.status();
         if !status.is_success() {
             bail!(
-                "{} release request failed with HTTP {status}",
-                repository.provider.name()
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.binaries.mod.release.request.failed.with.http.status",
+                    &[
+                        ("value0", repository.provider.name()),
+                        ("status", &format!("{}", status))
+                    ]
+                )
             );
         }
 
         let value = response
             .json::<Value>()
             .await
-            .context("Release service returned invalid JSON")?;
+            .context(crate::common::i18n::text(
+                "domain.binaries.mod.release.service.returned.invalid.json",
+            ))?;
         parse_releases(repository, value)
     }
 
     pub async fn search(&self, query: &str, source: &SearchSource) -> Result<Vec<SearchResult>> {
         let query = query.trim();
         if query.is_empty() || query.len() > 200 || query.chars().any(char::is_control) {
-            bail!("Search query must contain 1 to 200 printable characters");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.binaries.mod.search.query.must.contain.1.to.200.printable.characters"
+                )
+            );
         }
 
         let mut results = Vec::new();
@@ -379,15 +449,25 @@ impl ReleaseClient {
             .header("Accept", "application/json")
             .send()
             .await
-            .context("Release service request failed")?;
+            .context(crate::common::i18n::text(
+                "domain.binaries.mod.release.service.request.failed",
+            ))?;
         let status = response.status();
         if !status.is_success() {
-            bail!("Release search failed with HTTP {status}");
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.binaries.release.search.http_failure",
+                    &[("status", &status.as_u16().to_string())]
+                )
+            );
         }
         response
             .json::<Value>()
             .await
-            .context("Release service returned invalid JSON")
+            .context(crate::common::i18n::text(
+                "domain.binaries.mod.release.service.returned.invalid.json",
+            ))
     }
 }
 
@@ -614,7 +694,12 @@ pub fn safe_binary_name(name: &str) -> Result<String> {
             ch.is_control() || !(ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'))
         })
     {
-        bail!("Binary name contains unsupported characters");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.binaries.mod.binary.name.contains.unsupported.characters"
+            )
+        );
     }
     Ok(name.to_owned())
 }
@@ -628,7 +713,12 @@ pub fn safe_version_component(version: &str) -> Result<String> {
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-' | '_' | '+'))
     {
-        bail!("Release version cannot be used as an installation directory name");
+        bail!(
+            "{}",
+            crate::common::i18n::text(
+                "domain.binaries.mod.release.version.cannot.be.used.as.an.installation.direc"
+            )
+        );
     }
     Ok(version.to_owned())
 }
@@ -744,7 +834,10 @@ fn clean_project_path(value: &str) -> Result<String> {
             part.is_empty() || part == "." || part == ".." || part.chars().any(|ch| ch.is_control())
         })
     {
-        bail!("Repository path is invalid");
+        bail!(
+            "{}",
+            crate::common::i18n::text("domain.binaries.mod.repository.path.is.invalid")
+        );
     }
     Ok(path.to_owned())
 }

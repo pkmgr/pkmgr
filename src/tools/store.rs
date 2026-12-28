@@ -66,7 +66,12 @@ impl ManagedToolStore {
                 .iter()
                 .any(|path| !record.paths.contains(path))
         {
-            bail!("Removal confirmation must name recorded managed paths");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.tools.store.removal.confirmation.must.name.recorded.managed.paths"
+                )
+            );
         }
         let removed = removed_paths
             .iter()
@@ -92,14 +97,24 @@ impl ManagedToolStore {
         if !self.path.exists() {
             return Ok(BTreeMap::new());
         }
-        let raw = fs::read(&self.path)
-            .with_context(|| format!("Reading managed tool records at {}", self.path.display()))?;
-        let records: BTreeMap<String, ManagedTool> =
-            serde_json::from_slice(&raw).context("Parsing managed tool records")?;
+        let raw = fs::read(&self.path).with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.tools.store.read_records",
+                &[("path", &self.path.display().to_string())],
+            )
+        })?;
+        let records: BTreeMap<String, ManagedTool> = serde_json::from_slice(&raw).context(
+            crate::common::i18n::text("domain.tools.store.parsing.managed.tool.records"),
+        )?;
         for (name, record) in &records {
             validate_record(record)?;
             if name != &record.name {
-                bail!("Managed tool record key does not match its tool name");
+                bail!(
+                    "{}",
+                    crate::common::i18n::text(
+                        "domain.tools.store.managed.tool.record.key.does.not.match.its.tool.name"
+                    )
+                );
             }
         }
         Ok(records)
@@ -110,7 +125,12 @@ impl ManagedToolStore {
             .path
             .parent()
             .ok_or_else(|| anyhow::anyhow!("Managed tool data path has no parent"))?;
-        fs::create_dir_all(parent).with_context(|| format!("Creating {}", parent.display()))?;
+        fs::create_dir_all(parent).with_context(|| {
+            crate::common::i18n::text_with(
+                "domain.tools.store.create_directory",
+                &[("path", &parent.display().to_string())],
+            )
+        })?;
         let temp_path = self
             .path
             .with_extension(format!("json.{}.tmp", std::process::id()));
@@ -119,7 +139,12 @@ impl ManagedToolStore {
             .write(true)
             .create_new(true)
             .open(&temp_path)
-            .with_context(|| format!("Creating managed tool record {}", temp_path.display()))?;
+            .with_context(|| {
+                crate::common::i18n::text_with(
+                    "domain.tools.store.create_record",
+                    &[("path", &temp_path.display().to_string())],
+                )
+            })?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -129,8 +154,12 @@ impl ManagedToolStore {
             file.write_all(&bytes)?;
             file.write_all(b"\n")?;
             file.sync_all()?;
-            replace_file(&temp_path, &self.path)
-                .with_context(|| format!("Replacing {}", self.path.display()))?;
+            replace_file(&temp_path, &self.path).with_context(|| {
+                crate::common::i18n::text_with(
+                    "domain.tools.store.replace_record",
+                    &[("path", &self.path.display().to_string())],
+                )
+            })?;
             Ok(())
         })();
         if result.is_err() {
@@ -163,20 +192,29 @@ fn replace_file(source: &Path, destination: &Path) -> std::io::Result<()> {
 fn validate_record(record: &ManagedTool) -> Result<()> {
     safe_binary_name(&record.name)?;
     safe_version_component(&record.version)?;
-    crate::binary::Repository::parse(&record.repository)
-        .context("Managed tool repository is invalid")?;
+    crate::binary::Repository::parse(&record.repository).context(crate::common::i18n::text(
+        "domain.tools.store.managed.tool.repository.is.invalid",
+    ))?;
     if record.repository.trim().is_empty()
         || record.repository.chars().any(char::is_control)
         || record.installed_at.trim().is_empty()
         || record.installed_at.chars().any(char::is_control)
         || record.paths.is_empty()
     {
-        bail!("Managed tool record is incomplete");
+        bail!(
+            "{}",
+            crate::common::i18n::text("domain.tools.store.managed.tool.record.is.incomplete")
+        );
     }
     let mut unique = std::collections::BTreeSet::new();
     for path in &record.paths {
         if !path.is_absolute() || !unique.insert(path) {
-            bail!("Managed tool paths must be absolute and unique");
+            bail!(
+                "{}",
+                crate::common::i18n::text(
+                    "domain.tools.store.managed.tool.paths.must.be.absolute.and.unique"
+                )
+            );
         }
     }
     Ok(())

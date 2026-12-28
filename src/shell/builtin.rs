@@ -43,52 +43,72 @@ impl BuiltinShell {
 
 pub fn execute(arguments: &[String], detected_shell: Option<&str>) -> Result<String, clap::Error> {
     if !(1..=2).contains(&arguments.len()) {
-        return Err(usage_error(
-            "expected `--shell completions [SHELL]` or `--shell init [SHELL]`",
-        ));
+        return Err(usage_error(crate::common::i18n::text(
+            "shell.builtin.invalid_arity",
+        )));
     }
 
     let action = arguments[0].as_str();
     if !matches!(action, "completions" | "init") {
-        return Err(usage_error("shell action must be `completions` or `init`"));
+        return Err(usage_error(crate::common::i18n::text(
+            "shell.builtin.invalid_action",
+        )));
     }
 
     let shell_name = arguments
         .get(1)
         .map(String::as_str)
         .or(detected_shell)
-        .ok_or_else(|| usage_error("could not detect the current shell; specify SHELL"))?;
-    let shell = BuiltinShell::parse(shell_name)
-        .ok_or_else(|| usage_error(format!("unsupported shell `{shell_name}`")))?;
+        .ok_or_else(|| {
+            usage_error(crate::common::i18n::text(
+                "shell.builtin.shell_not_detected",
+            ))
+        })?;
+    let shell = BuiltinShell::parse(shell_name).ok_or_else(|| {
+        usage_error(crate::common::i18n::text_with(
+            "shell.builtin.unsupported_shell",
+            &[("shell", shell_name)],
+        ))
+    })?;
 
     match action {
         "completions" => {
             let shell_type = shell.shell_type().ok_or_else(|| {
-                usage_error(format!("completions are not supported for `{shell_name}`"))
+                usage_error(crate::common::i18n::text_with(
+                    "shell.builtin.completions_unsupported",
+                    &[("shell", shell_name)],
+                ))
             })?;
             CompletionGenerator::new(shell_type)
                 .generate()
                 .map_err(|error| usage_error(error.to_string()))
         }
         "init" => Ok(init_command(&shell).to_string()),
-        _ => Err(usage_error("shell action must be `completions` or `init`")),
+        _ => Err(usage_error(crate::common::i18n::text(
+            "shell.builtin.invalid_action",
+        ))),
     }
 }
 
-fn init_command(shell: &BuiltinShell) -> &'static str {
+fn init_command(shell: &BuiltinShell) -> String {
     match shell {
-        BuiltinShell::Bash => "source <(pkmgr --shell completions bash)",
-        BuiltinShell::Zsh => "source <(pkmgr --shell completions zsh)",
-        BuiltinShell::Fish => "pkmgr --shell completions fish | source",
-        BuiltinShell::PowerShell => "Invoke-Expression (& pkmgr --shell completions powershell)",
-        BuiltinShell::Posix(_) => {
-            "# pkmgr shell integration requires bash, zsh, fish, or PowerShell"
+        BuiltinShell::Bash => "source <(pkmgr --shell completions bash)".to_owned(),
+        BuiltinShell::Zsh => "source <(pkmgr --shell completions zsh)".to_owned(),
+        BuiltinShell::Fish => "pkmgr --shell completions fish | source".to_owned(),
+        BuiltinShell::PowerShell => {
+            "Invoke-Expression (& pkmgr --shell completions powershell)".to_owned()
         }
+        BuiltinShell::Posix(_) => format!(
+            "# {}",
+            crate::common::i18n::text("shell.builtin.posix_unsupported")
+        ),
     }
 }
 
 fn usage_error(message: impl Into<String>) -> clap::Error {
-    Cli::command().error(ErrorKind::InvalidValue, message.into())
+    let mut command = Cli::command();
+    crate::commands::localize_help(&mut command, "cli");
+    command.error(ErrorKind::InvalidValue, message.into())
 }
 
 #[cfg(test)]

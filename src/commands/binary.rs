@@ -4,6 +4,7 @@ use crate::binary::{
     safe_version_component, select_asset,
 };
 use crate::commands::Cli;
+use crate::common::i18n::{text, text_with};
 use crate::core::config::Config;
 use crate::core::platform::PlatformInfo;
 use crate::ui::output::Output;
@@ -63,7 +64,7 @@ async fn search_binaries(
     let source = select_search_source(source, config.binary_sources.prefer_github)?;
     let results = client.search(&query, &source).await?;
     if results.is_empty() {
-        output.info("No matching repositories found.");
+        output.info(&text("commands.binary.no_repositories"));
         return Ok(());
     }
     let rows = results
@@ -78,10 +79,18 @@ async fn search_binaries(
             ]
         })
         .collect::<Vec<_>>();
-    output.print_table(
-        &["Repository", "Provider", "Stars", "Description", "URL"],
-        &rows,
+    let headers = localized_binary_headers(
+        output,
+        &[
+            ("Repository", "commands.binary.table.repository"),
+            ("Provider", "commands.binary.table.provider"),
+            ("Stars", "commands.binary.table.stars"),
+            ("Description", "commands.binary.table.description"),
+            ("URL", "commands.binary.table.url"),
+        ],
     );
+    let header_refs = headers.iter().map(String::as_str).collect::<Vec<_>>();
+    output.print_table(&header_refs, &rows);
     Ok(())
 }
 
@@ -102,12 +111,31 @@ async fn show_binary_info(repo: &str, config: &Config, output: &Output) -> Resul
         version.as_deref(),
         config.binary_sources.include_prerelease,
     )
-    .context("No matching published release was found")?;
-    output.print_header("Release information");
-    output.info(&format!("Repository: {}", repository.web_url()));
-    output.info(&format!("Provider: {}", repository.provider.name()));
-    output.info(&format!("Release: {} ({})", release.name, release.tag));
-    output.info(&format!("Prerelease: {}", release.prerelease));
+    .context(text("commands.binary.release_not_found"))?;
+    output.print_header(&text("commands.binary.release_info_title"));
+    output.info(&text_with(
+        "commands.binary.repository",
+        &[("url", &repository.web_url())],
+    ));
+    output.info(&text_with(
+        "commands.binary.provider",
+        &[("provider", repository.provider.name())],
+    ));
+    output.info(&text_with(
+        "commands.binary.release",
+        &[("name", &release.name), ("tag", &release.tag)],
+    ));
+    output.info(&text_with(
+        "commands.binary.prerelease",
+        &[(
+            "status",
+            &text(if release.prerelease {
+                "ui.boolean.yes"
+            } else {
+                "ui.boolean.no"
+            }),
+        )],
+    ));
     let rows = release
         .assets
         .iter()
@@ -120,9 +148,18 @@ async fn show_binary_info(repo: &str, config: &Config, output: &Output) -> Resul
         })
         .collect::<Vec<_>>();
     if rows.is_empty() {
-        output.info("This release has no downloadable assets.");
+        output.info(&text("commands.binary.no_assets"));
     } else {
-        output.print_table(&["Asset", "Size", "URL"], &rows);
+        let headers = localized_binary_headers(
+            output,
+            &[
+                ("Asset", "commands.binary.table.asset"),
+                ("Size", "commands.binary.table.size"),
+                ("URL", "commands.binary.table.url"),
+            ],
+        );
+        let header_refs = headers.iter().map(String::as_str).collect::<Vec<_>>();
+        output.print_table(&header_refs, &rows);
     }
     Ok(())
 }
@@ -138,17 +175,24 @@ async fn install_binary(
     let releases_client = ReleaseClient::new()?;
     let releases = output
         .with_spinner(
-            &format!("Fetching releases from {}", repository.web_url()),
+            &text_with(
+                "commands.binary.fetching_releases",
+                &[("url", &repository.web_url())],
+            ),
             releases_client.releases(&repository),
         )
         .await?;
     let release = choose_release(&releases, version, config.binary_sources.include_prerelease)
-        .context("No matching published release was found")?;
+        .context(text("commands.binary.release_not_found"))?;
     let platform = PlatformInfo::detect();
     let os = platform_os(&platform);
     let arch = platform_arch(&platform);
-    let asset = select_asset(&release.assets, os, arch)
-        .context(format!("No release asset matches {os}/{arch}"))?;
+    let asset = select_asset(&release.assets, os, arch).with_context(|| {
+        text_with(
+            "commands.binary.asset_not_found",
+            &[("os", os), ("arch", arch)],
+        )
+    })?;
     let name = safe_binary_name(repository.path.rsplit('/').next().unwrap_or("binary"))?;
     install_release(&repository, release, asset, &name, config, output).await
 }
@@ -202,21 +246,24 @@ async fn install_release(
             Downloader::new(output.clone())?
                 .download_file(&value, &checksum_file)
                 .await?;
-            let text = tokio::fs::read_to_string(&checksum_file).await?;
+            let checksum_text = tokio::fs::read_to_string(&checksum_file).await?;
             let _ = tokio::fs::remove_file(&checksum_file).await;
-            parse_checksum_manifest(&text, &asset.name, kind)
-                .context("Published checksum manifest does not contain the selected asset")?
+            parse_checksum_manifest(&checksum_text, &asset.name, kind)
+                .context(text("commands.binary.checksum_asset_missing"))?
         };
         verify_checksum(&archive_path, kind, &expected).await?;
     } else {
-        output.warn("No published checksum or signature was available for this asset.");
+        output.warn(&text("commands.binary.checksum_unavailable"));
     }
 
     let install_entry = tokio::fs::symlink_metadata(&install_path).await.ok();
     if install_entry.is_some() && !is_tracked(name, config).await? {
         bail!(
-            "Refusing to replace untracked path {}",
-            install_path.display()
+            "{}",
+            text_with(
+                "commands.binary.untracked_path",
+                &[("path", &install_path.display().to_string())]
+            )
         );
     }
     if install_entry
@@ -224,15 +271,18 @@ async fn install_release(
         .is_some_and(|metadata| !metadata.is_file())
     {
         bail!(
-            "Refusing to replace a non-regular installed path {}",
-            install_path.display()
+            "{}",
+            text_with(
+                "commands.binary.non_regular_path",
+                &[("path", &install_path.display().to_string())]
+            )
         );
     }
     let old_launcher = if install_entry.is_some() {
         Some(
             tokio::fs::read(&install_path)
                 .await
-                .context("Could not preserve the existing managed launcher")?,
+                .context(text("commands.binary.preserve_launcher_failed"))?,
         )
     } else {
         None
@@ -245,11 +295,13 @@ async fn install_release(
             .join(name)
             .join(&bundle_component);
         let extraction = tempfile::tempdir_in(&staging_dir)
-            .context("Could not create archive staging directory")?;
+            .context(text("commands.binary.create_staging_failed"))?;
         Extractor::new()
             .extract(&archive_path, extraction.path())
             .await
-            .with_context(|| format!("Could not extract release archive {}", asset.name))?;
+            .with_context(|| {
+                text_with("commands.binary.extract_failed", &[("asset", &asset.name)])
+            })?;
         let files = archive_files(extraction.path())?;
         let executable = find_archive_executable(&files, name)?;
         let managed_root_path = data_root.join("installed");
@@ -258,13 +310,13 @@ async fn install_release(
         let tool_root = managed_root_path.join(name);
         tokio::fs::create_dir_all(&tool_root).await?;
         if !tool_root.canonicalize()?.starts_with(&managed_root) {
-            bail!("Managed tool path resolves outside the binary data directory");
+            bail!("{}", text("commands.binary.path_outside_data"));
         }
         if tokio::fs::symlink_metadata(&bundle_path).await.is_ok() {
-            bail!("Generated managed release path already exists; refusing to overwrite it");
+            bail!("{}", text("commands.binary.release_path_exists"));
         }
         let staged_bundle = tempfile::tempdir_in(&tool_root)
-            .context("Could not create staged managed release directory")?;
+            .context(text("commands.binary.create_release_stage_failed"))?;
         for (source, relative) in &files {
             let destination = staged_bundle.path().join(relative);
             if let Some(parent) = destination.parent() {
@@ -273,13 +325,16 @@ async fn install_release(
             tokio::fs::copy(source, &destination)
                 .await
                 .with_context(|| {
-                    format!("Could not install archive file {}", relative.display())
+                    text_with(
+                        "commands.binary.install_archive_file_failed",
+                        &[("path", &relative.display().to_string())],
+                    )
                 })?;
             set_executable_if_needed(&destination, source).await?;
         }
         tokio::fs::rename(staged_bundle.path(), &bundle_path)
             .await
-            .context("Could not atomically install the complete release bundle")?;
+            .context(text("commands.binary.install_bundle_failed"))?;
         for (_, relative) in &files {
             installed_paths.push(bundle_path.join(relative));
         }
@@ -336,21 +391,27 @@ async fn install_release(
         return Err(error);
     }
     let _ = tokio::fs::remove_file(&archive_path).await;
-    output.success(&format!("Installed {name} {}", release.tag));
-    output.info(&format!("Installed to: {}", install_path.display()));
+    output.success(&text_with(
+        "commands.binary.installed",
+        &[("name", name), ("version", &release.tag)],
+    ));
+    output.info(&text_with(
+        "commands.binary.installed_to",
+        &[("path", &install_path.display().to_string())],
+    ));
     Ok(())
 }
 
 async fn verify_checksum(path: &Path, kind: ChecksumKind, expected: &str) -> Result<()> {
     let bytes = tokio::fs::read(path)
         .await
-        .context("Could not read downloaded asset")?;
+        .context(text("commands.binary.read_asset_failed"))?;
     let actual = match kind {
         ChecksumKind::Sha256 => format!("{:x}", Sha256::digest(&bytes)),
         ChecksumKind::Sha512 => format!("{:x}", Sha512::digest(&bytes)),
     };
     if !actual.eq_ignore_ascii_case(expected) {
-        bail!("Published checksum verification failed for downloaded asset");
+        bail!("{}", text("commands.binary.checksum_failed"));
     }
     Ok(())
 }
@@ -364,14 +425,14 @@ fn archive_files(root: &Path) -> Result<Vec<(PathBuf, PathBuf)>> {
             continue;
         }
         if entry.file_type().is_symlink() {
-            bail!("Release archive contains a symbolic link; refusing unsafe extraction");
+            bail!("{}", text("commands.binary.archive_symlink"));
         }
         if !entry.file_type().is_file() {
-            bail!("Release archive contains a special file");
+            bail!("{}", text("commands.binary.archive_special_file"));
         }
         let canonical = entry.path().canonicalize()?;
         if !canonical.starts_with(&canonical_root) {
-            bail!("Release archive path escapes its staging directory");
+            bail!("{}", text("commands.binary.archive_path_escape"));
         }
         files.push((
             entry.path().to_path_buf(),
@@ -380,7 +441,7 @@ fn archive_files(root: &Path) -> Result<Vec<(PathBuf, PathBuf)>> {
     }
     files.sort_by(|left, right| left.1.cmp(&right.1));
     if files.is_empty() {
-        bail!("Release archive contains no regular files");
+        bail!("{}", text("commands.binary.archive_empty"));
     }
     Ok(files)
 }
@@ -409,7 +470,10 @@ fn find_archive_executable(files: &[(PathBuf, PathBuf)], name: &str) -> Result<P
             return Ok(candidates[0].0.clone());
         }
     }
-    bail!("Release archive does not contain an unambiguous executable named {name}")
+    bail!(
+        "{}",
+        text_with("commands.binary.executable_ambiguous", &[("name", name)])
+    )
 }
 
 async fn set_executable(path: &Path) -> Result<()> {
@@ -450,7 +514,9 @@ fn launcher_name(name: &str, _archive: bool) -> String {
 }
 
 fn write_launcher(path: &Path, bundle: &Path, executable: &Path) -> Result<()> {
-    let parent = path.parent().context("Launcher path has no parent")?;
+    let parent = path
+        .parent()
+        .context(text("commands.binary.launcher_parent_missing"))?;
     let mut staged = tempfile::NamedTempFile::new_in(parent)?;
     #[cfg(unix)]
     {
@@ -482,7 +548,9 @@ fn write_launcher(path: &Path, bundle: &Path, executable: &Path) -> Result<()> {
 }
 
 fn restore_launcher(path: &Path, contents: &[u8]) -> Result<()> {
-    let parent = path.parent().context("Launcher path has no parent")?;
+    let parent = path
+        .parent()
+        .context(text("commands.binary.launcher_parent_missing"))?;
     let mut staged = tempfile::NamedTempFile::new_in(parent)?;
     staged.write_all(contents)?;
     #[cfg(unix)]
@@ -539,7 +607,7 @@ async fn managed_path_is_safe(path: &Path, name: &str, config: &Config) -> Resul
 async fn list_binaries(config: &Config, output: &Output) -> Result<()> {
     let entries = read_installed(config).await?;
     if entries.is_empty() {
-        output.info("No binaries installed yet.");
+        output.info(&text("commands.binary.none_installed"));
         return Ok(());
     }
     let rows = entries
@@ -553,7 +621,17 @@ async fn list_binaries(config: &Config, output: &Output) -> Result<()> {
             ]
         })
         .collect::<Vec<_>>();
-    output.print_table(&["Binary", "Version", "Repository", "Installed"], &rows);
+    let headers = localized_binary_headers(
+        output,
+        &[
+            ("Binary", "commands.binary.table.binary"),
+            ("Version", "commands.binary.table.version"),
+            ("Repository", "commands.binary.table.repository"),
+            ("Installed", "commands.binary.table.installed"),
+        ],
+    );
+    let header_refs = headers.iter().map(String::as_str).collect::<Vec<_>>();
+    output.print_table(&header_refs, &rows);
     Ok(())
 }
 
@@ -570,6 +648,17 @@ fn render_installed_date(value: Option<&str>, format: crate::ui::output::OutputF
         .unwrap_or_else(|_| "Unknown".to_owned())
 }
 
+fn localized_binary_headers(output: &Output, headers: &[(&str, &str)]) -> Vec<String> {
+    if output.format == crate::ui::output::OutputFormat::Table {
+        headers.iter().map(|(_, key)| text(key)).collect()
+    } else {
+        headers
+            .iter()
+            .map(|(source, _)| (*source).to_owned())
+            .collect()
+    }
+}
+
 async fn update_binaries(name: Option<&str>, config: &Config, output: &Output) -> Result<()> {
     let entries = read_installed(config).await?;
     let selected = entries
@@ -578,22 +667,28 @@ async fn update_binaries(name: Option<&str>, config: &Config, output: &Output) -
         .collect::<Vec<_>>();
     if selected.is_empty() {
         if let Some(name) = name {
-            bail!("Binary {name} is not tracked as installed");
+            bail!(
+                "{}",
+                text_with("commands.binary.not_tracked_installed", &[("name", name)])
+            );
         }
-        output.info("No tracked binaries are installed.");
+        output.info(&text("commands.binary.none_tracked"));
         return Ok(());
     }
     for (binary_name, info) in selected {
         let repository_text = info["repository"]
             .as_str()
-            .context("Tracked binary has no repository")?;
+            .context(text("commands.binary.tracked_repository_missing"))?;
         let (repository, _) = parse_repository_version(repository_text)?;
         let releases = ReleaseClient::new()?.releases(&repository).await?;
         let latest = choose_release(&releases, None, config.binary_sources.include_prerelease)
-            .context("No published release was found")?;
+            .context(text("commands.binary.release_not_found"))?;
         let current = info["version"].as_str().unwrap_or("");
         if latest.tag.trim_start_matches('v') == current.trim_start_matches('v') {
-            output.info(&format!("{binary_name} is already up to date ({current})."));
+            output.info(&text_with(
+                "commands.binary.up_to_date",
+                &[("name", &binary_name), ("version", current)],
+            ));
             continue;
         }
         install_release_for_update(&repository, latest, &binary_name, config, output).await?;
@@ -611,8 +706,12 @@ async fn install_release_for_update(
     let platform = PlatformInfo::detect();
     let os = platform_os(&platform);
     let arch = platform_arch(&platform);
-    let asset =
-        select_asset(&release.assets, os, arch).context("No compatible update asset found")?;
+    let asset = select_asset(&release.assets, os, arch).with_context(|| {
+        text_with(
+            "commands.binary.asset_not_found",
+            &[("os", os), ("arch", arch)],
+        )
+    })?;
     install_release(repository, release, asset, name, config, output).await
 }
 
@@ -620,7 +719,10 @@ async fn remove_binary(name: &str, config: &Config, output: &Output) -> Result<(
     let name = safe_binary_name(name)?;
     let mut entries = read_installed(config).await?;
     let Some(info) = entries.remove(&name) else {
-        bail!("Binary {name} is not tracked; refusing to remove an untracked path");
+        bail!(
+            "{}",
+            text_with("commands.binary.not_tracked_remove", &[("name", &name)])
+        );
     };
     let mut paths = info
         .get("installed_paths")
@@ -643,14 +745,20 @@ async fn remove_binary(name: &str, config: &Config, output: &Output) -> Result<(
     }
     for path in &paths {
         if !managed_path_is_safe(path, &name, config).await? {
-            bail!("Tracked path for {name} is outside its managed install directories");
+            bail!(
+                "{}",
+                text_with(
+                    "commands.binary.path_outside_install_dirs",
+                    &[("name", &name)]
+                )
+            );
         }
     }
     for path in paths {
         match tokio::fs::symlink_metadata(&path).await {
             Ok(_) => tokio::fs::remove_file(&path)
                 .await
-                .context("Could not remove tracked binary file")?,
+                .context(text("commands.binary.remove_failed"))?,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(error.into()),
         }
@@ -660,7 +768,7 @@ async fn remove_binary(name: &str, config: &Config, output: &Output) -> Result<(
         Ok(())
     })
     .await?;
-    output.success(&format!("Removed {name}"));
+    output.success(&text_with("commands.binary.removed", &[("name", &name)]));
     Ok(())
 }
 
@@ -678,7 +786,7 @@ async fn read_installed(config: &Config) -> Result<InstalledTable> {
     value
         .as_table()
         .cloned()
-        .context("Installed binary state must be a TOML table")
+        .context(text("commands.binary.state_not_table"))
 }
 
 async fn is_tracked(name: &str, config: &Config) -> Result<bool> {
@@ -785,7 +893,7 @@ async fn save_installed(
         .persist(&file)
         .map_err(|error| error.error)
         .map(|_| ())
-        .context("Could not atomically update binary tracking state")
+        .context(text("commands.binary.update_state_failed"))
 }
 
 fn parse_repository_version(input: &str) -> Result<(Repository, Option<String>)> {

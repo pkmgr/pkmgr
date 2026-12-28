@@ -196,8 +196,9 @@ async fn execute_runtime(
             let installer = LanguageInstaller::new(language.to_owned(), output.clone(), config)?;
             let versions = installer.list_installed_versions().await?;
             if versions.is_empty() {
-                output.info(&format!(
-                    "No pkmgr-managed {language} versions are installed"
+                output.info(&crate::common::i18n::text_with(
+                    "commands.language.no_versions",
+                    &[("language", language)],
                 ));
             } else {
                 output.print_list(&versions);
@@ -212,9 +213,13 @@ async fn execute_runtime(
             let resolved = VersionResolver::new(language.to_owned())
                 .resolve_version(cli.version.clone())
                 .await?;
-            output.info(&format!(
-                "Current {language} version: {} ({})",
-                resolved.version, resolved.description
+            output.info(&crate::common::i18n::text_with(
+                "commands.language.current_version",
+                &[
+                    ("language", language),
+                    ("version", &resolved.version),
+                    ("description", &resolved.description),
+                ],
             ));
             Ok(())
         }
@@ -336,7 +341,13 @@ fn package_command(
         }
         ("php", PackageOperation::Search(query)) => ("composer", vec!["search".into(), query]),
         ("php", PackageOperation::Info(package)) => ("composer", vec!["show".into(), package]),
-        ("java", _) => bail!("{missing}"),
+        ("java", _) => bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "commands.language.ecosystem_unavailable",
+                &[("ecosystem", missing)]
+            )
+        ),
         ("dotnet", PackageOperation::Install(packages)) => (
             "dotnet",
             prefixed(["tool", "install", "--global"], packages),
@@ -364,7 +375,13 @@ fn package_command(
         }
         ("lua", PackageOperation::Search(query)) => ("luarocks", vec!["search".into(), query]),
         ("lua", PackageOperation::Info(package)) => ("luarocks", vec!["show".into(), package]),
-        (_, _) => bail!("Unsupported language package ecosystem: {language}"),
+        (_, _) => bail!(
+            "{}",
+            crate::common::i18n::text_with(
+                "commands.language.unsupported_ecosystem",
+                &[("language", language)]
+            )
+        ),
     };
     // Network and package-manager state are owned by the corresponding ecosystem tool.
     Ok((
@@ -395,7 +412,10 @@ fn prefixed<const N: usize>(prefix: [&str; N], values: Vec<String>) -> Vec<Strin
 
 fn go_packages(packages: Vec<String>) -> Result<Vec<String>> {
     if packages.len() != 1 {
-        bail!("Go installs one module per command; provide exactly one package");
+        bail!(
+            "{}",
+            crate::common::i18n::text("commands.language.go_single_package")
+        );
     }
     let package = packages.into_iter().next().unwrap_or_default();
     let module = if package.contains('@') {
@@ -425,10 +445,12 @@ async fn run_captured(
         .env("NO_COLOR", "1")
         .env("CLICOLOR", "0")
         .env("FORCE_COLOR", "0");
-    let result = command
-        .output()
-        .await
-        .with_context(|| format!("{unavailable}: {program} not found"))?;
+    let result = command.output().await.with_context(|| {
+        crate::common::i18n::text_with(
+            "commands.language.runtime_missing",
+            &[("message", unavailable), ("program", program)],
+        )
+    })?;
     if !result.status.success() {
         let detail = String::from_utf8_lossy(&result.stderr).trim().to_owned();
         bail!(

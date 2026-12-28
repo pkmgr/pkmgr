@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/pkmgr/pkmgr/actions/workflows/ci.yml/badge.svg)](https://github.com/pkmgr/pkmgr/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/pkmgr/pkmgr)](https://github.com/pkmgr/pkmgr/releases)
-[![License](https://img.shields.io/github/license/pkmgr/pkmgr)](LICENSE.md)
+[![License](https://img.shields.io/badge/license-MIT%20source%20%7C%20GPL--3.0%20binaries-blue.svg)](LICENSE.md)
 [![Docs](https://img.shields.io/badge/docs-repository-blue)](https://github.com/pkmgr/pkmgr/tree/main/docs)
 
 ## About
@@ -159,6 +159,16 @@ before changes are made or a script is written. JSON and TOML exports preserve
 profile data without executing it. Review profile contents before applying
 package selections.
 
+### Languages
+
+pkmgr translates its command-line and interactive text into Arabic (`ar`),
+Belarusian (`be`), Bengali (`bn`), Chinese (`zh`), English (`en`), French
+(`fr`), German (`de`), Italian (`it`), Japanese (`ja`), Korean (`ko`), Persian
+(`fa`), Polish (`pl`), Portuguese (`pt`), Russian (`ru`), Spanish (`es`),
+Thai (`th`), and Ukrainian (`uk`). `LANG`, `LC_ALL`, and `LC_MESSAGES` select
+the message language; `LC_NUMERIC` selects number formatting, and `LC_TIME`
+selects date and time formatting.
+
 Environment variables that affect runtime behavior:
 
 - `PKMGR_CONFIG__<SECTION>__<KEY>`: override an existing TOML setting by its
@@ -193,8 +203,10 @@ Environment variables that affect runtime behavior:
 - `PATH`: locates native package tools and commands used by shell integration.
 - `USER` or `USERNAME`: fallback username lookup for shell detection;
   `ProgramFiles`: Windows system-scope binary installation directory.
-- `LANG`, `LC_ALL`, and `LC_NUMERIC`: select the locale used for human-readable
-  number grouping.
+- `LANG`, `LC_ALL`, and `LC_MESSAGES`: select the message language.
+- `LC_NUMERIC`: selects locale-aware number grouping; `LC_TIME` selects date
+  and time formatting. `TZ` selects the local time zone when valid; otherwise
+  pkmgr uses the operating system's time zone.
 - `COLORTERM=truecolor` or `COLORTERM=24bit`: enables true-color TUI output
   when ANSI color is otherwise allowed.
 - `VIRTUAL_ENV`: when set, Python package installs use the active environment;

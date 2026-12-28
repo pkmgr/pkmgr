@@ -14,7 +14,10 @@ impl ThemeMode {
             "dark" => Ok(Self::Dark),
             "light" => Ok(Self::Light),
             "auto" => Ok(Self::Auto),
-            _ => anyhow::bail!("invalid theme `{value}`; expected dark, light, or auto"),
+            _ => anyhow::bail!(
+                "{}",
+                crate::common::i18n::text_with("ui.errors.invalid_theme", &[("value", value)])
+            ),
         }
     }
 

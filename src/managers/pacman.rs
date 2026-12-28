@@ -21,7 +21,10 @@ impl PacmanManager {
         #[cfg(unix)]
         if needs_admin && unsafe { libc::geteuid() != 0 } {
             bail!(
-                "This operation requires administrator privileges. Rerun it explicitly, for example: sudo pkmgr --global install <package>"
+                "{}",
+                crate::common::i18n::text(
+                    "domain.managers.pacman.this.operation.requires.administrator.privileges.rerun"
+                )
             );
         }
         #[cfg(not(unix))]
@@ -33,14 +36,19 @@ impl PacmanManager {
         cmd.arg("--noconfirm"); // Auto-confirm
         cmd.env("LANG", "C"); // English output
 
-        let output = cmd
-            .output()
-            .await
-            .context("Failed to execute pacman command")?;
+        let output = cmd.output().await.context(crate::common::i18n::text(
+            "domain.managers.pacman.failed.to.execute.pacman.command",
+        ))?;
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            bail!("Pacman command failed: {}", stderr);
+            bail!(
+                "{}",
+                crate::common::i18n::text_with(
+                    "domain.managers.pacman.command_failed",
+                    &[("manager", "Pacman"), ("details", stderr.trim())]
+                )
+            );
         }
 
         Ok(String::from_utf8_lossy(&output.stdout).to_string())

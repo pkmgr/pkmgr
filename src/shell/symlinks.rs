@@ -34,7 +34,7 @@ impl SymlinkManager {
         ))?;
 
         self.output
-            .section("🔗 Setting up language command symlinks");
+            .section(&crate::common::i18n::text("shell.symlinks.setup_title"));
 
         // Define all the symlinks to create according to CLAUDE.md spec
         let symlinks = vec![
@@ -81,27 +81,31 @@ impl SymlinkManager {
             if symlink_path.exists() {
                 if let Ok(target) = fs::read_link(&symlink_path) {
                     if target == pkmgr_binary {
-                        self.output.info(&format!(
-                            "  {} {} → {} (already exists)",
-                            emoji,
-                            command,
-                            target.display()
+                        self.output.info(&crate::common::i18n::text_with(
+                            "shell.symlinks.already_exists",
+                            &[
+                                ("emoji", emoji),
+                                ("command", command),
+                                ("path", &target.display().to_string()),
+                            ],
                         ));
                         skipped_count += 1;
                         continue;
                     } else {
-                        self.output.warn(&format!(
-                            "  {} {} → {} (different target, replacing)",
-                            emoji,
-                            command,
-                            target.display()
+                        self.output.warn(&crate::common::i18n::text_with(
+                            "shell.symlinks.replacing_target",
+                            &[
+                                ("emoji", emoji),
+                                ("command", command),
+                                ("path", &target.display().to_string()),
+                            ],
                         ));
                         fs::remove_file(&symlink_path)?;
                     }
                 } else {
-                    self.output.warn(&format!(
-                        "  {} {} (not a symlink, replacing)",
-                        emoji, command
+                    self.output.warn(&crate::common::i18n::text_with(
+                        "shell.symlinks.replacing_non_link",
+                        &[("emoji", emoji), ("command", command)],
                     ));
                     fs::remove_file(&symlink_path)?;
                 }
@@ -114,26 +118,28 @@ impl SymlinkManager {
                 pkmgr_binary.display()
             ))?;
 
-            self.output.success(&format!(
-                "  {} {} → {}",
-                emoji,
-                command,
-                pkmgr_binary.display()
+            self.output.success(&crate::common::i18n::text_with(
+                "shell.symlinks.created",
+                &[
+                    ("emoji", emoji),
+                    ("command", command),
+                    ("path", &pkmgr_binary.display().to_string()),
+                ],
             ));
             created_count += 1;
         }
 
         // Summary
         if created_count > 0 {
-            self.output.success(&format!(
-                "✨ Created {} symlinks",
-                self.output.format_count(created_count as u64)
+            self.output.success(&crate::common::i18n::text_with(
+                "shell.symlinks.created_count",
+                &[("count", &self.output.format_count(created_count as u64))],
             ));
         }
         if skipped_count > 0 {
-            self.output.info(&format!(
-                "ℹ️  Skipped {} existing symlinks",
-                self.output.format_count(skipped_count as u64)
+            self.output.info(&crate::common::i18n::text_with(
+                "shell.symlinks.skipped_count",
+                &[("count", &self.output.format_count(skipped_count as u64))],
             ));
         }
 
@@ -148,10 +154,13 @@ impl SymlinkManager {
     }
 
     fn remove_symlinks_at(&self, pkmgr_binary: &Path, symlink_dir: &Path) -> Result<()> {
-        self.output.section("🗑️ Removing language command symlinks");
+        self.output
+            .section(&crate::common::i18n::text("shell.symlinks.remove_title"));
 
         if !symlink_dir.exists() {
-            self.output.info("No symlinks directory found");
+            self.output.info(&crate::common::i18n::text(
+                "shell.symlinks.directory_missing",
+            ));
             return Ok(());
         }
 
@@ -167,21 +176,22 @@ impl SymlinkManager {
                 && target == pkmgr_binary
             {
                 fs::remove_file(&path)?;
-                self.output.success(&format!(
-                    "  🗑️ Removed {}",
-                    path.file_name().unwrap().to_string_lossy()
+                self.output.success(&crate::common::i18n::text_with(
+                    "shell.symlinks.removed",
+                    &[("name", &path.file_name().unwrap().to_string_lossy())],
                 ));
                 removed_count += 1;
             }
         }
 
         if removed_count > 0 {
-            self.output.success(&format!(
-                "✨ Removed {} symlinks",
-                self.output.format_count(removed_count as u64)
+            self.output.success(&crate::common::i18n::text_with(
+                "shell.symlinks.removed_count",
+                &[("count", &self.output.format_count(removed_count as u64))],
             ));
         } else {
-            self.output.info("No pkmgr symlinks found to remove");
+            self.output
+                .info(&crate::common::i18n::text("shell.symlinks.none_to_remove"));
         }
 
         Ok(())
@@ -218,7 +228,10 @@ impl SymlinkManager {
             }
         }
 
-        bail!("Could not find pkmgr binary. Please ensure pkmgr is installed and in PATH.")
+        bail!(
+            "{}",
+            crate::common::i18n::text("shell.symlinks.binary_not_found")
+        )
     }
 
     /// Get the directory where symlinks should be created
@@ -231,7 +244,10 @@ impl SymlinkManager {
         if let Some(home) = dirs::home_dir() {
             Ok(home.join(".local/bin"))
         } else {
-            bail!("Could not determine home directory")
+            bail!(
+                "{}",
+                crate::common::i18n::text("shell.symlinks.home_not_found")
+            )
         }
     }
 
@@ -243,16 +259,22 @@ impl SymlinkManager {
         let symlink_dir_str = symlink_dir.to_string_lossy();
 
         if path_dirs.contains(&symlink_dir_str.as_ref()) {
-            self.output
-                .success(&format!("✅ {} is in PATH", symlink_dir.display()));
-        } else {
-            self.output
-                .warn(&format!("⚠️  {} is not in PATH", symlink_dir.display()));
-            self.output.info(&format!(
-                "💡 Add to PATH: export PATH=\"{}:$PATH\"",
-                symlink_dir.display()
+            self.output.success(&crate::common::i18n::text_with(
+                "shell.symlinks.in_path",
+                &[("path", &symlink_dir.display().to_string())],
             ));
-            self.output.info("💡 Or run: eval $(pkmgr shell add)");
+        } else {
+            self.output.warn(&crate::common::i18n::text_with(
+                "shell.symlinks.not_in_path",
+                &[("path", &symlink_dir.display().to_string())],
+            ));
+            self.output.info(&crate::common::i18n::text_with(
+                "shell.symlinks.add_path_hint",
+                &[("path", &symlink_dir.display().to_string())],
+            ));
+            self.output.info(&crate::common::i18n::text(
+                "shell.symlinks.add_path_command",
+            ));
         }
 
         Ok(())
@@ -266,10 +288,13 @@ impl SymlinkManager {
     }
 
     fn list_symlinks_at(&self, pkmgr_binary: &Path, symlink_dir: &Path) -> Result<()> {
-        self.output.section("🔗 Language Command Symlinks");
+        self.output
+            .section(&crate::common::i18n::text("shell.symlinks.list_title"));
 
         if !symlink_dir.exists() {
-            self.output.info("No symlinks directory found");
+            self.output.info(&crate::common::i18n::text(
+                "shell.symlinks.directory_missing",
+            ));
             return Ok(());
         }
 
@@ -289,19 +314,25 @@ impl SymlinkManager {
         }
 
         if symlinks.is_empty() {
-            self.output.info("No pkmgr symlinks found");
             self.output
-                .info("Run 'pkmgr shell setup' to create symlinks");
+                .info(&crate::common::i18n::text("shell.symlinks.none_found"));
+            self.output
+                .info(&crate::common::i18n::text("shell.symlinks.create_hint"));
         } else {
             symlinks.sort();
-            self.output.info(&format!(
-                "Found {} symlinks in {}:",
-                symlinks.len(),
-                symlink_dir.display()
+            self.output.info(&crate::common::i18n::text_with(
+                "shell.symlinks.found_count",
+                &[
+                    ("count", &symlinks.len().to_string()),
+                    ("path", &symlink_dir.display().to_string()),
+                ],
             ));
 
             for symlink in symlinks {
-                self.output.info(&format!("  🔗 {}", symlink));
+                self.output.info(&crate::common::i18n::text_with(
+                    "shell.symlinks.entry",
+                    &[("name", &symlink)],
+                ));
             }
         }
 
