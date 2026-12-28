@@ -13,6 +13,67 @@ pub mod pacman;
 pub mod scoop;
 pub mod winget;
 
+pub(crate) fn package_result_message(
+    language: &str,
+    installing: bool,
+    packages: &[String],
+    errors: &[(String, String)],
+) -> String {
+    packages
+        .iter()
+        .map(|package| {
+            let failed = errors.iter().find(|(name, _)| name == package);
+            let key = match (installing, failed.is_some()) {
+                (true, true) => "commands.install.failed",
+                (true, false) => "commands.install.success",
+                (false, true) => "commands.remove.failed",
+                (false, false) => "commands.remove.success",
+            };
+            let reason = failed.map_or("", |(_, reason)| reason.as_str());
+            crate::common::i18n::text_with_for(
+                language,
+                key,
+                &[("package", package), ("reason", reason)],
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+pub(crate) fn package_upgrade_message(
+    language: &str,
+    packages: Option<&[String]>,
+    error: Option<&str>,
+) -> String {
+    let Some(packages) = packages.filter(|packages| !packages.is_empty()) else {
+        return error.map_or_else(
+            || crate::common::i18n::text_for(language, "commands.update.all_updated"),
+            |reason| {
+                crate::common::i18n::text_with_for(
+                    language,
+                    "commands.update.error",
+                    &[("reason", reason)],
+                )
+            },
+        );
+    };
+    packages
+        .iter()
+        .map(|package| {
+            let (key, reason) = match error {
+                Some(reason) => ("commands.update.package_failed", reason),
+                None => ("commands.update.package_success", ""),
+            };
+            crate::common::i18n::text_with_for(
+                language,
+                key,
+                &[("package", package), ("reason", reason)],
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 pub(crate) fn validate_package_argument(value: &str, allow_whitespace: bool) -> Result<()> {
     if value.trim().is_empty()
         || value.trim_start().starts_with('-')
@@ -40,9 +101,11 @@ pub struct PackageManagerFactory;
 
 impl PackageManagerFactory {
     pub fn create(platform_info: &PlatformInfo) -> Result<Box<dyn PackageManager>> {
-        let primary_manager = platform_info
-            .primary_package_manager()
-            .ok_or_else(|| anyhow::anyhow!("No package manager detected"))?;
+        let primary_manager = platform_info.primary_package_manager().ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text(
+                "domain.doctors.checker.message.no.package.manager.detected"
+            ))
+        })?;
 
         match primary_manager {
             PlatformPackageManager::Apt => Ok(Box::new(apt::AptManager::new())),
@@ -128,6 +191,23 @@ mod tests {
                 .expect("missing manager error")
                 .to_string()
                 .contains("No package manager")
+        );
+    }
+
+    #[test]
+    fn package_result_messages_follow_the_requested_locale() {
+        let packages = vec!["demo".to_owned()];
+        assert_eq!(
+            package_result_message("es", true, &packages, &[]),
+            "✅ Se instaló demo"
+        );
+        assert_eq!(
+            package_result_message("es", false, &packages, &[("demo".into(), "falló".into())]),
+            "❌ No se pudo eliminar demo: falló"
+        );
+        assert_eq!(
+            package_upgrade_message("es", None, None),
+            "Todos los paquetes se actualizaron correctamente"
         );
     }
 

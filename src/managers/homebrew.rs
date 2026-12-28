@@ -181,7 +181,12 @@ impl PackageManager for HomebrewManager {
 
         Ok(InstallResult {
             success: true,
-            message: "Successfully installed packages".to_string(),
+            message: super::package_result_message(
+                crate::common::i18n::current_language(),
+                true,
+                packages,
+                &[],
+            ),
             packages_installed: packages.to_vec(),
         })
     }
@@ -197,7 +202,12 @@ impl PackageManager for HomebrewManager {
 
         Ok(InstallResult {
             success: true,
-            message: "Successfully removed packages".to_string(),
+            message: super::package_result_message(
+                crate::common::i18n::current_language(),
+                false,
+                packages,
+                &[],
+            ),
             packages_installed: packages.to_vec(),
         })
     }
@@ -225,7 +235,11 @@ impl PackageManager for HomebrewManager {
 
         Ok(InstallResult {
             success: true,
-            message: "System upgraded successfully".to_string(),
+            message: super::package_upgrade_message(
+                crate::common::i18n::current_language(),
+                packages,
+                None,
+            ),
             packages_installed: packages.map(|p| p.to_vec()).unwrap_or_default(),
         })
     }

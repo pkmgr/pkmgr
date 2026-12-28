@@ -187,6 +187,7 @@ impl RepositoryManager {
                                 Some(enabled) => repo.enabled = enabled,
                                 None if !value.trim().is_empty() => {
                                     log::warn!(
+                                        target: crate::core::logging::event_ids::REPOSITORY_ENABLED_INVALID,
                                         "Ignoring unrecognized enabled value for repo {}",
                                         repo.name
                                     );
@@ -483,8 +484,12 @@ impl RepositoryManager {
         let content = fs::read_to_string(path).context(crate::common::i18n::text(
             "domain.repos.manager.reading.etc.pacman.conf",
         ))?;
-        let updated = remove_managed_repo_section(&content, repo_name)?
-            .ok_or_else(|| anyhow::anyhow!("Managed repository '{repo_name}' was not found"))?;
+        let updated = remove_managed_repo_section(&content, repo_name)?.ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text_with(
+                "domain.repos.manager.managed.repository.repo.name.was.not.found",
+                &[("repo_name", repo_name)],
+            ))
+        })?;
         replace_file_atomically(path, updated.as_bytes())?;
         self.output.info(&crate::common::i18n::text_with(
             "domain.repos.manager.removed.repository.repo.name",
@@ -557,7 +562,12 @@ impl RepositoryManager {
                     "domain.repos.manager.repository.configuration.is.not.supported.for.package.m"
                 )
             ),
-        }
+        }?;
+        log::info!(
+            target: crate::core::logging::event_ids::SECURITY_REPOSITORY_ADDED,
+            "Repository trust configuration changed"
+        );
+        Ok(())
     }
 
     /// Write APT repository configuration

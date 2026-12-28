@@ -97,13 +97,18 @@ impl IsoVerifier {
             None => iso_path
                 .file_name()
                 .and_then(|name| name.to_str())
-                .ok_or_else(|| anyhow::anyhow!("Invalid ISO filename"))?,
+                .ok_or_else(|| {
+                    anyhow::anyhow!(crate::common::i18n::text("messages.iso_invalid_filename"))
+                })?,
         };
 
         // Find the checksum for our ISO
-        let expected_checksum = checksums
-            .get(iso_filename)
-            .ok_or_else(|| anyhow::anyhow!("No checksum found for {}", iso_filename))?;
+        let expected_checksum = checksums.get(iso_filename).ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text_with(
+                "messages.iso_checksum_missing",
+                &[("file", iso_filename)],
+            ))
+        })?;
 
         // Calculate the actual checksum
         let actual_checksum = self.output.with_spinner_sync(

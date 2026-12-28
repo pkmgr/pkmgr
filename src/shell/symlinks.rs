@@ -28,9 +28,9 @@ impl SymlinkManager {
 
     fn setup_symlinks_at(&self, pkmgr_binary: &Path, symlink_dir: &Path) -> Result<()> {
         // Ensure the symlink directory exists
-        fs::create_dir_all(symlink_dir).context(format!(
-            "Failed to create directory: {}",
-            symlink_dir.display()
+        fs::create_dir_all(symlink_dir).context(crate::common::i18n::text_with(
+            "shell.symlinks.create_directory_failed",
+            &[("path", &symlink_dir.display().to_string())],
         ))?;
 
         self.output
@@ -112,10 +112,12 @@ impl SymlinkManager {
             }
 
             // Create the symlink
-            symlink(pkmgr_binary, &symlink_path).context(format!(
-                "Failed to create symlink: {} → {}",
-                symlink_path.display(),
-                pkmgr_binary.display()
+            symlink(pkmgr_binary, &symlink_path).context(crate::common::i18n::text_with(
+                "shell.symlinks.create_failed",
+                &[
+                    ("link", &symlink_path.display().to_string()),
+                    ("target", &pkmgr_binary.display().to_string()),
+                ],
             ))?;
 
             self.output.success(&crate::common::i18n::text_with(
@@ -131,14 +133,16 @@ impl SymlinkManager {
 
         // Summary
         if created_count > 0 {
-            self.output.success(&crate::common::i18n::text_with(
+            self.output.success(&crate::common::i18n::plural(
                 "shell.symlinks.created_count",
+                created_count as f64,
                 &[("count", &self.output.format_count(created_count as u64))],
             ));
         }
         if skipped_count > 0 {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "shell.symlinks.skipped_count",
+                skipped_count as f64,
                 &[("count", &self.output.format_count(skipped_count as u64))],
             ));
         }
@@ -185,8 +189,9 @@ impl SymlinkManager {
         }
 
         if removed_count > 0 {
-            self.output.success(&crate::common::i18n::text_with(
+            self.output.success(&crate::common::i18n::plural(
                 "shell.symlinks.removed_count",
+                removed_count as f64,
                 &[("count", &self.output.format_count(removed_count as u64))],
             ));
         } else {
@@ -320,8 +325,9 @@ impl SymlinkManager {
                 .info(&crate::common::i18n::text("shell.symlinks.create_hint"));
         } else {
             symlinks.sort();
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "shell.symlinks.found_count",
+                symlinks.len() as f64,
                 &[
                     ("count", &symlinks.len().to_string()),
                     ("path", &symlink_dir.display().to_string()),

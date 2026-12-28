@@ -26,12 +26,10 @@ impl ErrorAnalyzer {
         let analyses = analyze_error(stdout, stderr, exit_code, Some(&platform_str));
 
         if !analyses.is_empty() {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.recoveries.analyzer.found.potential.fixes",
-                &[(
-                    "value0",
-                    &self.output.format_count(analyses.len() as u64).to_string(),
-                )],
+                analyses.len() as f64,
+                &[],
             ));
         }
 

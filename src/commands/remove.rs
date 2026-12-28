@@ -57,8 +57,7 @@ pub async fn execute(
     let normalizer = PackageNormalizer::new();
 
     // Track successful and failed removals
-    let mut removed = Vec::new();
-    let mut failed = Vec::new();
+    let mut failed = false;
 
     for package in &packages {
         // Normalize package name
@@ -101,13 +100,12 @@ pub async fn execute(
                         "commands.remove.success",
                         &[("package", package)],
                     ));
-                    removed.push(package.clone());
                 } else {
                     output.error(&crate::common::i18n::text_with(
                         "commands.remove.failed",
                         &[("package", package), ("reason", &result.message)],
                     ));
-                    failed.push(package.clone());
+                    failed = true;
                 }
             }
             Err(e) => {
@@ -115,32 +113,12 @@ pub async fn execute(
                     "commands.remove.error",
                     &[("package", package), ("reason", &e.to_string())],
                 ));
-                failed.push(package.clone());
+                failed = true;
             }
         }
     }
 
-    // Summary
-    output.print_header(&crate::common::i18n::text("commands.remove.summary_header"));
-
-    if !removed.is_empty() {
-        output.success(&crate::common::i18n::text_with(
-            "commands.remove.summary_success",
-            &[
-                ("count", &output.format_count(removed.len() as u64)),
-                ("packages", &removed.join(", ")),
-            ],
-        ));
-    }
-
-    if !failed.is_empty() {
-        output.error(&crate::common::i18n::text_with(
-            "commands.remove.summary_failed",
-            &[
-                ("count", &output.format_count(failed.len() as u64)),
-                ("packages", &failed.join(", ")),
-            ],
-        ));
+    if failed {
         return Err(anyhow::anyhow!(
             "{}",
             crate::common::i18n::text("commands.remove.failed_error")

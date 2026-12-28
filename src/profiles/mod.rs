@@ -228,6 +228,10 @@ impl Profile {
             "domain.profiles.mod.failed.to.write.profile.file",
         ))?;
         set_profile_permissions(&path, 0o600)?;
+        log::info!(
+            target: crate::core::logging::event_ids::PROFILE_SAVED,
+            "Profile saved"
+        );
         Ok(())
     }
 

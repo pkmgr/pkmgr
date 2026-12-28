@@ -200,8 +200,9 @@ fn show_templates(output: &Output) -> Result<()> {
             + profile.packages.binaries.len();
 
         if pkg_count > 0 {
-            output.info(&crate::common::i18n::text_with(
+            output.info(&crate::common::i18n::plural(
                 "commands.profile.template_package_count",
+                pkg_count as f64,
                 &[("count", &output.format_count(pkg_count as u64))],
             ));
         }

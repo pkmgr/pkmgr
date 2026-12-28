@@ -9,6 +9,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "알 수 없는 내보내기 형식: {format}",
+    "usb_mounted_at": "마운트 위치: {path}",
+    "back_to_device_selection": "장치 선택으로 돌아가기",
+    "cancel_action": "취소",
+    "select_iso": "ISO 선택 [1-{last}]:",
+    "iso_available_versions": "사용 가능한 버전",
+    "iso_available_flavors": "사용 가능한 종류",
+    "iso_overview": "개요",
+    "iso_current_version": "현재 버전",
+    "iso_download_command": "다운로드 명령",
+    "iso_codename": "코드명",
+    "iso_release_date": "출시일",
+    "iso_type": "유형",
+    "iso_architectures": "아키텍처",
+    "iso_downloaded": "다운로드한 ISO",
+    "iso_downloading": "ISO 다운로드 중: {distribution}",
+    "iso_removing": "ISO 제거 중: {file}",
+    "iso_verifying": "ISO 확인 중: {file}",
+    "iso_verifying_all": "모든 ISO 확인 중",
+    "iso_details": "{distribution} 세부 정보",
+    "iso_download_url_missing": "{architecture} 아키텍처의 다운로드 URL을 사용할 수 없습니다",
+    "iso_version_missing": "{distribution}의 버전 {version}을 찾을 수 없습니다",
+    "iso_no_versions": "{distribution}에 사용할 수 있는 버전이 없습니다",
+    "iso_architecture_unavailable": "요청한 아키텍처를 사용할 수 없습니다. 지원: {available}",
+    "iso_version": "버전",
+    "iso_size": "크기",
+    "iso_category_linux_desktop": "Linux 데스크톱",
+    "iso_category_linux_server": "Linux 서버",
+    "iso_category_linux_security": "Linux 보안",
+    "iso_category_linux_utility": "Linux 유틸리티",
+    "iso_category_linux_minimal": "Linux 최소 설치",
+    "iso_category_linux_specialty": "Linux 특수 목적",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "기타 OS",
+    "iso_cleaning": "오래된 ISO 파일 정리 중",
+    "iso_supported_distributions": "지원되는 Linux 배포판",
+    "iso_invalid_destination_filename": "잘못된 ISO 대상 파일 이름",
+    "iso_invalid_filename": "잘못된 ISO 파일 이름",
+    "iso_checksum_missing": "{file}의 체크섬을 찾을 수 없습니다",
+    "profile_template_not_found": "“{name}” 템플릿을 찾을 수 없습니다"
+  },
   "format": {
     "date": "%Y년 %B %d일",
     "time": "%H:%M:%S %Z",
@@ -66,6 +109,401 @@
       },
       "terabytes": {
         "other": "{count} 테라바이트"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "other": "❌ {count}개 패키지 설치 실패: {packages}"
+        },
+        "summary_success": {
+          "other": "✅ {count}개 패키지 설치됨: {packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "other": "✅ 설치된 패키지 {count}개를 찾았습니다:"
+        },
+        "more": {
+          "other": "... 그 외 {count}개 패키지"
+        },
+        "total": {
+          "other": "📊 전체: {count}개 패키지"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "other": "  {count}개 패키지 포함"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "other": "   • {category}: {count}개 패턴"
+        },
+        "expired_keys": {
+          "other": "⚠️  만료된 GPG 키 {count}개를 찾았습니다"
+        },
+        "pattern_arch": {
+          "other": "   • Arch patterns: {count}"
+        },
+        "pattern_common": {
+          "other": "   • Common patterns: {count}"
+        },
+        "pattern_debian": {
+          "other": "   • Debian patterns: {count}"
+        },
+        "pattern_fedora": {
+          "other": "   • Fedora patterns: {count}"
+        },
+        "pattern_total": {
+          "other": "   • Total patterns: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "other": "❌ {count}개 패키지 제거 실패: {packages}"
+        },
+        "summary_success": {
+          "other": "✅ {count}개 패키지 제거됨: {packages}"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "other": "\n사용 가능한 패키지: {count}"
+        }
+      },
+      "search": {
+        "found": {
+          "other": "✅ 패키지 {count}개를 찾았습니다:"
+        },
+        "more": {
+          "other": "... 그 외 {count}개 패키지"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "other": "✨ Created {count} symlinks"
+        },
+        "found_count": {
+          "other": "Found {count} symlinks in {path}:"
+        },
+        "removed_count": {
+          "other": "✨ Removed {count} symlinks"
+        },
+        "skipped_count": {
+          "other": "ℹ️  Skipped {count} existing symlinks"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "other": "   • 전체 검사: {count}"
+            }
+          },
+          "passed": {
+            "other": "   통과: {emoji} {count}"
+          },
+          "informational": {
+            "other": "   정보: {emoji} {count}"
+          },
+          "warnings": {
+            "other": "   경고: {emoji} {count}"
+          },
+          "errors": {
+            "other": "   오류: {emoji} {count}"
+          },
+          "critical": {
+            "other": "   심각: {emoji} {count}"
+          },
+          "auto": {
+            "fixable": {
+              "other": "   🔧 자동 수정 가능: {count}"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "other": "🧠 CPU: 코어 {count}개"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "other": "🔧 자동 수정 {count}개 적용 중"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "other": "저장소 {count}개 구성됨"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "other": "만료된 캐시 항목: {count}개"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "other": "USB 저장 장치 {count}개 감지됨"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "other": "{pm}의 캐시된 패키지 데이터에서 업데이트 {count}개를 사용할 수 있습니다"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "other": "보류된 패키지: {count}개"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "other": "임시 디렉터리에 파일 {count}개가 있습니다"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "other": "만료된 GPG 키: {count}개"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "other": "사용 가능한 CPU 코어: {count}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "other": "📁 전체 항목: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "other": "⏰ 만료 항목: {count}({value1}%)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "other": "📅 오래된 항목: {count}({value1}%)"
+              }
+            }
+          },
+          "items": {
+            "other": "{value0} {value1} {value2}({count}개 항목)"
+          },
+          "entries": {
+            "other": "  {value0}: {count}개 항목({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "other": "🔥 가장 많이 접근: {value0}({count}회)"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "other": "❄️  가장 적게 접근: {value0}({count}회)"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "other": "📊 전체 크기: {value0}({count}개 항목)"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "other": "⏰ 만료된 항목: {count}(정리 가능)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "other": "📅 오래된 항목: {count}({value1} 동안 접근하지 않음)"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "other": "  {value0} {value1}: {value2}({count}개 항목)"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "other": "✅ 캐시 새로 고침 완료: {count}개 항목, {value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "other": "📊 현재 캐시 크기: {value0}({count}개 항목)"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "other": "🔍 시험 실행 - 정리할 항목: {value0}({count}개)"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "other": "🔍 시험 실행 - 고아 파일 {count}개 정리 예정({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "other": "✅ 정리됨: {value0}({count}개 항목)"
+            },
+            "expired": {
+              "entries": {
+                "other": "✅ 만료 항목 정리됨: {value0}({count}개)"
+              }
+            },
+            "stale": {
+              "entries": {
+                "other": "✅ 오래된 항목 정리됨: {value0}({count}개)"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "other": "✅ 고아 파일 {count}개 정리됨({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "other": "🗑️  만료된 항목 {count}개를 찾았습니다"
+              }
+            },
+            "stale": {
+              "entries": {
+                "other": "📅 오래된 항목 {count}개를 찾았습니다"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "other": "✅ {count}개 항목을 정리해 {value0} 확보"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "other": "ISO 이미지 {count}개 확인 완료"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "other": "오래되거나 중복된 ISO {count}개를 찾았습니다"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "other": "ISO 이미지 {count}개 검증에 실패했습니다"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "other": "가능한 수정 사항 {count}개를 찾았습니다"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1576,9 +2014,7 @@
       "progress": "{package} 설치 중",
       "scope": "패키지 설치",
       "success": "✅ {package} 설치됨",
-      "summary_failed": "❌ {count}개 패키지 설치 실패: {packages}",
-      "summary_header": "📊 설치 요약",
-      "summary_success": "✅ {count}개 패키지 설치됨: {packages}"
+      "summary_header": "📊 설치 요약"
     },
     "list": {
       "available_header": "📋 사용 가능한 패키지",
@@ -1588,16 +2024,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 예:",
       "failed": "❌ 패키지를 나열하지 못했습니다: {reason}",
-      "found_installed": "✅ 설치된 패키지 {count}개를 찾았습니다:",
       "installed_from": "🔍 {manager}의 패키지를 나열하는 중...",
       "installed_header": "📦 설치된 패키지",
       "manager": "패키지 관리자: {manager}",
-      "more": "... 그 외 {count}개 패키지",
       "no_packages": "⚠️  패키지를 찾지 못했습니다",
       "package": "  📦 {name} ({version})",
       "package_description": "  📦 {name} ({version}) - {description}",
       "search_hint": "💡 특정 패키지를 찾으려면 'pkmgr search <query>'를 사용하세요",
-      "total": "📊 전체: {count}개 패키지",
       "verbose_hint": "💡 모든 패키지를 보려면 --verbose를 사용하세요",
       "manager_create_failed": "패키지 관리자를 만들지 못했습니다"
     },
@@ -1608,7 +2041,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\n다음 명령으로 템플릿에서 프로필을 만드세요:",
       "template": "{name} - {description}",
-      "template_package_count": "  {count}개 패키지 포함",
       "templates_title": "사용 가능한 프로필 템플릿"
     },
     "recovery": {
@@ -1620,7 +2052,6 @@
       "automatic_recovery_hint": "명령이 실패하면 오류 복구가 자동으로 시작됩니다",
       "broken_dependencies": "⚠️  손상된 종속성을 감지했습니다",
       "categories_title": "복구 범주",
-      "category_count": "   • {category}: {count}개 패턴",
       "check_complete": "✅ 시스템 복구 검사가 완료되었습니다",
       "checking_dependencies": "손상된 종속성을 확인하는 중...",
       "checking_disk_space": "디스크 공간을 확인하는 중...",
@@ -1632,7 +2063,6 @@
       "database_title": "🔧 복구 패턴 데이터베이스:",
       "disk_space_ok": "✓ 디스크 공간이 충분합니다",
       "error_analysis_title": "오류 분석",
-      "expired_keys": "⚠️  만료된 GPG 키 {count}개를 찾았습니다",
       "fix_dependencies_hint": "종속성을 복구하려면 'pkmgr fix --auto'를 실행하세요",
       "lock_found": "⚠️  잠금 파일을 찾았습니다: {path}",
       "lock_reason_interrupted": "  • 이전 작업이 중단됨",
@@ -1645,11 +2075,6 @@
       "no_locks": "✓ 패키지 관리자 잠금이 없습니다",
       "no_patterns_matched": "일치하는 알려진 오류 패턴이 없습니다",
       "no_recent_errors": "분석할 최근 오류가 없습니다",
-      "pattern_arch": "   • Arch patterns: {count}",
-      "pattern_common": "   • Common patterns: {count}",
-      "pattern_debian": "   • Debian patterns: {count}",
-      "pattern_fedora": "   • Fedora patterns: {count}",
-      "pattern_total": "   • Total patterns: {count}",
       "recovered_automatically": "✅ 오류가 자동으로 복구되었습니다",
       "refresh_keys_hint": "키를 새로 고치려면 'pkmgr fix --auto'를 실행하세요",
       "success_rate": "   • Success rate: {:.0}%",
@@ -1659,7 +2084,8 @@
       "would_refresh_keys": "만료된 키를 새로 고칩니다",
       "would_remove_locks": "오래된 잠금 파일을 제거합니다",
       "error_log_read_failed": "오류 로그를 읽지 못했습니다",
-      "error_path_parent_missing": "마지막 오류 경로에 상위 디렉터리가 없습니다"
+      "error_path_parent_missing": "마지막 오류 경로에 상위 디렉터리가 없습니다",
+      "failed_to_run_command": "{command} 실행 실패"
     },
     "remove": {
       "cancelled": "패키지 제거가 취소되었습니다",
@@ -1676,9 +2102,7 @@
       "progress": "{package} 제거 중",
       "scope": "패키지 제거",
       "success": "✅ {package} 제거됨",
-      "summary_failed": "❌ {count}개 패키지 제거 실패: {packages}",
-      "summary_header": "📊 제거 요약",
-      "summary_success": "✅ {count}개 패키지 제거됨: {packages}"
+      "summary_header": "📊 제거 요약"
     },
     "repos": {
       "add_title": "저장소 추가",
@@ -1697,7 +2121,6 @@
       "none_configured": "추가 저장소가 구성되어 있지 않습니다",
       "not_found": "저장소 '{name}'을(를) 찾을 수 없습니다",
       "official_title": "공식 저장소:",
-      "package_count": "\n사용 가능한 패키지: {count}",
       "remove_title": "저장소 제거",
       "status": "{status}",
       "suites": "스위트: {suites}",
@@ -1742,12 +2165,10 @@
     "search": {
       "failed": "❌ 검색 실패: {reason}",
       "failure_hint": "💡 네트워크 연결을 확인하고 다시 시도하세요",
-      "found": "✅ 패키지 {count}개를 찾았습니다:",
       "header": "🔍 Searching for: {}",
       "info_hint": "💡 자세한 정보를 보려면 'pkmgr info <package>'를 사용하세요",
       "installed_suffix": " [설치됨]",
       "manager_create_failed": "패키지 관리자를 만들지 못했습니다",
-      "more": "... 그 외 {count}개 패키지",
       "no_results": "⚠️  '{query}'와 일치하는 패키지를 찾지 못했습니다",
       "no_results_hint": "💡 다른 검색어를 사용하거나 패키지 이름을 확인하세요",
       "repositories": "🔍 {manager} 저장소에서 검색 중...",
@@ -1957,6 +2378,7 @@
     },
     "update": {
       "all_header": "🔄 모든 패키지 업데이트 중",
+      "all_updated": "모든 패키지를 업데이트했습니다",
       "error": "❌ 업데이트 실패: {reason}",
       "failed": "❌ {message}",
       "failed_error": "업데이트에 실패했습니다",
@@ -2140,7 +2562,8 @@
       "table": {
         "key": "Key",
         "value": "Value"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "No pkmgr-managed {language} versions are installed",
@@ -2193,10 +2616,8 @@
       "binary_not_found": "Could not find pkmgr binary. Please ensure pkmgr is installed and in PATH.",
       "create_hint": "Run 'pkmgr shell setup' to create symlinks",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ Created {count} symlinks",
       "directory_missing": "No symlinks directory found",
       "entry": "  🔗 {name}",
-      "found_count": "Found {count} symlinks in {path}:",
       "home_not_found": "Could not determine home directory",
       "in_path": "✅ {path} is in PATH",
       "list_title": "🔗 Language Command Symlinks",
@@ -2205,11 +2626,11 @@
       "not_in_path": "⚠️  {path} is not in PATH",
       "remove_title": "🗑️ Removing language command symlinks",
       "removed": "  🗑️ Removed {name}",
-      "removed_count": "✨ Removed {count} symlinks",
       "replacing_non_link": "  {emoji} {command} (not a symlink, replacing)",
       "replacing_target": "  {emoji} {command} → {path} (different target, replacing)",
       "setup_title": "🔗 Setting up language command symlinks",
-      "skipped_count": "ℹ️  Skipped {count} existing symlinks"
+      "create_directory_failed": "디렉터리를 만들지 못했습니다: {path}",
+      "create_failed": "심볼릭 링크 {link} → {target}를 만들지 못했습니다"
     },
     "builtin": {
       "invalid_arity": "expected `--shell completions [SHELL]` or `--shell init [SHELL]`",
@@ -2299,7 +2720,7 @@
       "quit_emoji": "Q. ❌ 마법사 종료",
       "refresh": "R. 장치 목록 새로 고침",
       "refresh_emoji": "R. 🔄 장치 목록 새로 고침",
-      "select_device": "Select device [1-{count}]:",
+      "select_device": "Select device [1-{last}]:",
       "title": "USB 장치 설정 마법사",
       "title_emoji": "💾 USB 장치 설정 마법사"
     },
@@ -2579,13 +3000,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 현재 캐시 크기: {value0}({value1}개 항목)"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 예상 정리 크기: {value0}"
         },
@@ -2598,30 +3012,6 @@
         },
         "cleanup": {
           "cancelled": "정리가 취소되었습니다"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 시험 실행 - 정리할 항목: {value0}({value1}개)",
-                "orphaned": {
-                  "files": "🔍 시험 실행 - 고아 파일 {value0}개 정리 예정({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ 정리됨: {value0}({value1}개 항목)",
-          "expired": {
-            "entries": "✅ 만료 항목 정리됨: {value0}({value1}개)"
-          },
-          "stale": {
-            "entries": "✅ 오래된 항목 정리됨: {value0}({value1}개)"
-          },
-          "orphaned": {
-            "files": "✅ 고아 파일 {value0}개 정리됨({value1})"
-          }
         },
         "cleaning_label": "🧹 {value0} 정리 중...",
         "would_remove_label": "  제거 예정: {value0}",
@@ -2659,23 +3049,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  만료된 항목 {value0}개를 찾았습니다"
-          },
-          "stale": {
-            "entries": "📅 오래된 항목 {value0}개를 찾았습니다"
-          }
-        },
         "freeing": {
           "up": "🎯 {value0} 공간 확보 중..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ {value1}개 항목을 정리해 {value0} 확보"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2706,26 +3081,8 @@
           "directory": "📁 캐시 디렉터리: {value0}",
           "ttl": {
             "settings": "캐시 TTL 설정"
-          },
-          "refreshed": {
-            "entries": "✅ 캐시 새로 고침 완료: {value0}개 항목, {value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 전체 크기: {value0}({value1}개 항목)"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ 만료된 항목: {value0}(정리 가능)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2}({value3}개 항목)",
         "disk": {
           "usage": "디스크 사용량",
           "free": "💿 디스크 여유 공간: {value0}"
@@ -2787,14 +3144,7 @@
         "ttl_item": "   • {cache_type}: {ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • 오래된 항목 기준: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 오래된 항목: {value0}({value1} 동안 접근하지 않음)"
-              }
-            }
-          }
+          "after": "   • 오래된 항목 기준: {value0}"
         }
       },
       "mod": {
@@ -2843,39 +3193,16 @@
         "total": {
           "cache": {
             "size": "📊 전체 캐시 크기: {value0}"
-          },
-          "entries": "📁 전체 항목: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ 만료 항목: {value0}({:.1}%)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 오래된 항목: {value0}({:.1}%)"
           }
         },
         "disk": {
           "free": "{value0} 디스크 여유 공간: {value1}"
         },
-        "items": "{value0} {value1} {value2}({value3}개 항목)",
         "age": {
           "distribution": "기간 분포"
         },
-        "entries": "  {value0}: {value1}개 항목({value2})",
         "access": {
           "patterns": "접근 패턴"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 가장 많이 접근: {value0}({value1}회)"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  가장 적게 접근: {value0}({value1}회)"
-          }
         },
         "average": {
           "accesses": {
@@ -3055,11 +3382,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "사용 가능한 CPU 코어: {value0}"
-            }
-          },
           "low": {
             "available": {
               "memory": "사용 가능한 메모리가 부족합니다"
@@ -3134,11 +3456,6 @@
             "is": {
               "installed": "GPG가 설치되어 있습니다"
             },
-            "keys": {
-              "are": {
-                "expired": "만료된 GPG 키: {value0}개"
-              }
-            },
             "not": {
               "installed": "GPG가 설치되어 있지 않습니다"
             }
@@ -3163,9 +3480,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "저장소 {value0}개 구성됨"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3173,11 +3487,6 @@
                   "limit": "캐시 사용량 {value0}({:.0}% 한도)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "만료된 캐시 항목: {value0}개"
             }
           },
           "configuration": {
@@ -3247,28 +3556,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "USB 저장 장치 {value0}개 감지됨"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "{pm}의 캐시된 패키지 데이터에서 업데이트 {value0}개를 사용할 수 있습니다"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3289,18 +3576,6 @@
           "broken": {
             "packages": {
               "detected": "손상된 패키지를 감지했습니다"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "보류된 패키지: {value0}개"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "임시 디렉터리에 파일 {value0}개가 있습니다"
-              }
             }
           },
           "all": {
@@ -3604,11 +3879,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 자동 수정 {value0}개 적용 중"
-          }
-        },
         "fixing": "수정 중: {value0}",
         "skipping": {
           "manual": {
@@ -3745,17 +4015,6 @@
             "summary": "📊 상태 검사 요약:"
           }
         },
-        "total": {
-          "checks": "   • 전체 검사: {value0}"
-        },
-        "passed": "   통과: {value0} {value1}",
-        "informational": "   정보: {value0} {value1}",
-        "warnings": "   경고: {value0} {value1}",
-        "errors": "   오류: {value0} {value1}",
-        "critical": "   심각: {value0} {value1}",
-        "auto": {
-          "fixable": "   🔧 자동 수정 가능: {value0}"
-        },
         "system": {
           "information": "시스템 정보"
         },
@@ -3763,9 +4022,6 @@
         "kernel": "🐧 커널: {value0}",
         "hostname": "🏠 호스트 이름: {value0}",
         "uptime": "⏰ 가동 시간: {value0}",
-        "cpu": {
-          "cores": "🧠 CPU: 코어 {value0}개"
-        },
         "memory": "💾 메모리: {value0} / {value1}",
         "disk": "💿 디스크: {value0} / {value1}",
         "pkmgr": {
@@ -3831,7 +4087,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "pkmgr 시스템 상태 보고서",
+          "generated": "생성: {value}",
+          "findings": "결과",
+          "details": "    세부 정보: {value}",
+          "fix": "    수정: {value}",
+          "property": "항목",
+          "value": "값",
+          "status": "상태",
+          "count": "개수",
+          "os": "OS",
+          "kernel": "커널",
+          "hostname": "호스트 이름",
+          "uptime": "가동 시간",
+          "cpu": "CPU",
+          "memory": "메모리",
+          "disk": "디스크",
+          "health_summary": "상태 검사 요약",
+          "passed": "✅ 통과",
+          "info": "ℹ️ 정보",
+          "warning": "⚠️ 경고",
+          "error": "❌ 오류",
+          "critical": "🔴 심각",
+          "auto_fixable": "🔧 자동 수정 가능",
+          "cores": "코어"
+        }
       }
     },
     "isos": {
@@ -3986,11 +4268,6 @@
         "found": {
           "iso": {
             "at": "ISO 위치: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "오래되거나 중복된 ISO {value0}개를 찾았습니다"
-            }
           }
         },
         "delete": {
@@ -4005,13 +4282,6 @@
           "cancelled": "삭제가 취소되었습니다"
         },
         "error": "{value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "ISO 이미지 {value0}개 확인 완료"
-            }
-          }
-        },
         "deleting": "{value0} 삭제 중",
         "remove_obsolete_iso": "오래된 ISO {path} 제거 중",
         "cleanup": {
@@ -5373,11 +5643,6 @@
         "analyzing": {
           "error": {
             "output": "오류 출력 분석 중..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "가능한 수정 사항 {value0}개를 찾았습니다"
           }
         },
         "no": {

@@ -29,8 +29,9 @@ pub async fn execute(query: String, _cli: &Cli, _config: &Config, output: &Outpu
                 ));
                 output.info(&text("commands.search.no_results_hint"));
             } else {
-                output.success(&text_with(
+                output.success(&crate::common::i18n::plural(
                     "commands.search.found",
+                    search_result.total_count as f64,
                     &[(
                         "count",
                         &output.format_count(search_result.total_count as u64),
@@ -40,8 +41,9 @@ pub async fn execute(query: String, _cli: &Cli, _config: &Config, output: &Outpu
                 for (i, package) in search_result.packages.iter().enumerate() {
                     if i >= 10 {
                         // Limit display to first 10 results
-                        output.info(&text_with(
+                        output.info(&crate::common::i18n::plural(
                             "commands.search.more",
+                            (search_result.total_count - 10) as f64,
                             &[(
                                 "count",
                                 &output.format_count((search_result.total_count - 10) as u64),

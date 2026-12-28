@@ -46,8 +46,7 @@ pub async fn execute(
     let normalizer = PackageNormalizer::new();
 
     // Track successful and failed installations
-    let mut installed = Vec::new();
-    let mut failed = Vec::new();
+    let mut failed = false;
 
     for package in &packages {
         // Normalize package name for this platform
@@ -80,7 +79,6 @@ pub async fn execute(
                 "commands.install.already_installed",
                 &[("package", package)],
             ));
-            installed.push(package.clone());
             continue;
         }
 
@@ -101,13 +99,12 @@ pub async fn execute(
                         "commands.install.success",
                         &[("package", package)],
                     ));
-                    installed.push(package.clone());
                 } else {
                     output.error(&crate::common::i18n::text_with(
                         "commands.install.failed",
                         &[("package", package), ("reason", &result.message)],
                     ));
-                    failed.push(package.clone());
+                    failed = true;
                 }
             }
             Err(e) => {
@@ -115,34 +112,12 @@ pub async fn execute(
                     "commands.install.error",
                     &[("package", package), ("reason", &e.to_string())],
                 ));
-                failed.push(package.clone());
+                failed = true;
             }
         }
     }
 
-    // Summary
-    output.print_header(&crate::common::i18n::text(
-        "commands.install.summary_header",
-    ));
-
-    if !installed.is_empty() {
-        output.success(&crate::common::i18n::text_with(
-            "commands.install.summary_success",
-            &[
-                ("count", &output.format_count(installed.len() as u64)),
-                ("packages", &installed.join(", ")),
-            ],
-        ));
-    }
-
-    if !failed.is_empty() {
-        output.error(&crate::common::i18n::text_with(
-            "commands.install.summary_failed",
-            &[
-                ("count", &output.format_count(failed.len() as u64)),
-                ("packages", &failed.join(", ")),
-            ],
-        ));
+    if failed {
         return Err(anyhow::anyhow!(
             "{}",
             crate::common::i18n::text("commands.install.failed_error")

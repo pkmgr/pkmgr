@@ -117,7 +117,9 @@ impl PackageManager for ChocolateyManager {
     async fn search(&self, query: &str) -> Result<SearchResult> {
         validate_package_argument(query, true)?;
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Chocolatey is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let output = self
@@ -126,7 +128,10 @@ impl PackageManager for ChocolateyManager {
 
         if !output.status.success() {
             let error = String::from_utf8_lossy(&output.stderr);
-            return Err(anyhow::anyhow!("Search failed: {}", error));
+            return Err(anyhow::anyhow!(crate::common::i18n::text_with(
+                "commands.search.failed",
+                &[("reason", error.trim())],
+            )));
         }
 
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -142,7 +147,9 @@ impl PackageManager for ChocolateyManager {
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
         validate_package_arguments(packages, false)?;
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Chocolatey is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let mut args = vec!["install", "-y"];
@@ -154,14 +161,29 @@ impl PackageManager for ChocolateyManager {
         if output.status.success() {
             Ok(InstallResult {
                 success: true,
-                message: "Packages installed successfully".to_string(),
+                message: super::package_result_message(
+                    crate::common::i18n::current_language(),
+                    true,
+                    packages,
+                    &[],
+                ),
                 packages_installed: packages.to_vec(),
             })
         } else {
             let error = String::from_utf8_lossy(&output.stderr);
+            let errors = packages
+                .iter()
+                .cloned()
+                .map(|package| (package, error.trim().to_owned()))
+                .collect::<Vec<_>>();
             Ok(InstallResult {
                 success: false,
-                message: format!("Installation failed: {}", error),
+                message: super::package_result_message(
+                    crate::common::i18n::current_language(),
+                    true,
+                    packages,
+                    &errors,
+                ),
                 packages_installed: vec![],
             })
         }
@@ -170,7 +192,9 @@ impl PackageManager for ChocolateyManager {
     async fn remove(&self, packages: &[String]) -> Result<InstallResult> {
         validate_package_arguments(packages, false)?;
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Chocolatey is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let mut args = vec!["uninstall", "-y"];
@@ -182,14 +206,29 @@ impl PackageManager for ChocolateyManager {
         if output.status.success() {
             Ok(InstallResult {
                 success: true,
-                message: "Packages removed successfully".to_string(),
+                message: super::package_result_message(
+                    crate::common::i18n::current_language(),
+                    false,
+                    packages,
+                    &[],
+                ),
                 packages_installed: packages.to_vec(),
             })
         } else {
             let error = String::from_utf8_lossy(&output.stderr);
+            let errors = packages
+                .iter()
+                .cloned()
+                .map(|package| (package, error.trim().to_owned()))
+                .collect::<Vec<_>>();
             Ok(InstallResult {
                 success: false,
-                message: format!("Removal failed: {}", error),
+                message: super::package_result_message(
+                    crate::common::i18n::current_language(),
+                    false,
+                    packages,
+                    &errors,
+                ),
                 packages_installed: vec![],
             })
         }
@@ -197,14 +236,19 @@ impl PackageManager for ChocolateyManager {
 
     async fn update(&self) -> Result<()> {
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Chocolatey is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let output = self.execute_choco(&["upgrade", "chocolatey"]).await?;
 
         if !output.status.success() {
             let error = String::from_utf8_lossy(&output.stderr);
-            return Err(anyhow::anyhow!("Update failed: {}", error));
+            return Err(anyhow::anyhow!(crate::common::i18n::text_with(
+                "commands.update.error",
+                &[("reason", error.trim())],
+            )));
         }
 
         Ok(())
@@ -215,7 +259,9 @@ impl PackageManager for ChocolateyManager {
             validate_package_arguments(packages, false)?;
         }
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Chocolatey is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let args = if let Some(packages) = packages {
@@ -233,14 +279,22 @@ impl PackageManager for ChocolateyManager {
             let packages_upgraded = packages.map(|p| p.to_vec()).unwrap_or_default();
             Ok(InstallResult {
                 success: true,
-                message: "Packages upgraded successfully".to_string(),
+                message: super::package_upgrade_message(
+                    crate::common::i18n::current_language(),
+                    packages,
+                    None,
+                ),
                 packages_installed: packages_upgraded,
             })
         } else {
             let error = String::from_utf8_lossy(&output.stderr);
             Ok(InstallResult {
                 success: false,
-                message: format!("Upgrade failed: {}", error),
+                message: super::package_upgrade_message(
+                    crate::common::i18n::current_language(),
+                    packages,
+                    Some(error.trim()),
+                ),
                 packages_installed: vec![],
             })
         }

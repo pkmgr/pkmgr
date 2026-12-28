@@ -124,14 +124,19 @@ impl PackageManager for ScoopManager {
     async fn search(&self, query: &str) -> Result<SearchResult> {
         validate_package_argument(query, true)?;
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Scoop is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let output = self.execute_scoop(&["search", query]).await?;
 
         if !output.status.success() {
             let error = String::from_utf8_lossy(&output.stderr);
-            return Err(anyhow::anyhow!("Search failed: {}", error));
+            return Err(anyhow::anyhow!(crate::common::i18n::text_with(
+                "commands.search.failed",
+                &[("reason", error.trim())],
+            )));
         }
 
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -147,7 +152,9 @@ impl PackageManager for ScoopManager {
     async fn install(&self, packages: &[String]) -> Result<InstallResult> {
         validate_package_arguments(packages, false)?;
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Scoop is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let mut errors = Vec::new();
@@ -157,19 +164,17 @@ impl PackageManager for ScoopManager {
 
             if !output.status.success() {
                 let error = String::from_utf8_lossy(&output.stderr);
-                errors.push(format!("{}: {}", package, error));
+                errors.push((package.clone(), error.trim().to_owned()));
             }
         }
 
         let success = errors.is_empty();
-        let message = if success {
-            "All requested packages installed successfully".to_string()
-        } else {
-            format!(
-                "Some packages could not be installed. Errors: {}",
-                errors.join("; ")
-            )
-        };
+        let message = super::package_result_message(
+            crate::common::i18n::current_language(),
+            true,
+            packages,
+            &errors,
+        );
 
         Ok(InstallResult {
             success,
@@ -181,7 +186,9 @@ impl PackageManager for ScoopManager {
     async fn remove(&self, packages: &[String]) -> Result<InstallResult> {
         validate_package_arguments(packages, false)?;
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Scoop is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let mut errors = Vec::new();
@@ -191,19 +198,17 @@ impl PackageManager for ScoopManager {
 
             if !output.status.success() {
                 let error = String::from_utf8_lossy(&output.stderr);
-                errors.push(format!("{}: {}", package, error));
+                errors.push((package.clone(), error.trim().to_owned()));
             }
         }
 
         let success = errors.is_empty();
-        let message = if success {
-            "All requested packages removed successfully".to_string()
-        } else {
-            format!(
-                "Some packages could not be removed. Errors: {}",
-                errors.join("; ")
-            )
-        };
+        let message = super::package_result_message(
+            crate::common::i18n::current_language(),
+            false,
+            packages,
+            &errors,
+        );
 
         Ok(InstallResult {
             success,
@@ -214,14 +219,19 @@ impl PackageManager for ScoopManager {
 
     async fn update(&self) -> Result<()> {
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Scoop is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let output = self.execute_scoop(&["update"]).await?;
 
         if !output.status.success() {
             let error = String::from_utf8_lossy(&output.stderr);
-            return Err(anyhow::anyhow!("Update failed: {}", error));
+            return Err(anyhow::anyhow!(crate::common::i18n::text_with(
+                "commands.update.error",
+                &[("reason", error.trim())],
+            )));
         }
 
         Ok(())
@@ -232,7 +242,9 @@ impl PackageManager for ScoopManager {
             validate_package_arguments(packages, false)?;
         }
         if !self.ensure_available().await? {
-            return Err(anyhow::anyhow!("Scoop is not available"));
+            return Err(anyhow::anyhow!(crate::common::i18n::text(
+                "commands.install.manager_unavailable"
+            )));
         }
 
         let args = if let Some(packages) = packages {
@@ -250,14 +262,22 @@ impl PackageManager for ScoopManager {
             let packages_upgraded = packages.map(|p| p.to_vec()).unwrap_or_default();
             Ok(InstallResult {
                 success: true,
-                message: "Packages upgraded successfully".to_string(),
+                message: super::package_upgrade_message(
+                    crate::common::i18n::current_language(),
+                    packages,
+                    None,
+                ),
                 packages_installed: packages_upgraded,
             })
         } else {
             let error = String::from_utf8_lossy(&output.stderr);
             Ok(InstallResult {
                 success: false,
-                message: format!("Upgrade failed: {}", error),
+                message: super::package_upgrade_message(
+                    crate::common::i18n::current_language(),
+                    packages,
+                    Some(error.trim()),
+                ),
                 packages_installed: vec![],
             })
         }

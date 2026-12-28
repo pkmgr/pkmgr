@@ -43,7 +43,8 @@ impl IsoManager {
 
     /// List downloaded ISOs
     pub async fn list_downloaded(&self) -> Result<()> {
-        self.output.print_header("Downloaded ISOs");
+        self.output
+            .print_header(&crate::common::i18n::text("messages.iso_downloaded"));
 
         // Directory structure as specified in CLAUDE.md
         let categories = vec![
@@ -61,7 +62,7 @@ impl IsoManager {
         let mut found_any = false;
 
         // Check each category directory
-        for (category_name, category_path) in categories {
+        for (_category_name, category_path) in categories {
             let category_dir = self.iso_dir.join(category_path);
             if category_dir.exists()
                 && let Ok(entries) = std::fs::read_dir(&category_dir)
@@ -80,7 +81,11 @@ impl IsoManager {
 
                 if !isos.is_empty() {
                     found_any = true;
-                    self.output.print_section(category_name);
+                    self.output
+                        .print_section(&crate::common::i18n::text(&format!(
+                            "messages.iso_category_{}",
+                            category_path.replace('/', "_")
+                        )));
                     for iso in isos {
                         // Get file size
                         let iso_path = category_dir.join(&iso);
@@ -119,15 +124,22 @@ impl IsoManager {
         version: Option<String>,
         requested_architecture: Option<&str>,
     ) -> Result<()> {
-        self.output
-            .print_header(&format!("Downloading ISO: {}", distro_name));
+        self.output.print_header(&crate::common::i18n::text_with(
+            "messages.iso_downloading",
+            &[("distribution", &distro_name)],
+        ));
 
         let distributions = distributions::get_all_distributions();
 
         let distro = distributions
             .iter()
             .find(|d| d.name == distro_name)
-            .ok_or_else(|| anyhow::anyhow!("Distribution '{}' not found", distro_name))?;
+            .ok_or_else(|| {
+                anyhow::anyhow!(crate::common::i18n::text_with(
+                    "domain.isos.manager.distribution.not.found",
+                    &[("value0", &distro_name)],
+                ))
+            })?;
 
         // Select version
         let iso_version = select_version(distro, version.as_deref())?;
@@ -148,13 +160,23 @@ impl IsoManager {
                     .first()
                     .filter(|_| iso_version.download_urls.contains_key(&arch.to_string()))
             })
-            .ok_or_else(|| anyhow::anyhow!("No download URL available for {arch} architecture"))?;
+            .ok_or_else(|| {
+                anyhow::anyhow!(crate::common::i18n::text_with(
+                    "messages.iso_download_url_missing",
+                    &[("architecture", &arch.to_string())],
+                ))
+            })?;
         let key = format!("{}-{}", arch, flavor);
         let download_url = iso_version
             .download_urls
             .get(&key)
             .or_else(|| iso_version.download_urls.get(&arch.to_string()))
-            .ok_or_else(|| anyhow::anyhow!("No download URL available for {arch} architecture"))?;
+            .ok_or_else(|| {
+                anyhow::anyhow!(crate::common::i18n::text_with(
+                    "messages.iso_download_url_missing",
+                    &[("architecture", &arch.to_string())],
+                ))
+            })?;
 
         // Determine download path based on category
         // Structure: linux/{desktop,server,security,utility,minimal,specialty}/{name}-{ver}-{arch}.iso
@@ -328,7 +350,9 @@ impl IsoManager {
         } else {
             if !verification::handle_missing_checksums(&self.output).await? {
                 tokio::fs::remove_file(&iso_path).await?;
-                return Err(anyhow::anyhow!("Download cancelled by user"));
+                return Err(anyhow::anyhow!(crate::common::i18n::text(
+                    "domain.isos.manager.cleanup.cancelled"
+                )));
             }
             false
         };
@@ -354,8 +378,10 @@ impl IsoManager {
 
     /// Delete downloaded ISO file
     pub async fn remove(&self, iso_file: String) -> Result<()> {
-        self.output
-            .print_header(&format!("Removing ISO: {}", iso_file));
+        self.output.print_header(&crate::common::i18n::text_with(
+            "messages.iso_removing",
+            &[("file", &iso_file)],
+        ));
 
         // Search for the ISO in all category directories
         let categories = [
@@ -439,7 +465,12 @@ impl IsoManager {
         let distro = distributions
             .iter()
             .find(|d| d.name == distro_name)
-            .ok_or_else(|| anyhow::anyhow!("Distribution '{}' not found", distro_name))?;
+            .ok_or_else(|| {
+                anyhow::anyhow!(crate::common::i18n::text_with(
+                    "domain.isos.manager.distribution.not.found",
+                    &[("value0", &distro_name)],
+                ))
+            })?;
 
         self.display_distribution_info(distro);
 
@@ -449,14 +480,17 @@ impl IsoManager {
     /// Verify ISO checksums and signatures
     pub async fn verify(&self, iso_file: Option<String>) -> Result<()> {
         if let Some(file) = iso_file {
-            self.output
-                .print_header(&format!("Verifying ISO: {}", file));
+            self.output.print_header(&crate::common::i18n::text_with(
+                "messages.iso_verifying",
+                &[("file", &file)],
+            ));
 
             // Find the ISO file
             let iso_path = self.find_iso_file(&file)?;
             self.verify_iso_path(&iso_path).await?;
         } else {
-            self.output.print_header("Verifying all ISOs");
+            self.output
+                .print_header(&crate::common::i18n::text("messages.iso_verifying_all"));
             let iso_paths = discover_iso_files(&self.iso_dir)?;
             if iso_paths.is_empty() {
                 self.output.info(&crate::common::i18n::text(
@@ -481,16 +515,18 @@ impl IsoManager {
 
             if !failures.is_empty() {
                 bail!(
-                    "Verification failed for {} ISO image(s)",
-                    self.output.format_count(failures.len() as u64)
+                    "{}",
+                    crate::common::i18n::plural(
+                        "domain.isos.manager.verification.failed",
+                        failures.len() as f64,
+                        &[],
+                    )
                 );
             }
-            self.output.success(&crate::common::i18n::text_with(
+            self.output.success(&crate::common::i18n::plural(
                 "domain.isos.manager.verified.iso.image.s",
-                &[(
-                    "value0",
-                    &self.output.format_count(iso_paths.len() as u64).to_string(),
-                )],
+                iso_paths.len() as f64,
+                &[],
             ));
         }
 
@@ -499,7 +535,8 @@ impl IsoManager {
 
     /// Remove old/duplicate ISO files
     pub async fn clean(&self) -> Result<()> {
-        self.output.print_header("Cleaning old ISO files");
+        self.output
+            .print_header(&crate::common::i18n::text("messages.iso_cleaning"));
 
         let duplicates =
             obsolete_iso_files(&self.iso_dir, &distributions::get_all_distributions())?;
@@ -509,15 +546,10 @@ impl IsoManager {
                 "domain.isos.manager.no.old.or.duplicate.isos.found",
             ));
         } else {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.isos.manager.found.old.duplicate.isos",
-                &[(
-                    "value0",
-                    &self
-                        .output
-                        .format_count(duplicates.len() as u64)
-                        .to_string(),
-                )],
+                duplicates.len() as f64,
+                &[],
             ));
 
             // Show list and confirm deletion
@@ -601,7 +633,9 @@ impl IsoManager {
     }
 
     fn display_all_distributions(&self, distributions: &[IsoDistribution]) {
-        self.output.print_header("Supported Linux Distributions");
+        self.output.print_header(&crate::common::i18n::text(
+            "messages.iso_supported_distributions",
+        ));
 
         // Group by category
         let mut by_category: std::collections::HashMap<String, Vec<&IsoDistribution>> =
@@ -645,8 +679,10 @@ impl IsoManager {
     }
 
     fn display_distribution_details(&self, distro: &IsoDistribution) {
-        self.output
-            .print_header(&format!("{} Details", distro.display_name));
+        self.output.print_header(&crate::common::i18n::text_with(
+            "messages.iso_details",
+            &[("distribution", &distro.display_name)],
+        ));
 
         self.output.info(&crate::common::i18n::text_with(
             "domain.isos.manager.name",
@@ -669,16 +705,19 @@ impl IsoManager {
             &[("value0", &distro.description.to_string())],
         ));
 
-        self.output.print_section("Available Versions");
+        self.output.print_section(&crate::common::i18n::text(
+            "messages.iso_available_versions",
+        ));
 
-        let headers = vec![
-            "Version",
-            "Codename",
-            "Release Date",
-            "Type",
-            "Architectures",
-            "Size",
+        let header_labels = [
+            crate::common::i18n::text("messages.iso_version"),
+            crate::common::i18n::text("messages.iso_codename"),
+            crate::common::i18n::text("messages.iso_release_date"),
+            crate::common::i18n::text("messages.iso_type"),
+            crate::common::i18n::text("messages.iso_architectures"),
+            crate::common::i18n::text("messages.iso_size"),
         ];
+        let headers = header_labels.iter().map(String::as_str).collect::<Vec<_>>();
         let mut rows = Vec::new();
 
         for version in &distro.versions {
@@ -717,7 +756,8 @@ impl IsoManager {
         self.output.print_table(&headers, &rows);
 
         if !distro.versions.is_empty() && !distro.versions[0].flavors.is_empty() {
-            self.output.print_section("Available Flavors");
+            self.output
+                .print_section(&crate::common::i18n::text("messages.iso_available_flavors"));
             for flavor in &distro.versions[0].flavors {
                 self.output.info(&crate::common::i18n::text_with(
                     "domain.isos.manager.flavor_item",
@@ -731,7 +771,8 @@ impl IsoManager {
         self.output
             .print_header(&format!("ℹ️ {} Information", distro.display_name));
 
-        self.output.print_section("Overview");
+        self.output
+            .print_section(&crate::common::i18n::text("messages.iso_overview"));
         self.output.info(&crate::common::i18n::text_with(
             "domain.isos.manager.name",
             &[("value0", &distro.display_name.to_string())],
@@ -754,7 +795,8 @@ impl IsoManager {
         ));
 
         if let Some(current) = distro.versions.iter().find(|v| v.is_current) {
-            self.output.print_section("Current Version");
+            self.output
+                .print_section(&crate::common::i18n::text("messages.iso_current_version"));
             self.output.info(&crate::common::i18n::text_with(
                 "domain.isos.manager.version_label",
                 &[("version", &current.version)],
@@ -783,7 +825,8 @@ impl IsoManager {
             ));
         }
 
-        self.output.print_section("Download Command");
+        self.output
+            .print_section(&crate::common::i18n::text("messages.iso_download_command"));
         self.output.info(&crate::common::i18n::text_with(
             "domain.isos.manager.install_command",
             &[("distribution", &distro.name)],
@@ -815,7 +858,10 @@ impl IsoManager {
             }
         }
 
-        Err(anyhow::anyhow!("ISO file '{}' not found", filename))
+        Err(anyhow::anyhow!(crate::common::i18n::text_with(
+            "domain.isos.manager.iso.file.not.found",
+            &[("value0", filename)],
+        )))
     }
 }
 
@@ -855,14 +901,24 @@ fn select_version<'a>(
             .versions
             .iter()
             .find(|entry| entry.version == version)
-            .ok_or_else(|| anyhow::anyhow!("Version {version} not found for {}", distro.name));
+            .ok_or_else(|| {
+                anyhow::anyhow!(crate::common::i18n::text_with(
+                    "messages.iso_version_missing",
+                    &[("version", version), ("distribution", &distro.name)],
+                ))
+            });
     }
     distro
         .versions
         .iter()
         .find(|entry| entry.is_current)
         .or_else(|| distro.versions.first())
-        .ok_or_else(|| anyhow::anyhow!("No versions available for {}", distro.name))
+        .ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text_with(
+                "messages.iso_no_versions",
+                &[("distribution", &distro.name)],
+            ))
+        })
 }
 
 fn select_architecture<'a>(
@@ -884,7 +940,10 @@ fn select_architecture<'a>(
                 .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join(", ");
-            anyhow::anyhow!("Requested architecture is unavailable; supported: {available}")
+            anyhow::anyhow!(crate::common::i18n::text_with(
+                "messages.iso_architecture_unavailable",
+                &[("available", &available)],
+            ))
         })
 }
 
@@ -912,6 +971,8 @@ async fn download_resumable(url: &str, destination: &Path, output: &Output) -> R
             partial.display()
         );
     }
+    let _cleanup_on_interrupt =
+        CleanupOnInterrupt::new(partial.clone(), crate::core::shutdown::is_requested);
     let offset = tokio::fs::metadata(&partial)
         .await
         .map(|metadata| metadata.len())
@@ -1001,8 +1062,30 @@ async fn download_resumable(url: &str, destination: &Path, output: &Output) -> R
                 &[("path", &destination.display().to_string())],
             )
         })?;
-    progress.finish_with_message("Download complete");
+    progress.finish_with_message(crate::common::i18n::text("progress.download.complete"));
     Ok(())
+}
+
+struct CleanupOnInterrupt<F: Fn() -> bool> {
+    path: PathBuf,
+    interrupted: F,
+}
+
+impl<F: Fn() -> bool> CleanupOnInterrupt<F> {
+    fn new(path: PathBuf, interrupted: F) -> Self {
+        Self { path, interrupted }
+    }
+}
+
+impl<F> Drop for CleanupOnInterrupt<F>
+where
+    F: Fn() -> bool,
+{
+    fn drop(&mut self) {
+        if (self.interrupted)() {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
 }
 
 fn parse_content_range(value: &str) -> Result<(u64, u64, u64)> {
@@ -1128,7 +1211,11 @@ async fn try_configured_torrent(
     let filename = destination
         .file_name()
         .and_then(|name| name.to_str())
-        .ok_or_else(|| anyhow::anyhow!("Invalid ISO destination filename"))?;
+        .ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text(
+                "messages.iso_invalid_destination_filename"
+            ))
+        })?;
     output.progress(&crate::common::i18n::text(
         "domain.isos.manager.trying.configured.torrent.source",
     ));
@@ -1273,6 +1360,21 @@ mod tests {
             versions: vec![version("2.0", true), version("1.0", false)],
             homepage: "https://example.invalid".to_string(),
             description: "Test distribution".to_string(),
+        }
+    }
+
+    #[test]
+    fn interrupted_download_removes_partial_file_but_failed_retry_keeps_it() {
+        let directory = tempfile::tempdir().expect("create temporary test directory");
+        for (name, interrupted, remains) in [
+            ("interrupted.part", true, false),
+            ("retry.part", false, true),
+        ] {
+            let path = directory.path().join(name);
+            std::fs::write(&path, b"partial").expect("write partial download");
+            let cleanup = CleanupOnInterrupt::new(path.clone(), move || interrupted);
+            drop(cleanup);
+            assert_eq!(path.exists(), remains, "unexpected cleanup for {name}");
         }
     }
 

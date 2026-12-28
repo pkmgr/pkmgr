@@ -34,7 +34,10 @@ async fn main() -> std::process::ExitCode {
 
     // Initialize logging and error handling
     std::panic::set_hook(Box::new(|panic_info| {
-        log::error!("Fatal panic occurred");
+        log::error!(
+            target: pkmgr::core::logging::event_ids::APP_PANIC,
+            "Fatal panic occurred"
+        );
         if cfg!(debug_assertions) {
             let details = pkmgr::core::logging::sanitize(&panic_info.to_string());
             eprintln!(
@@ -54,9 +57,22 @@ async fn main() -> std::process::ExitCode {
 
     let operation = tokio::spawn(run());
     match select_operation(operation, wait_for_shutdown_signal()).await {
-        Ok(()) => std::process::ExitCode::from(0),
+        Ok(()) => {
+            log::info!(
+                target: pkmgr::core::logging::event_ids::APP_SHUTDOWN,
+                "Application stopped"
+            );
+            std::process::ExitCode::from(0)
+        }
         Err(error) => {
-            log::error!("Application operation failed");
+            log::error!(
+                target: pkmgr::core::logging::event_ids::APP_OPERATION_FAILED,
+                "Application operation failed"
+            );
+            log::info!(
+                target: pkmgr::core::logging::event_ids::APP_SHUTDOWN,
+                "Application stopped after an error"
+            );
             let message = pkmgr::core::logging::sanitize(&error.to_string());
             eprintln!(
                 "{}",
@@ -219,6 +235,10 @@ async fn run() -> Result<()> {
     if !is_universal_option && let Some(language) = detector.detect_language(&program_name) {
         let config = Config::load().await?;
         pkmgr::core::logging::init(&config.log)?;
+        log::info!(
+            target: pkmgr::core::logging::event_ids::APP_STARTED,
+            "Application started"
+        );
         let theme = pkmgr::ui::theme::Theme::from_setting(&config.defaults.theme)?;
         let output = Output::with_color_override_and_theme(
             &config.defaults.color_output,
@@ -302,6 +322,10 @@ async fn run() -> Result<()> {
     // Configuration is loaded only after clap has handled help and version.
     let config = Config::load().await?;
     pkmgr::core::logging::init(&config.log)?;
+    log::info!(
+        target: pkmgr::core::logging::event_ids::APP_STARTED,
+        "Application started"
+    );
     let environment = [
         "APPVEYOR",
         "BUILDKITE",
@@ -581,21 +605,31 @@ mod tests {
         assert_eq!(application_exit_code(&anyhow::Error::new(error)), 75);
     }
 
-    struct DropFlag(Arc<AtomicBool>);
+    struct DropFlag {
+        dropped: Arc<AtomicBool>,
+        shutdown_requested: Arc<AtomicBool>,
+    }
 
     impl Drop for DropFlag {
         fn drop(&mut self) {
-            self.0.store(true, Ordering::Release);
+            self.dropped.store(true, Ordering::Release);
+            self.shutdown_requested
+                .store(pkmgr::core::shutdown::is_requested(), Ordering::Release);
         }
     }
 
     #[tokio::test]
     async fn interrupt_aborts_the_operation_and_drops_its_resources() {
         let dropped = Arc::new(AtomicBool::new(false));
+        let shutdown_requested = Arc::new(AtomicBool::new(false));
         let operation_dropped = Arc::clone(&dropped);
+        let operation_shutdown_requested = Arc::clone(&shutdown_requested);
         let (started_tx, started_rx) = tokio::sync::oneshot::channel();
         let operation = tokio::spawn(async move {
-            let _resource = DropFlag(operation_dropped);
+            let _resource = DropFlag {
+                dropped: operation_dropped,
+                shutdown_requested: operation_shutdown_requested,
+            };
             let _ = started_tx.send(());
             std::future::pending::<anyhow::Result<()>>().await
         });
@@ -605,5 +639,6 @@ mod tests {
 
         assert!(result.is_err());
         assert!(dropped.load(Ordering::Acquire));
+        assert!(shutdown_requested.load(Ordering::Acquire));
     }
 }

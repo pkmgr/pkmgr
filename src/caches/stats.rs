@@ -45,58 +45,37 @@ impl CacheStatistics {
             )],
         ));
 
-        self.output.info(&crate::common::i18n::text_with(
+        self.output.info(&crate::common::i18n::plural(
             "domain.caches.stats.total.entries",
-            &[(
-                "value0",
-                &self
-                    .output
-                    .format_count(stats.total_entries as u64)
-                    .to_string(),
-            )],
+            stats.total_entries as f64,
+            &[],
         ));
 
         if stats.expired_entries > 0 {
-            self.output.warn(&crate::common::i18n::text_with(
+            self.output.warn(&crate::common::i18n::plural(
                 "domain.caches.stats.expired.entries.1",
-                &[
-                    (
-                        "value0",
-                        &self
-                            .output
-                            .format_count(stats.expired_entries as u64)
-                            .to_string(),
+                stats.expired_entries as f64,
+                &[(
+                    "value1",
+                    &format!(
+                        "{:.1}",
+                        (stats.expired_entries as f32 / stats.total_entries as f32) * 100.0
                     ),
-                    (
-                        "value1",
-                        &format!(
-                            "{:.1}",
-                            (stats.expired_entries as f32 / stats.total_entries as f32) * 100.0
-                        ),
-                    ),
-                ],
+                )],
             ));
         }
 
         if stats.stale_entries > 0 {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.caches.stats.stale.entries.1",
-                &[
-                    (
-                        "value0",
-                        &self
-                            .output
-                            .format_count(stats.stale_entries as u64)
-                            .to_string(),
+                stats.stale_entries as f64,
+                &[(
+                    "value1",
+                    &format!(
+                        "{:.1}",
+                        (stats.stale_entries as f32 / stats.total_entries as f32) * 100.0
                     ),
-                    (
-                        "value1",
-                        &format!(
-                            "{:.1}",
-                            (stats.stale_entries as f32 / stats.total_entries as f32) * 100.0
-                        ),
-                    ),
-                ],
+                )],
             ));
         }
 
@@ -148,16 +127,13 @@ impl CacheStatistics {
 
                 let bar = format!("{}{}", "█".repeat(filled), "░".repeat(bar_width - filled));
 
-                self.output.info(&crate::common::i18n::text_with(
+                self.output.info(&crate::common::i18n::plural(
                     "domain.caches.stats.items",
+                    *count as f64,
                     &[
                         ("value0", self.get_type_emoji(cache_type)),
                         ("value1", &bar.to_string()),
                         ("value2", &self.output.format_size(*size).to_string()),
-                        (
-                            "value3",
-                            &self.output.format_count(*count as u64).to_string(),
-                        ),
                     ],
                 ));
             }
@@ -195,14 +171,11 @@ impl CacheStatistics {
 
         for (index, (count, size)) in age_buckets.into_iter().enumerate() {
             if count > 0 {
-                self.output.info(&crate::common::i18n::text_with(
+                self.output.info(&crate::common::i18n::plural(
                     "domain.caches.stats.entries",
+                    count as f64,
                     &[
                         ("value0", &age_bucket_label(index, &self.output).to_string()),
-                        (
-                            "value1",
-                            &self.output.format_count(count as u64).to_string(),
-                        ),
                         ("value2", &self.output.format_size(size).to_string()),
                     ],
                 ));
@@ -225,48 +198,32 @@ impl CacheStatistics {
             .min_by_key(|e| e.access_count);
 
         if let Some(entry) = most_accessed {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.caches.stats.most.accessed.times",
-                &[
-                    (
-                        "value0",
-                        entry
-                            .path
-                            .file_name()
-                            .and_then(|n| n.to_str())
-                            .unwrap_or("unknown"),
-                    ),
-                    (
-                        "value1",
-                        &self
-                            .output
-                            .format_count(entry.access_count as u64)
-                            .to_string(),
-                    ),
-                ],
+                entry.access_count as f64,
+                &[(
+                    "value0",
+                    entry
+                        .path
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("unknown"),
+                )],
             ));
         }
 
         if let Some(entry) = least_accessed {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.caches.stats.least.accessed.times",
-                &[
-                    (
-                        "value0",
-                        entry
-                            .path
-                            .file_name()
-                            .and_then(|n| n.to_str())
-                            .unwrap_or("unknown"),
-                    ),
-                    (
-                        "value1",
-                        &self
-                            .output
-                            .format_count(entry.access_count as u64)
-                            .to_string(),
-                    ),
-                ],
+                entry.access_count as f64,
+                &[(
+                    "value0",
+                    entry
+                        .path
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("unknown"),
+                )],
             ));
         }
 

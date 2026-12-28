@@ -190,10 +190,11 @@ impl HealthChecker {
                 crate::common::i18n::text("domain.doctors.checker.category.system"),
                 crate::common::i18n::text("domain.doctors.checker.name.cpu.cores"),
                 Severity::Ok,
-                crate::common::i18n::text_with(
+                crate::common::i18n::plural(
                     "domain.doctors.checker.message.cpu.cores.available",
+                    report.system_info.cpu_count as f64,
                     &[(
-                        "value0",
+                        "count",
                         &self
                             .output
                             .format_count(report.system_info.cpu_count as u64)
@@ -575,10 +576,11 @@ impl HealthChecker {
                 crate::common::i18n::text("domain.doctors.checker.category.repository"),
                 crate::common::i18n::text("domain.doctors.checker.name.repository.count"),
                 Severity::Ok,
-                crate::common::i18n::text_with(
+                crate::common::i18n::plural(
                     "domain.doctors.checker.message.repositories.configured",
+                    repos.len() as f64,
                     &[(
-                        "value0",
+                        "count",
                         &self.output.format_count(repos.len() as u64).to_string(),
                     )],
                 ),
@@ -716,10 +718,11 @@ impl HealthChecker {
                     crate::common::i18n::text("domain.doctors.checker.category.cache"),
                     crate::common::i18n::text("domain.doctors.checker.name.expired.entries"),
                     Severity::Info,
-                    crate::common::i18n::text_with(
+                    crate::common::i18n::plural(
                         "domain.doctors.checker.message.expired.cache.entries",
+                        stats.expired_entries as f64,
                         &[(
-                            "value0",
+                            "count",
                             &self
                                 .output
                                 .format_count(stats.expired_entries as u64)
@@ -914,10 +917,11 @@ impl HealthChecker {
                 crate::common::i18n::text("domain.doctors.checker.category.usb"),
                 crate::common::i18n::text("domain.doctors.checker.name.usb.devices"),
                 Severity::Ok,
-                crate::common::i18n::text_with(
+                crate::common::i18n::plural(
                     "domain.doctors.checker.message.usb.storage.devices.detected",
+                    devices.len() as f64,
                     &[(
-                        "value0",
+                        "count",
                         &self.output.format_count(devices.len() as u64).to_string(),
                     )],
                 ),
@@ -1010,7 +1014,7 @@ impl HealthChecker {
     async fn check_package_updates(&self, report: &mut HealthReport, pm: &str) -> Result<()> {
         match run_package_update_query(pm) {
             Ok(Some(update_count)) if update_count > 0 => report.add_finding(
-                Finding::new(crate::common::i18n::text("domain.doctors.checker.category.packages"), crate::common::i18n::text("domain.doctors.checker.name.package.updates"), Severity::Warning, crate::common::i18n::text_with("domain.doctors.checker.message.updates.available.from.pm.s.cached.package.data", &[("value0", &self.output.format_count(update_count as u64).to_string()), ("pm", pm)]), )
+                Finding::new(crate::common::i18n::text("domain.doctors.checker.category.packages"), crate::common::i18n::text("domain.doctors.checker.name.package.updates"), Severity::Warning, crate::common::i18n::plural("domain.doctors.checker.message.updates.available.from.pm.s.cached.package.data", update_count as f64, &[("count", &self.output.format_count(update_count as u64).to_string()), ("pm", pm)]), )
                 .with_details(crate::common::i18n::text("domain.doctors.checker.details.this.check.did.not.refresh.repositories.or.install")),
             ),
             Ok(Some(_)) => report.add_finding(Finding::new(crate::common::i18n::text("domain.doctors.checker.category.packages"), crate::common::i18n::text("domain.doctors.checker.name.package.updates"), Severity::Ok, crate::common::i18n::text_with("domain.doctors.checker.message.no.updates.found.in.pm.s.current.package.data", &[("pm", pm)]), )),
@@ -1087,10 +1091,11 @@ impl HealthChecker {
                         crate::common::i18n::text("domain.doctors.checker.category.packages"),
                         crate::common::i18n::text("domain.doctors.checker.name.held.packages"),
                         Severity::Info,
-                        crate::common::i18n::text_with(
+                        crate::common::i18n::plural(
                             "domain.doctors.checker.message.packages.are.held",
+                            held_count as f64,
                             &[(
-                                "value0",
+                                "count",
                                 &self.output.format_count(held_count as u64).to_string(),
                             )],
                         ),
@@ -1116,10 +1121,11 @@ impl HealthChecker {
                         crate::common::i18n::text("domain.doctors.checker.category.storage"),
                         crate::common::i18n::text("domain.doctors.checker.name.temp.directory"),
                         Severity::Warning,
-                        crate::common::i18n::text_with(
+                        crate::common::i18n::plural(
                             "domain.doctors.checker.message.temp.directory.has.files",
+                            file_count as f64,
                             &[(
-                                "value0",
+                                "count",
                                 &self.output.format_count(file_count as u64).to_string(),
                             )],
                         ),
@@ -1155,10 +1161,11 @@ impl HealthChecker {
                         crate::common::i18n::text("domain.doctors.checker.category.security"),
                         crate::common::i18n::text("domain.doctors.checker.name.gpg.keys"),
                         Severity::Warning,
-                        crate::common::i18n::text_with(
+                        crate::common::i18n::plural(
                             "domain.doctors.checker.message.gpg.keys.are.expired",
+                            expired_count as f64,
                             &[(
-                                "value0",
+                                "count",
                                 &self.output.format_count(expired_count as u64).to_string(),
                             )],
                         ),

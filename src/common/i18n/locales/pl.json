@@ -12,6 +12,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "Nieznany format eksportu: {format}",
+    "usb_mounted_at": "Zamontowano w: {path}",
+    "back_to_device_selection": "Wróć do wyboru urządzenia",
+    "cancel_action": "Anuluj",
+    "select_iso": "Wybierz ISO [1-{last}]:",
+    "iso_available_versions": "Dostępne wersje",
+    "iso_available_flavors": "Dostępne warianty",
+    "iso_overview": "Przegląd",
+    "iso_current_version": "Bieżąca wersja",
+    "iso_download_command": "Polecenie pobierania",
+    "iso_codename": "Nazwa kodowa",
+    "iso_release_date": "Data wydania",
+    "iso_type": "Typ",
+    "iso_architectures": "Architektury",
+    "iso_downloaded": "Pobrane obrazy ISO",
+    "iso_downloading": "Pobieranie ISO: {distribution}",
+    "iso_removing": "Usuwanie ISO: {file}",
+    "iso_verifying": "Weryfikowanie ISO: {file}",
+    "iso_verifying_all": "Weryfikowanie wszystkich ISO",
+    "iso_details": "Szczegóły: {distribution}",
+    "iso_download_url_missing": "Brak adresu pobierania dla architektury {architecture}",
+    "iso_version_missing": "Nie znaleziono wersji {version} dla {distribution}",
+    "iso_no_versions": "Brak dostępnych wersji dla {distribution}",
+    "iso_architecture_unavailable": "Żądana architektura jest niedostępna; obsługiwane: {available}",
+    "iso_version": "Wersja",
+    "iso_size": "Rozmiar",
+    "iso_category_linux_desktop": "Linux desktop",
+    "iso_category_linux_server": "Linux serwer",
+    "iso_category_linux_security": "Bezpieczeństwo Linux",
+    "iso_category_linux_utility": "Narzędzia Linux",
+    "iso_category_linux_minimal": "Minimalny Linux",
+    "iso_category_linux_specialty": "Linux specjalistyczny",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "Inne systemy",
+    "iso_cleaning": "Czyszczenie starych plików ISO",
+    "iso_supported_distributions": "Obsługiwane dystrybucje Linux",
+    "iso_invalid_destination_filename": "Nieprawidłowa nazwa pliku docelowego ISO",
+    "iso_invalid_filename": "Nieprawidłowa nazwa pliku ISO",
+    "iso_checksum_missing": "Nie znaleziono sumy kontrolnej dla {file}",
+    "profile_template_not_found": "Nie znaleziono szablonu „{name}”"
+  },
   "format": {
     "date": "%d %B %Y",
     "time": "%H:%M:%S %Z",
@@ -96,6 +139,596 @@
         "few": "{count} terabajty",
         "many": "{count} terabajtów",
         "other": "{count} terabajtów"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "one": "❌ Nie udało się zainstalować pakietów ({count}): {packages}",
+          "few": "❌ Nie udało się zainstalować pakietów ({count}): {packages}",
+          "many": "❌ Nie udało się zainstalować pakietów ({count}): {packages}",
+          "other": "❌ Nie udało się zainstalować pakietów ({count}): {packages}"
+        },
+        "summary_success": {
+          "one": "✅ Zainstalowano pakiety ({count}): {packages}",
+          "few": "✅ Zainstalowano pakiety ({count}): {packages}",
+          "many": "✅ Zainstalowano pakiety ({count}): {packages}",
+          "other": "✅ Zainstalowano pakiety ({count}): {packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "one": "✅ Znaleziono zainstalowane pakiety: {count}",
+          "few": "✅ Znaleziono zainstalowane pakiety: {count}",
+          "many": "✅ Znaleziono zainstalowane pakiety: {count}",
+          "other": "✅ Znaleziono zainstalowane pakiety: {count}"
+        },
+        "more": {
+          "one": "... i jeszcze {count} pakietów",
+          "few": "... i jeszcze {count} pakietów",
+          "many": "... i jeszcze {count} pakietów",
+          "other": "... i jeszcze {count} pakietów"
+        },
+        "total": {
+          "one": "📊 Łącznie pakietów: {count}",
+          "few": "📊 Łącznie pakietów: {count}",
+          "many": "📊 Łącznie pakietów: {count}",
+          "other": "📊 Łącznie pakietów: {count}"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "one": "  Zawiera pakietów: {count}",
+          "few": "  Zawiera pakietów: {count}",
+          "many": "  Zawiera pakietów: {count}",
+          "other": "  Zawiera pakietów: {count}"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "one": "   • {category}: {count} wzorców",
+          "few": "   • {category}: {count} wzorców",
+          "many": "   • {category}: {count} wzorców",
+          "other": "   • {category}: {count} wzorców"
+        },
+        "expired_keys": {
+          "one": "⚠️  Znaleziono wygasłe klucze GPG: {count}",
+          "few": "⚠️  Znaleziono wygasłe klucze GPG: {count}",
+          "many": "⚠️  Znaleziono wygasłe klucze GPG: {count}",
+          "other": "⚠️  Znaleziono wygasłe klucze GPG: {count}"
+        },
+        "pattern_arch": {
+          "one": "   • Wzorce Arch: {count}",
+          "few": "   • Wzorce Arch: {count}",
+          "many": "   • Wzorce Arch: {count}",
+          "other": "   • Wzorce Arch: {count}"
+        },
+        "pattern_common": {
+          "one": "   • Typowe wzorce: {count}",
+          "few": "   • Typowe wzorce: {count}",
+          "many": "   • Typowe wzorce: {count}",
+          "other": "   • Typowe wzorce: {count}"
+        },
+        "pattern_debian": {
+          "one": "   • Wzorce Debian: {count}",
+          "few": "   • Wzorce Debian: {count}",
+          "many": "   • Wzorce Debian: {count}",
+          "other": "   • Wzorce Debian: {count}"
+        },
+        "pattern_fedora": {
+          "one": "   • Wzorce Fedora: {count}",
+          "few": "   • Wzorce Fedora: {count}",
+          "many": "   • Wzorce Fedora: {count}",
+          "other": "   • Wzorce Fedora: {count}"
+        },
+        "pattern_total": {
+          "one": "   • Łącznie wzorców: {count}",
+          "few": "   • Łącznie wzorców: {count}",
+          "many": "   • Łącznie wzorców: {count}",
+          "other": "   • Łącznie wzorców: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "one": "❌ Nie udało się usunąć {count} pakietów: {packages}",
+          "few": "❌ Nie udało się usunąć {count} pakietów: {packages}",
+          "many": "❌ Nie udało się usunąć {count} pakietów: {packages}",
+          "other": "❌ Nie udało się usunąć {count} pakietów: {packages}"
+        },
+        "summary_success": {
+          "one": "✅ Usunięto {count} pakietów: {packages}",
+          "few": "✅ Usunięto {count} pakietów: {packages}",
+          "many": "✅ Usunięto {count} pakietów: {packages}",
+          "other": "✅ Usunięto {count} pakietów: {packages}"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "one": "\nPakiety: dostępnych {count}",
+          "few": "\nPakiety: dostępnych {count}",
+          "many": "\nPakiety: dostępnych {count}",
+          "other": "\nPakiety: dostępnych {count}"
+        }
+      },
+      "search": {
+        "found": {
+          "one": "✅ Znaleziono pakiety ({count}):",
+          "few": "✅ Znaleziono pakiety ({count}):",
+          "many": "✅ Znaleziono pakiety ({count}):",
+          "other": "✅ Znaleziono pakiety ({count}):"
+        },
+        "more": {
+          "one": "... i jeszcze {count} pakietów",
+          "few": "... i jeszcze {count} pakietów",
+          "many": "... i jeszcze {count} pakietów",
+          "other": "... i jeszcze {count} pakietów"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "one": "✨ Utworzono dowiązań symbolicznych: {count}",
+          "few": "✨ Utworzono dowiązań symbolicznych: {count}",
+          "many": "✨ Utworzono dowiązań symbolicznych: {count}",
+          "other": "✨ Utworzono dowiązań symbolicznych: {count}"
+        },
+        "found_count": {
+          "one": "W {path} znaleziono dowiązań symbolicznych: {count}",
+          "few": "W {path} znaleziono dowiązań symbolicznych: {count}",
+          "many": "W {path} znaleziono dowiązań symbolicznych: {count}",
+          "other": "W {path} znaleziono dowiązań symbolicznych: {count}"
+        },
+        "removed_count": {
+          "one": "✨ Usunięto dowiązań symbolicznych: {count}",
+          "few": "✨ Usunięto dowiązań symbolicznych: {count}",
+          "many": "✨ Usunięto dowiązań symbolicznych: {count}",
+          "other": "✨ Usunięto dowiązań symbolicznych: {count}"
+        },
+        "skipped_count": {
+          "one": "ℹ️  Pominięto istniejących dowiązań symbolicznych: {count}",
+          "few": "ℹ️  Pominięto istniejących dowiązań symbolicznych: {count}",
+          "many": "ℹ️  Pominięto istniejących dowiązań symbolicznych: {count}",
+          "other": "ℹ️  Pominięto istniejących dowiązań symbolicznych: {count}"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "one": "   • Łączna liczba kontroli: {count}",
+              "few": "   • Łączna liczba kontroli: {count}",
+              "many": "   • Łączna liczba kontroli: {count}",
+              "other": "   • Łączna liczba kontroli: {count}"
+            }
+          },
+          "passed": {
+            "one": "   {emoji} {count} zakończonych powodzeniem",
+            "few": "   {emoji} {count} zakończonych powodzeniem",
+            "many": "   {emoji} {count} zakończonych powodzeniem",
+            "other": "   {emoji} {count} zakończonych powodzeniem"
+          },
+          "informational": {
+            "one": "   {emoji} {count} informacyjnych",
+            "few": "   {emoji} {count} informacyjnych",
+            "many": "   {emoji} {count} informacyjnych",
+            "other": "   {emoji} {count} informacyjnych"
+          },
+          "warnings": {
+            "one": "   {emoji} {count} ostrzeżeń",
+            "few": "   {emoji} {count} ostrzeżeń",
+            "many": "   {emoji} {count} ostrzeżeń",
+            "other": "   {emoji} {count} ostrzeżeń"
+          },
+          "errors": {
+            "one": "   {emoji} {count} błędów",
+            "few": "   {emoji} {count} błędów",
+            "many": "   {emoji} {count} błędów",
+            "other": "   {emoji} {count} błędów"
+          },
+          "critical": {
+            "one": "   {emoji} {count} krytycznych",
+            "few": "   {emoji} {count} krytycznych",
+            "many": "   {emoji} {count} krytycznych",
+            "other": "   {emoji} {count} krytycznych"
+          },
+          "auto": {
+            "fixable": {
+              "one": "   🔧 {count} możliwych do automatycznej naprawy",
+              "few": "   🔧 {count} możliwych do automatycznej naprawy",
+              "many": "   🔧 {count} możliwych do automatycznej naprawy",
+              "other": "   🔧 {count} możliwych do automatycznej naprawy"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "one": "🧠 Procesor: {count} rdzeni",
+              "few": "🧠 Procesor: {count} rdzeni",
+              "many": "🧠 Procesor: {count} rdzeni",
+              "other": "🧠 Procesor: {count} rdzeni"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "one": "🔧 Stosowanie automatycznych poprawek ({count})",
+                "few": "🔧 Stosowanie automatycznych poprawek ({count})",
+                "many": "🔧 Stosowanie automatycznych poprawek ({count})",
+                "other": "🔧 Stosowanie automatycznych poprawek ({count})"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "one": "Skonfigurowane repozytoria: {count}",
+                "few": "Skonfigurowane repozytoria: {count}",
+                "many": "Skonfigurowane repozytoria: {count}",
+                "other": "Skonfigurowane repozytoria: {count}"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "one": "Wygasłe wpisy pamięci podręcznej: {count}",
+                  "few": "Wygasłe wpisy pamięci podręcznej: {count}",
+                  "many": "Wygasłe wpisy pamięci podręcznej: {count}",
+                  "other": "Wygasłe wpisy pamięci podręcznej: {count}"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "one": "Wykryte urządzenia pamięci masowej USB: {count}",
+                    "few": "Wykryte urządzenia pamięci masowej USB: {count}",
+                    "many": "Wykryte urządzenia pamięci masowej USB: {count}",
+                    "other": "Wykryte urządzenia pamięci masowej USB: {count}"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "one": "Dostępne aktualizacje w danych pakietów {pm}: {count}",
+                            "few": "Dostępne aktualizacje w danych pakietów {pm}: {count}",
+                            "many": "Dostępne aktualizacje w danych pakietów {pm}: {count}",
+                            "other": "Dostępne aktualizacje w danych pakietów {pm}: {count}"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "one": "Wstrzymane pakiety: {count}",
+                  "few": "Wstrzymane pakiety: {count}",
+                  "many": "Wstrzymane pakiety: {count}",
+                  "other": "Wstrzymane pakiety: {count}"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "one": "Pliki w katalogu tymczasowym: {count}",
+                    "few": "Pliki w katalogu tymczasowym: {count}",
+                    "many": "Pliki w katalogu tymczasowym: {count}",
+                    "other": "Pliki w katalogu tymczasowym: {count}"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "one": "Wygasłe klucze GPG: {count}",
+                    "few": "Wygasłe klucze GPG: {count}",
+                    "many": "Wygasłe klucze GPG: {count}",
+                    "other": "Wygasłe klucze GPG: {count}"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "one": "Dostępny rdzeń CPU: {count}",
+                  "few": "Dostępne rdzenie CPU: {count}",
+                  "many": "Dostępne rdzenie CPU: {count}",
+                  "other": "Dostępne rdzenie CPU: {count}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "one": "📁 Łączna liczba wpisów: {count}",
+              "few": "📁 Łączna liczba wpisów: {count}",
+              "many": "📁 Łączna liczba wpisów: {count}",
+              "other": "📁 Łączna liczba wpisów: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "one": "⏰ Wygasłe wpisy: {count} ({value1}%)",
+                "few": "⏰ Wygasłe wpisy: {count} ({value1}%)",
+                "many": "⏰ Wygasłe wpisy: {count} ({value1}%)",
+                "other": "⏰ Wygasłe wpisy: {count} ({value1}%)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "one": "📅 Nieaktualne wpisy: {count} ({value1}%)",
+                "few": "📅 Nieaktualne wpisy: {count} ({value1}%)",
+                "many": "📅 Nieaktualne wpisy: {count} ({value1}%)",
+                "other": "📅 Nieaktualne wpisy: {count} ({value1}%)"
+              }
+            }
+          },
+          "items": {
+            "one": "{value0} {value1} {value2} (elementów: {count})",
+            "few": "{value0} {value1} {value2} (elementów: {count})",
+            "many": "{value0} {value1} {value2} (elementów: {count})",
+            "other": "{value0} {value1} {value2} (elementów: {count})"
+          },
+          "entries": {
+            "one": "  {value0}: wpisów {count} ({value2})",
+            "few": "  {value0}: wpisów {count} ({value2})",
+            "many": "  {value0}: wpisów {count} ({value2})",
+            "other": "  {value0}: wpisów {count} ({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "one": "🔥 Najczęściej używane: {value0} ({count} razy)",
+                "few": "🔥 Najczęściej używane: {value0} ({count} razy)",
+                "many": "🔥 Najczęściej używane: {value0} ({count} razy)",
+                "other": "🔥 Najczęściej używane: {value0} ({count} razy)"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "one": "❄️  Najrzadziej używane: {value0} ({count} razy)",
+                "few": "❄️  Najrzadziej używane: {value0} ({count} razy)",
+                "many": "❄️  Najrzadziej używane: {value0} ({count} razy)",
+                "other": "❄️  Najrzadziej używane: {value0} ({count} razy)"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "one": "📊 Łączny rozmiar: {value0} ({count} wpisów)",
+                "few": "📊 Łączny rozmiar: {value0} ({count} wpisów)",
+                "many": "📊 Łączny rozmiar: {value0} ({count} wpisów)",
+                "other": "📊 Łączny rozmiar: {value0} ({count} wpisów)"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "one": "⏰ Wygasłe wpisy: {count} (można wyczyścić)",
+                    "few": "⏰ Wygasłe wpisy: {count} (można wyczyścić)",
+                    "many": "⏰ Wygasłe wpisy: {count} (można wyczyścić)",
+                    "other": "⏰ Wygasłe wpisy: {count} (można wyczyścić)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "one": "📅 Nieaktualne wpisy: {count} (brak dostępu przez {value1})",
+                    "few": "📅 Nieaktualne wpisy: {count} (brak dostępu przez {value1})",
+                    "many": "📅 Nieaktualne wpisy: {count} (brak dostępu przez {value1})",
+                    "other": "📅 Nieaktualne wpisy: {count} (brak dostępu przez {value1})"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "one": "  {value0} {value1}: {value2} (elementów: {count})",
+            "few": "  {value0} {value1}: {value2} (elementów: {count})",
+            "many": "  {value0} {value1}: {value2} (elementów: {count})",
+            "other": "  {value0} {value1}: {value2} (elementów: {count})"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "one": "✅ Odświeżono pamięć podręczną: wpisów {count}, {value1}",
+                "few": "✅ Odświeżono pamięć podręczną: wpisów {count}, {value1}",
+                "many": "✅ Odświeżono pamięć podręczną: wpisów {count}, {value1}",
+                "other": "✅ Odświeżono pamięć podręczną: wpisów {count}, {value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "one": "📊 Bieżący rozmiar pamięci podręcznej: {value0} ({count} wpisów)",
+                  "few": "📊 Bieżący rozmiar pamięci podręcznej: {value0} ({count} wpisów)",
+                  "many": "📊 Bieżący rozmiar pamięci podręcznej: {value0} ({count} wpisów)",
+                  "other": "📊 Bieżący rozmiar pamięci podręcznej: {value0} ({count} wpisów)"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "one": "🔍 Próba — do wyczyszczenia: {value0} ({count} wpisów)",
+                    "few": "🔍 Próba — do wyczyszczenia: {value0} ({count} wpisów)",
+                    "many": "🔍 Próba — do wyczyszczenia: {value0} ({count} wpisów)",
+                    "other": "🔍 Próba — do wyczyszczenia: {value0} ({count} wpisów)"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "one": "🔍 Próba — do wyczyszczenia osieroconych plików: {count} ({value1})",
+                      "few": "🔍 Próba — do wyczyszczenia osieroconych plików: {count} ({value1})",
+                      "many": "🔍 Próba — do wyczyszczenia osieroconych plików: {count} ({value1})",
+                      "other": "🔍 Próba — do wyczyszczenia osieroconych plików: {count} ({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "one": "✅ Wyczyszczono: {value0} ({count} wpisów)",
+              "few": "✅ Wyczyszczono: {value0} ({count} wpisów)",
+              "many": "✅ Wyczyszczono: {value0} ({count} wpisów)",
+              "other": "✅ Wyczyszczono: {value0} ({count} wpisów)"
+            },
+            "expired": {
+              "entries": {
+                "one": "✅ Wyczyszczono wygasłe: {value0} ({count} wpisów)",
+                "few": "✅ Wyczyszczono wygasłe: {value0} ({count} wpisów)",
+                "many": "✅ Wyczyszczono wygasłe: {value0} ({count} wpisów)",
+                "other": "✅ Wyczyszczono wygasłe: {value0} ({count} wpisów)"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "✅ Wyczyszczono nieaktualne: {value0} ({count} wpisów)",
+                "few": "✅ Wyczyszczono nieaktualne: {value0} ({count} wpisów)",
+                "many": "✅ Wyczyszczono nieaktualne: {value0} ({count} wpisów)",
+                "other": "✅ Wyczyszczono nieaktualne: {value0} ({count} wpisów)"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "one": "✅ Wyczyszczono osierocone pliki: {count} ({value1})",
+                "few": "✅ Wyczyszczono osierocone pliki: {count} ({value1})",
+                "many": "✅ Wyczyszczono osierocone pliki: {count} ({value1})",
+                "other": "✅ Wyczyszczono osierocone pliki: {count} ({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "one": "🗑️  Znaleziono wygasłych wpisów: {count}",
+                "few": "🗑️  Znaleziono wygasłych wpisów: {count}",
+                "many": "🗑️  Znaleziono wygasłych wpisów: {count}",
+                "other": "🗑️  Znaleziono wygasłych wpisów: {count}"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "📅 Znaleziono nieaktualnych wpisów: {count}",
+                "few": "📅 Znaleziono nieaktualnych wpisów: {count}",
+                "many": "📅 Znaleziono nieaktualnych wpisów: {count}",
+                "other": "📅 Znaleziono nieaktualnych wpisów: {count}"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "one": "✅ Zwolniono {value0}, czyszcząc wpisów: {count}",
+                  "few": "✅ Zwolniono {value0}, czyszcząc wpisów: {count}",
+                  "many": "✅ Zwolniono {value0}, czyszcząc wpisów: {count}",
+                  "other": "✅ Zwolniono {value0}, czyszcząc wpisów: {count}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "one": "Zweryfikowano obrazów ISO: {count}",
+                  "few": "Zweryfikowano obrazów ISO: {count}",
+                  "many": "Zweryfikowano obrazów ISO: {count}",
+                  "other": "Zweryfikowano obrazów ISO: {count}"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "one": "Znaleziono starych/zduplikowanych obrazów ISO: {count}",
+                  "few": "Znaleziono starych/zduplikowanych obrazów ISO: {count}",
+                  "many": "Znaleziono starych/zduplikowanych obrazów ISO: {count}",
+                  "other": "Znaleziono starych/zduplikowanych obrazów ISO: {count}"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "one": "Nie udało się zweryfikować {count} obrazów ISO",
+              "few": "Nie udało się zweryfikować {count} obrazów ISO",
+              "many": "Nie udało się zweryfikować {count} obrazów ISO",
+              "other": "Nie udało się zweryfikować {count} obrazów ISO"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "one": "Znalezione możliwe poprawki: {count}",
+                "few": "Znalezione możliwe poprawki: {count}",
+                "many": "Znalezione możliwe poprawki: {count}",
+                "other": "Znalezione możliwe poprawki: {count}"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1606,9 +2239,7 @@
       "progress": "Instalowanie {package}",
       "scope": "Instalowanie pakietów",
       "success": "✅ Zainstalowano {package}",
-      "summary_failed": "❌ Nie udało się zainstalować pakietów ({count}): {packages}",
-      "summary_header": "📊 Podsumowanie instalacji",
-      "summary_success": "✅ Zainstalowano pakiety ({count}): {packages}"
+      "summary_header": "📊 Podsumowanie instalacji"
     },
     "list": {
       "available_header": "📋 Dostępne pakiety",
@@ -1618,16 +2249,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 Przykłady:",
       "failed": "❌ Nie udało się wyświetlić listy pakietów: {reason}",
-      "found_installed": "✅ Znaleziono zainstalowane pakiety: {count}",
       "installed_from": "🔍 Pobieranie listy pakietów z {manager}...",
       "installed_header": "📦 Zainstalowane pakiety",
       "manager": "Menedżer pakietów: {manager}",
-      "more": "... i jeszcze {count} pakietów",
       "no_packages": "⚠️  Nie znaleziono pakietów",
       "package": "  📦 {name} (wersja {version})",
       "package_description": "  📦 {name} ({version}) — {description}",
       "search_hint": "💡 Użyj 'pkmgr search <query>', aby znaleźć wybrane pakiety",
-      "total": "📊 Łącznie pakietów: {count}",
       "verbose_hint": "💡 Użyj --verbose, aby wyświetlić wszystkie pakiety",
       "manager_create_failed": "Nie udało się utworzyć menedżera pakietów"
     },
@@ -1638,7 +2266,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\nUtwórz profil z szablonu poleceniem:",
       "template": "{name} — {description}",
-      "template_package_count": "  Zawiera pakietów: {count}",
       "templates_title": "Dostępne szablony profili"
     },
     "recovery": {
@@ -1650,7 +2277,6 @@
       "automatic_recovery_hint": "Odzyskiwanie po błędach jest uruchamiane automatycznie, gdy polecenia kończą się niepowodzeniem",
       "broken_dependencies": "⚠️  Wykryto uszkodzone zależności",
       "categories_title": "Kategorie odzyskiwania",
-      "category_count": "   • {category}: {count} wzorców",
       "check_complete": "✅ Sprawdzanie odzyskiwania systemu zakończone",
       "checking_dependencies": "Sprawdzanie uszkodzonych zależności...",
       "checking_disk_space": "Sprawdzanie miejsca na dysku...",
@@ -1662,7 +2288,6 @@
       "database_title": "🔧 Baza wzorców odzyskiwania:",
       "disk_space_ok": "✓ Dostępna ilość miejsca na dysku jest wystarczająca",
       "error_analysis_title": "Analiza błędów",
-      "expired_keys": "⚠️  Znaleziono wygasłe klucze GPG: {count}",
       "fix_dependencies_hint": "Uruchom 'pkmgr fix --auto', aby naprawić zależności",
       "lock_found": "⚠️  Znaleziono plik blokady: {path}",
       "lock_reason_interrupted": "  • Poprzednia operacja została przerwana",
@@ -1675,11 +2300,6 @@
       "no_locks": "✓ Nie znaleziono blokad menedżera pakietów",
       "no_patterns_matched": "Nie znaleziono pasujących znanych wzorców błędów",
       "no_recent_errors": "Brak ostatnich błędów do analizy",
-      "pattern_arch": "   • Wzorce Arch: {count}",
-      "pattern_common": "   • Typowe wzorce: {count}",
-      "pattern_debian": "   • Wzorce Debian: {count}",
-      "pattern_fedora": "   • Wzorce Fedora: {count}",
-      "pattern_total": "   • Łącznie wzorców: {count}",
       "recovered_automatically": "✅ Błąd został naprawiony automatycznie",
       "refresh_keys_hint": "Uruchom 'pkmgr fix --auto', aby odświeżyć klucze",
       "success_rate": "   • Skuteczność: {:.0}%",
@@ -1689,7 +2309,8 @@
       "would_refresh_keys": "Odświeżono by wygasłe klucze",
       "would_remove_locks": "Usunięto by nieaktualne pliki blokad",
       "error_log_read_failed": "Nie udało się odczytać dziennika błędów",
-      "error_path_parent_missing": "Ostatnia ścieżka błędu nie ma katalogu nadrzędnego"
+      "error_path_parent_missing": "Ostatnia ścieżka błędu nie ma katalogu nadrzędnego",
+      "failed_to_run_command": "Nie udało się uruchomić {command}"
     },
     "remove": {
       "cancelled": "Anulowano usuwanie pakietów",
@@ -1706,9 +2327,7 @@
       "progress": "Usuwanie {package}",
       "scope": "Usuwanie pakietów",
       "success": "✅ Usunięto {package}",
-      "summary_failed": "❌ Nie udało się usunąć {count} pakietów: {packages}",
-      "summary_header": "📊 Podsumowanie usuwania",
-      "summary_success": "✅ Usunięto {count} pakietów: {packages}"
+      "summary_header": "📊 Podsumowanie usuwania"
     },
     "repos": {
       "add_title": "Dodawanie repozytorium",
@@ -1727,7 +2346,6 @@
       "none_configured": "Nie skonfigurowano dodatkowych repozytoriów",
       "not_found": "Nie znaleziono repozytorium '{name}'",
       "official_title": "Oficjalne repozytoria:",
-      "package_count": "\nPakiety: dostępnych {count}",
       "remove_title": "Usuwanie repozytorium",
       "status": "{status}",
       "suites": "Pakiety dystrybucji: {suites}",
@@ -1772,12 +2390,10 @@
     "search": {
       "failed": "❌ Wyszukiwanie nie powiodło się: {reason}",
       "failure_hint": "💡 Sprawdź połączenie sieciowe i spróbuj ponownie",
-      "found": "✅ Znaleziono pakiety ({count}):",
       "header": "🔍 Wyszukiwanie: {}",
       "info_hint": "💡 Użyj 'pkmgr info <package>', aby wyświetlić szczegóły",
       "installed_suffix": " [zainstalowany]",
       "manager_create_failed": "Nie udało się utworzyć menedżera pakietów",
-      "more": "... i jeszcze {count} pakietów",
       "no_results": "⚠️  Nie znaleziono pakietów pasujących do '{query}'",
       "no_results_hint": "💡 Spróbuj innego hasła lub sprawdź nazwę pakietu",
       "repositories": "🔍 Wyszukiwanie w repozytoriach {manager}...",
@@ -1987,6 +2603,7 @@
     },
     "update": {
       "all_header": "🔄 Aktualizowanie wszystkich pakietów",
+      "all_updated": "Zaktualizowano wszystkie pakiety",
       "error": "❌ Aktualizacja nie powiodła się: {reason}",
       "failed": "❌ {message}",
       "failed_error": "Aktualizacja nie powiodła się",
@@ -2170,7 +2787,8 @@
       "table": {
         "key": "Klucz",
         "value": "Wartość"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "Nie zainstalowano wersji {language} zarządzanych przez pkmgr",
@@ -2223,10 +2841,8 @@
       "binary_not_found": "Nie znaleziono pliku binarnego pkmgr. Upewnij się, że pkmgr jest zainstalowany i znajduje się w PATH.",
       "create_hint": "Uruchom 'pkmgr shell setup', aby utworzyć dowiązania symboliczne",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ Utworzono dowiązań symbolicznych: {count}",
       "directory_missing": "Nie znaleziono katalogu dowiązań symbolicznych",
       "entry": "  🔗 {name}",
-      "found_count": "W {path} znaleziono dowiązań symbolicznych: {count}",
       "home_not_found": "Nie udało się określić katalogu domowego",
       "in_path": "✅ {path} znajduje się w PATH",
       "list_title": "🔗 Dowiązania symboliczne poleceń języków",
@@ -2235,11 +2851,11 @@
       "not_in_path": "⚠️  {path} nie znajduje się w PATH",
       "remove_title": "🗑️ Usuwanie dowiązań symbolicznych poleceń języków",
       "removed": "  🗑️ Usunięto {name}",
-      "removed_count": "✨ Usunięto dowiązań symbolicznych: {count}",
       "replacing_non_link": "  {emoji} {command} (to nie jest dowiązanie symboliczne, zastępowanie)",
       "replacing_target": "  {emoji} {command} → {path} (inny cel, zastępowanie)",
       "setup_title": "🔗 Konfigurowanie dowiązań symbolicznych poleceń języków",
-      "skipped_count": "ℹ️  Pominięto istniejących dowiązań symbolicznych: {count}"
+      "create_directory_failed": "Nie udało się utworzyć katalogu: {path}",
+      "create_failed": "Nie udało się utworzyć dowiązania {link} → {target}"
     },
     "builtin": {
       "invalid_arity": "oczekiwano `--shell completions [SHELL]` lub `--shell init [SHELL]`",
@@ -2329,7 +2945,7 @@
       "quit_emoji": "Q. ❌ Zakończ kreator",
       "refresh": "R. Odśwież listę urządzeń",
       "refresh_emoji": "R. 🔄 Odśwież listę urządzeń",
-      "select_device": "Select device [1-{count}]:",
+      "select_device": "Select device [1-{last}]:",
       "title": "Kreator konfiguracji urządzenia USB",
       "title_emoji": "💾 Kreator konfiguracji urządzenia USB"
     },
@@ -2609,13 +3225,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 Bieżący rozmiar pamięci podręcznej: {value0} ({value1} wpisów)"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 Szacowane czyszczenie: {value0}"
         },
@@ -2628,30 +3237,6 @@
         },
         "cleanup": {
           "cancelled": "Anulowano czyszczenie"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 Próba — do wyczyszczenia: {value0} ({value1} wpisów)",
-                "orphaned": {
-                  "files": "🔍 Próba — do wyczyszczenia osieroconych plików: {value0} ({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ Wyczyszczono: {value0} ({value1} wpisów)",
-          "expired": {
-            "entries": "✅ Wyczyszczono wygasłe: {value0} ({value1} wpisów)"
-          },
-          "stale": {
-            "entries": "✅ Wyczyszczono nieaktualne: {value0} ({value1} wpisów)"
-          },
-          "orphaned": {
-            "files": "✅ Wyczyszczono osierocone pliki: {value0} ({value1})"
-          }
         },
         "cleaning_label": "🧹 Czyszczenie {value0}...",
         "would_remove_label": "  Do usunięcia: {value0}",
@@ -2689,23 +3274,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  Znaleziono wygasłych wpisów: {value0}"
-          },
-          "stale": {
-            "entries": "📅 Znaleziono nieaktualnych wpisów: {value0}"
-          }
-        },
         "freeing": {
           "up": "🎯 Zwalnianie miejsca: {value0}..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ Zwolniono {value0}, czyszcząc wpisów: {value1}"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2736,26 +3306,8 @@
           "directory": "📁 Katalog pamięci podręcznej: {value0}",
           "ttl": {
             "settings": "Ustawienia TTL pamięci podręcznej"
-          },
-          "refreshed": {
-            "entries": "✅ Odświeżono pamięć podręczną: wpisów {value0}, {value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 Łączny rozmiar: {value0} ({value1} wpisów)"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ Wygasłe wpisy: {value0} (można wyczyścić)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2} (elementów: {value3})",
         "disk": {
           "usage": "Wykorzystanie dysku",
           "free": "💿 Wolne miejsce na dysku: {value0}"
@@ -2817,14 +3369,7 @@
         "ttl_item": "   • {cache_type}: {ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • Nieaktualne po: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 Nieaktualne wpisy: {value0} (brak dostępu przez {value1})"
-              }
-            }
-          }
+          "after": "   • Nieaktualne po: {value0}"
         }
       },
       "mod": {
@@ -2873,39 +3418,16 @@
         "total": {
           "cache": {
             "size": "📊 Łączny rozmiar pamięci podręcznej: {value0}"
-          },
-          "entries": "📁 Łączna liczba wpisów: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ Wygasłe wpisy: {value0} ({:.1}%)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 Nieaktualne wpisy: {value0} ({:.1}%)"
           }
         },
         "disk": {
           "free": "{value0} Wolne miejsce na dysku: {value1}"
         },
-        "items": "{value0} {value1} {value2} (elementów: {value3})",
         "age": {
           "distribution": "Rozkład wieku"
         },
-        "entries": "  {value0}: wpisów {value1} ({value2})",
         "access": {
           "patterns": "Wzorce dostępu"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 Najczęściej używane: {value0} ({value1} razy)"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  Najrzadziej używane: {value0} ({value1} razy)"
-          }
         },
         "average": {
           "accesses": {
@@ -3085,11 +3607,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "Dostępne rdzenie CPU: {value0}"
-            }
-          },
           "low": {
             "available": {
               "memory": "Mało dostępnej pamięci"
@@ -3164,11 +3681,6 @@
             "is": {
               "installed": "GPG jest zainstalowane"
             },
-            "keys": {
-              "are": {
-                "expired": "Wygasłe klucze GPG: {value0}"
-              }
-            },
             "not": {
               "installed": "GPG nie jest zainstalowane"
             }
@@ -3193,9 +3705,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "Skonfigurowane repozytoria: {value0}"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3203,11 +3712,6 @@
                   "limit": "Pamięć podręczna zajmuje {value0} ({:.0}% limitu)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "Wygasłe wpisy pamięci podręcznej: {value0}"
             }
           },
           "configuration": {
@@ -3277,28 +3781,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "Wykryte urządzenia pamięci masowej USB: {value0}"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "Dostępne aktualizacje w danych pakietów {pm}: {value0}"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3319,18 +3801,6 @@
           "broken": {
             "packages": {
               "detected": "Wykryto uszkodzone pakiety"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "Wstrzymane pakiety: {value0}"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "Pliki w katalogu tymczasowym: {value0}"
-              }
             }
           },
           "all": {
@@ -3634,11 +4104,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 Stosowanie automatycznych poprawek ({value0})"
-          }
-        },
         "fixing": "Naprawianie: {value0}",
         "skipping": {
           "manual": {
@@ -3775,17 +4240,6 @@
             "summary": "📊 Podsumowanie kontroli stanu:"
           }
         },
-        "total": {
-          "checks": "   • Łączna liczba kontroli: {value0}"
-        },
-        "passed": "   {value0} {value1} zakończonych powodzeniem",
-        "informational": "   {value0} {value1} informacyjnych",
-        "warnings": "   {value0} {value1} ostrzeżeń",
-        "errors": "   {value0} {value1} błędów",
-        "critical": "   {value0} {value1} krytycznych",
-        "auto": {
-          "fixable": "   🔧 {value0} możliwych do automatycznej naprawy"
-        },
         "system": {
           "information": "Informacje o systemie"
         },
@@ -3793,9 +4247,6 @@
         "kernel": "🐧 Jądro: {value0}",
         "hostname": "🏠 Nazwa hosta: {value0}",
         "uptime": "⏰ Czas działania: {value0}",
-        "cpu": {
-          "cores": "🧠 Procesor: {value0} rdzeni"
-        },
         "memory": "💾 Pamięć: {value0} / {value1}",
         "disk": "💿 Dysk: {value0} / {value1}",
         "pkmgr": {
@@ -3861,7 +4312,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "Raport kondycji systemu pkmgr",
+          "generated": "Wygenerowano: {value}",
+          "findings": "USTALENIA",
+          "details": "    Szczegóły: {value}",
+          "fix": "    Naprawa: {value}",
+          "property": "Właściwość",
+          "value": "Wartość",
+          "status": "Stan",
+          "count": "Liczba",
+          "os": "System operacyjny",
+          "kernel": "Jądro",
+          "hostname": "Nazwa hosta",
+          "uptime": "Czas pracy",
+          "cpu": "CPU",
+          "memory": "Pamięć",
+          "disk": "Dysk",
+          "health_summary": "Podsumowanie kontroli stanu",
+          "passed": "✅ Zaliczone",
+          "info": "ℹ️ Informacje",
+          "warning": "⚠️ Ostrzeżenie",
+          "error": "❌ Błąd",
+          "critical": "🔴 Krytyczne",
+          "auto_fixable": "🔧 Możliwe do automatycznej naprawy",
+          "cores": "rdzenie"
+        }
       }
     },
     "isos": {
@@ -4016,11 +4493,6 @@
         "found": {
           "iso": {
             "at": "Znaleziono ISO w: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "Znaleziono starych/zduplikowanych obrazów ISO: {value0}"
-            }
           }
         },
         "delete": {
@@ -4035,13 +4507,6 @@
           "cancelled": "Anulowano usuwanie"
         },
         "error": "{value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "Zweryfikowano obrazów ISO: {value0}"
-            }
-          }
-        },
         "deleting": "Usuwanie {value0}",
         "remove_obsolete_iso": "usuwanie nieaktualnego ISO {path}",
         "cleanup": {
@@ -5403,11 +5868,6 @@
         "analyzing": {
           "error": {
             "output": "Analizowanie wyjścia błędu..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "Znalezione możliwe poprawki: {value0}"
           }
         },
         "no": {

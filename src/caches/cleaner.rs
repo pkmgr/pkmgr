@@ -45,21 +45,13 @@ impl CacheCleaner {
             return Ok(());
         }
 
-        self.output.info(&crate::common::i18n::text_with(
+        self.output.info(&crate::common::i18n::plural(
             "domain.caches.cleaner.current.cache.size.entries",
-            &[
-                (
-                    "value0",
-                    &self.output.format_size(stats.total_size).to_string(),
-                ),
-                (
-                    "value1",
-                    &self
-                        .output
-                        .format_count(stats.total_entries as u64)
-                        .to_string(),
-                ),
-            ],
+            stats.total_entries as f64,
+            &[(
+                "value0",
+                &self.output.format_size(stats.total_size).to_string(),
+            )],
         ));
 
         let estimated_cleanup = stats.estimated_cleanup_size();
@@ -122,32 +114,22 @@ impl CacheCleaner {
         }
 
         if self.dry_run {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.caches.cleaner.dry.run.would.clean.entries",
-                &[
-                    (
-                        "value0",
-                        &self.output.format_size(total_cleaned).to_string(),
-                    ),
-                    (
-                        "value1",
-                        &self.output.format_count(entries_cleaned as u64).to_string(),
-                    ),
-                ],
+                entries_cleaned as f64,
+                &[(
+                    "value0",
+                    &self.output.format_size(total_cleaned).to_string(),
+                )],
             ));
         } else {
-            self.output.success(&crate::common::i18n::text_with(
+            self.output.success(&crate::common::i18n::plural(
                 "domain.caches.cleaner.cleaned.entries",
-                &[
-                    (
-                        "value0",
-                        &self.output.format_size(total_cleaned).to_string(),
-                    ),
-                    (
-                        "value1",
-                        &self.output.format_count(entries_cleaned as u64).to_string(),
-                    ),
-                ],
+                entries_cleaned as f64,
+                &[(
+                    "value0",
+                    &self.output.format_size(total_cleaned).to_string(),
+                )],
             ));
         }
 
@@ -212,12 +194,10 @@ impl CacheCleaner {
             return Ok(());
         }
 
-        self.output.info(&crate::common::i18n::text_with(
+        self.output.info(&crate::common::i18n::plural(
             "domain.caches.cleaner.found.expired.entries",
-            &[(
-                "value0",
-                &self.output.format_count(expired.len() as u64).to_string(),
-            )],
+            expired.len() as f64,
+            &[],
         ));
 
         let mut total_size = 0u64;
@@ -247,26 +227,16 @@ impl CacheCleaner {
         }
 
         if self.dry_run {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.caches.cleaner.dry.run.would.clean.entries",
-                &[
-                    ("value0", &self.output.format_size(total_size).to_string()),
-                    (
-                        "value1",
-                        &self.output.format_count(count as u64).to_string(),
-                    ),
-                ],
+                count as f64,
+                &[("value0", &self.output.format_size(total_size).to_string())],
             ));
         } else {
-            self.output.success(&crate::common::i18n::text_with(
+            self.output.success(&crate::common::i18n::plural(
                 "domain.caches.cleaner.cleaned.expired.entries",
-                &[
-                    ("value0", &self.output.format_size(total_size).to_string()),
-                    (
-                        "value1",
-                        &self.output.format_count(count as u64).to_string(),
-                    ),
-                ],
+                count as f64,
+                &[("value0", &self.output.format_size(total_size).to_string())],
             ));
         }
 
@@ -288,15 +258,8 @@ impl CacheCleaner {
             .collect();
 
         if stale.is_empty() {
-            let stale_threshold = if self.output.format == crate::ui::output::OutputFormat::Table {
-                self.output
-                    .format_quantity(self.config.stale_days as u64, "format.days_other")
-            } else {
-                format!(
-                    "{} days",
-                    self.output.format_count(self.config.stale_days as u64)
-                )
-            };
+            let stale_threshold =
+                crate::common::i18n::plural("format.days", self.config.stale_days as f64, &[]);
             self.output.success(&crate::common::i18n::text_with(
                 "domain.caches.cleaner.no.stale.entries.older.than",
                 &[("value0", &stale_threshold.to_string())],
@@ -304,12 +267,10 @@ impl CacheCleaner {
             return Ok(());
         }
 
-        self.output.info(&crate::common::i18n::text_with(
+        self.output.info(&crate::common::i18n::plural(
             "domain.caches.cleaner.found.stale.entries",
-            &[(
-                "value0",
-                &self.output.format_count(stale.len() as u64).to_string(),
-            )],
+            stale.len() as f64,
+            &[],
         ));
 
         let mut total_size = 0u64;
@@ -339,26 +300,16 @@ impl CacheCleaner {
         }
 
         if self.dry_run {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.caches.cleaner.dry.run.would.clean.entries",
-                &[
-                    ("value0", &self.output.format_size(total_size).to_string()),
-                    (
-                        "value1",
-                        &self.output.format_count(count as u64).to_string(),
-                    ),
-                ],
+                count as f64,
+                &[("value0", &self.output.format_size(total_size).to_string())],
             ));
         } else {
-            self.output.success(&crate::common::i18n::text_with(
+            self.output.success(&crate::common::i18n::plural(
                 "domain.caches.cleaner.cleaned.stale.entries",
-                &[
-                    ("value0", &self.output.format_size(total_size).to_string()),
-                    (
-                        "value1",
-                        &self.output.format_count(count as u64).to_string(),
-                    ),
-                ],
+                count as f64,
+                &[("value0", &self.output.format_size(total_size).to_string())],
             ));
         }
 
@@ -479,15 +430,10 @@ impl CacheCleaner {
         }
 
         if freed >= required_bytes {
-            self.output.success(&crate::common::i18n::text_with(
+            self.output.success(&crate::common::i18n::plural(
                 "domain.caches.cleaner.freed.by.cleaning.entries",
-                &[
-                    ("value0", &self.output.format_size(freed).to_string()),
-                    (
-                        "value1",
-                        &self.output.format_count(cleaned_count as u64).to_string(),
-                    ),
-                ],
+                cleaned_count as f64,
+                &[("value0", &self.output.format_size(freed).to_string())],
             ));
             Ok(true)
         } else {
@@ -576,32 +522,22 @@ impl CacheCleaner {
 
         if orphaned_count > 0 {
             if self.dry_run {
-                self.output.info(&crate::common::i18n::text_with(
+                self.output.info(&crate::common::i18n::plural(
                     "domain.caches.cleaner.dry.run.would.clean.orphaned.files",
-                    &[
-                        (
-                            "value0",
-                            &self.output.format_count(orphaned_count as u64).to_string(),
-                        ),
-                        (
-                            "value1",
-                            &self.output.format_size(orphaned_size).to_string(),
-                        ),
-                    ],
+                    orphaned_count as f64,
+                    &[(
+                        "value1",
+                        &self.output.format_size(orphaned_size).to_string(),
+                    )],
                 ));
             } else {
-                self.output.success(&crate::common::i18n::text_with(
+                self.output.success(&crate::common::i18n::plural(
                     "domain.caches.cleaner.cleaned.orphaned.files",
-                    &[
-                        (
-                            "value0",
-                            &self.output.format_count(orphaned_count as u64).to_string(),
-                        ),
-                        (
-                            "value1",
-                            &self.output.format_size(orphaned_size).to_string(),
-                        ),
-                    ],
+                    orphaned_count as f64,
+                    &[(
+                        "value1",
+                        &self.output.format_size(orphaned_size).to_string(),
+                    )],
                 ));
             }
         } else {

@@ -10,6 +10,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "Unknown export format: {format}",
+    "usb_mounted_at": "Mounted at: {path}",
+    "back_to_device_selection": "Back to device selection",
+    "cancel_action": "Cancel",
+    "select_iso": "Select ISO [1-{last}]:",
+    "iso_available_versions": "Available Versions",
+    "iso_available_flavors": "Available Flavors",
+    "iso_overview": "Overview",
+    "iso_current_version": "Current Version",
+    "iso_download_command": "Download Command",
+    "iso_codename": "Codename",
+    "iso_release_date": "Release Date",
+    "iso_type": "Type",
+    "iso_architectures": "Architectures",
+    "iso_downloaded": "Downloaded ISOs",
+    "iso_downloading": "Downloading ISO: {distribution}",
+    "iso_removing": "Removing ISO: {file}",
+    "iso_verifying": "Verifying ISO: {file}",
+    "iso_verifying_all": "Verifying all ISOs",
+    "iso_details": "{distribution} Details",
+    "iso_download_url_missing": "No download URL available for {architecture} architecture",
+    "iso_version_missing": "Version {version} not found for {distribution}",
+    "iso_no_versions": "No versions available for {distribution}",
+    "iso_architecture_unavailable": "Requested architecture is unavailable; supported: {available}",
+    "iso_version": "Version",
+    "iso_size": "Size",
+    "iso_category_linux_desktop": "Linux Desktop",
+    "iso_category_linux_server": "Linux Server",
+    "iso_category_linux_security": "Linux Security",
+    "iso_category_linux_utility": "Linux Utility",
+    "iso_category_linux_minimal": "Linux Minimal",
+    "iso_category_linux_specialty": "Linux Specialty",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "Other OS",
+    "iso_cleaning": "Cleaning old ISO files",
+    "iso_supported_distributions": "Supported Linux Distributions",
+    "iso_invalid_destination_filename": "Invalid ISO destination filename",
+    "iso_invalid_filename": "Invalid ISO filename",
+    "iso_checksum_missing": "No checksum found for {file}",
+    "profile_template_not_found": "Template “{name}” not found"
+  },
   "format": {
     "date": "%B %d, %Y",
     "time": "%H:%M:%S %Z",
@@ -76,6 +119,466 @@
       "terabytes": {
         "one": "{count} terabyte",
         "other": "{count} terabytes"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "one": "❌ Failed to install {count} packages: {packages}",
+          "other": "❌ Failed to install {count} packages: {packages}"
+        },
+        "summary_success": {
+          "one": "✅ Installed {count} packages: {packages}",
+          "other": "✅ Installed {count} packages: {packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "one": "✅ Found {count} installed packages:",
+          "other": "✅ Found {count} installed packages:"
+        },
+        "more": {
+          "one": "... and {count} more packages",
+          "other": "... and {count} more packages"
+        },
+        "total": {
+          "one": "📊 Total: {count} packages",
+          "other": "📊 Total: {count} packages"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "one": "  Contains {count} packages",
+          "other": "  Contains {count} packages"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "one": "   • {category}: {count} patterns",
+          "other": "   • {category}: {count} patterns"
+        },
+        "expired_keys": {
+          "one": "⚠️  Found {count} expired GPG keys",
+          "other": "⚠️  Found {count} expired GPG keys"
+        },
+        "pattern_arch": {
+          "one": "   • Arch patterns: {count}",
+          "other": "   • Arch patterns: {count}"
+        },
+        "pattern_common": {
+          "one": "   • Common patterns: {count}",
+          "other": "   • Common patterns: {count}"
+        },
+        "pattern_debian": {
+          "one": "   • Debian patterns: {count}",
+          "other": "   • Debian patterns: {count}"
+        },
+        "pattern_fedora": {
+          "one": "   • Fedora patterns: {count}",
+          "other": "   • Fedora patterns: {count}"
+        },
+        "pattern_total": {
+          "one": "   • Total patterns: {count}",
+          "other": "   • Total patterns: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "one": "❌ Failed to remove {count} packages: {packages}",
+          "other": "❌ Failed to remove {count} packages: {packages}"
+        },
+        "summary_success": {
+          "one": "✅ Removed {count} packages: {packages}",
+          "other": "✅ Removed {count} packages: {packages}"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "one": "\nPackages: {count} available",
+          "other": "\nPackages: {count} available"
+        }
+      },
+      "search": {
+        "found": {
+          "one": "✅ Found {count} packages:",
+          "other": "✅ Found {count} packages:"
+        },
+        "more": {
+          "one": "... and {count} more packages",
+          "other": "... and {count} more packages"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "one": "✨ Created {count} symlinks",
+          "other": "✨ Created {count} symlinks"
+        },
+        "found_count": {
+          "one": "Found {count} symlinks in {path}:",
+          "other": "Found {count} symlinks in {path}:"
+        },
+        "removed_count": {
+          "one": "✨ Removed {count} symlinks",
+          "other": "✨ Removed {count} symlinks"
+        },
+        "skipped_count": {
+          "one": "ℹ️  Skipped {count} existing symlinks",
+          "other": "ℹ️  Skipped {count} existing symlinks"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "one": "   • Total checks: {count}",
+              "other": "   • Total checks: {count}"
+            }
+          },
+          "passed": {
+            "one": "   {emoji} {count} passed",
+            "other": "   {emoji} {count} passed"
+          },
+          "informational": {
+            "one": "   {emoji} {count} informational",
+            "other": "   {emoji} {count} informational"
+          },
+          "warnings": {
+            "one": "   {emoji} {count} warnings",
+            "other": "   {emoji} {count} warnings"
+          },
+          "errors": {
+            "one": "   {emoji} {count} errors",
+            "other": "   {emoji} {count} errors"
+          },
+          "critical": {
+            "one": "   {emoji} {count} critical",
+            "other": "   {emoji} {count} critical"
+          },
+          "auto": {
+            "fixable": {
+              "one": "   🔧 {count} auto-fixable",
+              "other": "   🔧 {count} auto-fixable"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "one": "🧠 CPU: {count} core",
+              "other": "🧠 CPU: {count} cores"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "one": "🔧 Applying {count} Automatic Fix",
+                "other": "🔧 Applying {count} Automatic Fixes"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "one": "{count} repository configured",
+                "other": "{count} repositories configured"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "one": "{count} expired cache entry",
+                  "other": "{count} expired cache entries"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "one": "{count} USB storage device detected",
+                    "other": "{count} USB storage devices detected"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "one": "{count} update available from {pm}'s cached package data",
+                            "other": "{count} updates available from {pm}'s cached package data"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "one": "{count} package is held",
+                  "other": "{count} packages are held"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "one": "Temp directory has {count} file",
+                    "other": "Temp directory has {count} files"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "one": "{count} GPG key is expired",
+                    "other": "{count} GPG keys are expired"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "one": "{count} CPU core available",
+                  "other": "{count} CPU cores available"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "one": "📁 Total Entry: {count}",
+              "other": "📁 Total Entries: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "one": "⏰ Expired Entry: {count} ({value1}%)",
+                "other": "⏰ Expired Entries: {count} ({value1}%)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "one": "📅 Stale Entry: {count} ({value1}%)",
+                "other": "📅 Stale Entries: {count} ({value1}%)"
+              }
+            }
+          },
+          "items": {
+            "one": "{value0} {value1} {value2} ({count} item)",
+            "other": "{value0} {value1} {value2} ({count} items)"
+          },
+          "entries": {
+            "one": "  {value0}: {count} entry ({value2})",
+            "other": "  {value0}: {count} entries ({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "one": "🔥 Most accessed: {value0} ({count} time)",
+                "other": "🔥 Most accessed: {value0} ({count} times)"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "one": "❄️  Least accessed: {value0} ({count} time)",
+                "other": "❄️  Least accessed: {value0} ({count} times)"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "one": "📊 Total size: {value0} ({count} entry)",
+                "other": "📊 Total size: {value0} ({count} entries)"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "one": "⏰ Expired entry: {count} (can be cleaned)",
+                    "other": "⏰ Expired entries: {count} (can be cleaned)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "one": "📅 Stale entry: {count} (not accessed in {value1})",
+                    "other": "📅 Stale entries: {count} (not accessed in {value1})"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "one": "  {value0} {value1}: {value2} ({count} item)",
+            "other": "  {value0} {value1}: {value2} ({count} items)"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "one": "✅ Cache refreshed: {count} entry, {value1}",
+                "other": "✅ Cache refreshed: {count} entries, {value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "one": "📊 Current cache size: {value0} ({count} entry)",
+                  "other": "📊 Current cache size: {value0} ({count} entries)"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "one": "🔍 Dry run - would clean: {value0} ({count} entry)",
+                    "other": "🔍 Dry run - would clean: {value0} ({count} entries)"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "one": "🔍 Dry run - would clean {count} orphaned file ({value1})",
+                      "other": "🔍 Dry run - would clean {count} orphaned files ({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "one": "✅ Cleaned: {value0} ({count} entry)",
+              "other": "✅ Cleaned: {value0} ({count} entries)"
+            },
+            "expired": {
+              "entries": {
+                "one": "✅ Cleaned expired: {value0} ({count} entry)",
+                "other": "✅ Cleaned expired: {value0} ({count} entries)"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "✅ Cleaned stale: {value0} ({count} entry)",
+                "other": "✅ Cleaned stale: {value0} ({count} entries)"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "one": "✅ Cleaned {count} orphaned file ({value1})",
+                "other": "✅ Cleaned {count} orphaned files ({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "one": "🗑️  Found {count} expired entry",
+                "other": "🗑️  Found {count} expired entries"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "📅 Found {count} stale entry",
+                "other": "📅 Found {count} stale entries"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "one": "✅ Freed {value0} by cleaning {count} entry",
+                  "other": "✅ Freed {value0} by cleaning {count} entries"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "one": "Verified {count} ISO image(s)",
+                  "other": "Verified {count} ISO image(s)"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "one": "Found {count} old/duplicate ISOs",
+                  "other": "Found {count} old/duplicate ISOs"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "one": "Verification failed for {count} ISO images",
+              "other": "Verification failed for {count} ISO images"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "one": "Found {count} potential fix",
+                "other": "Found {count} potential fixes"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1586,9 +2089,7 @@
       "progress": "Installing {package}",
       "scope": "Package installation",
       "success": "✅ Installed {package}",
-      "summary_failed": "❌ Failed to install {count} packages: {packages}",
-      "summary_header": "📊 Installation Summary",
-      "summary_success": "✅ Installed {count} packages: {packages}"
+      "summary_header": "📊 Installation Summary"
     },
     "list": {
       "available_header": "📋 Available Packages",
@@ -1598,16 +2099,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 Examples:",
       "failed": "❌ Failed to list packages: {reason}",
-      "found_installed": "✅ Found {count} installed packages:",
       "installed_from": "🔍 Listing packages from {manager}...",
       "installed_header": "📦 Installed Packages",
       "manager": "Package manager: {manager}",
-      "more": "... and {count} more packages",
       "no_packages": "⚠️  No packages found",
       "package": "  📦 {name} ({version})",
       "package_description": "  📦 {name} ({version}) - {description}",
       "search_hint": "💡 Use 'pkmgr search <query>' to find specific packages",
-      "total": "📊 Total: {count} packages",
       "verbose_hint": "💡 Use --verbose to see all packages",
       "manager_create_failed": "Failed to create package manager"
     },
@@ -1618,7 +2116,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\nCreate a profile from template with:",
       "template": "{name} - {description}",
-      "template_package_count": "  Contains {count} packages",
       "templates_title": "Available Profile Templates"
     },
     "recovery": {
@@ -1630,7 +2127,6 @@
       "automatic_recovery_hint": "Error recovery is automatically triggered when commands fail",
       "broken_dependencies": "⚠️  Broken dependencies detected",
       "categories_title": "Recovery Categories",
-      "category_count": "   • {category}: {count} patterns",
       "check_complete": "✅ System recovery check complete",
       "checking_dependencies": "Checking for broken dependencies...",
       "checking_disk_space": "Checking disk space...",
@@ -1642,7 +2138,6 @@
       "database_title": "🔧 Recovery Pattern Database:",
       "disk_space_ok": "✓ Adequate disk space available",
       "error_analysis_title": "Error Analysis",
-      "expired_keys": "⚠️  Found {count} expired GPG keys",
       "fix_dependencies_hint": "Run 'pkmgr fix --auto' to repair dependencies",
       "lock_found": "⚠️  Found lock file: {path}",
       "lock_reason_interrupted": "  • Previous interrupted operation",
@@ -1655,11 +2150,6 @@
       "no_locks": "✓ No package manager locks found",
       "no_patterns_matched": "No known error patterns matched",
       "no_recent_errors": "No recent errors found to analyze",
-      "pattern_arch": "   • Arch patterns: {count}",
-      "pattern_common": "   • Common patterns: {count}",
-      "pattern_debian": "   • Debian patterns: {count}",
-      "pattern_fedora": "   • Fedora patterns: {count}",
-      "pattern_total": "   • Total patterns: {count}",
       "recovered_automatically": "✅ Error recovered automatically",
       "refresh_keys_hint": "Run 'pkmgr fix --auto' to refresh keys",
       "success_rate": "   • Success rate: {:.0}%",
@@ -1669,7 +2159,8 @@
       "would_refresh_keys": "Would refresh expired keys",
       "would_remove_locks": "Would remove stale lock files",
       "error_log_read_failed": "Failed to read error log",
-      "error_path_parent_missing": "Last error path has no parent directory"
+      "error_path_parent_missing": "Last error path has no parent directory",
+      "failed_to_run_command": "Failed to run {command}"
     },
     "remove": {
       "cancelled": "Package removal cancelled",
@@ -1686,9 +2177,7 @@
       "progress": "Removing {package}",
       "scope": "Package removal",
       "success": "✅ Removed {package}",
-      "summary_failed": "❌ Failed to remove {count} packages: {packages}",
-      "summary_header": "📊 Removal Summary",
-      "summary_success": "✅ Removed {count} packages: {packages}"
+      "summary_header": "📊 Removal Summary"
     },
     "repos": {
       "add_title": "Adding Repository",
@@ -1707,7 +2196,6 @@
       "none_configured": "No additional repositories configured",
       "not_found": "Repository '{name}' not found",
       "official_title": "Official Repositories:",
-      "package_count": "\nPackages: {count} available",
       "remove_title": "Removing Repository",
       "status": "{status}",
       "suites": "Suites: {suites}",
@@ -1752,12 +2240,10 @@
     "search": {
       "failed": "❌ Search failed: {reason}",
       "failure_hint": "💡 Check your network connection and try again",
-      "found": "✅ Found {count} packages:",
       "header": "🔍 Searching for: {}",
       "info_hint": "💡 Use 'pkmgr info <package>' for detailed information",
       "installed_suffix": " [installed]",
       "manager_create_failed": "Failed to create package manager",
-      "more": "... and {count} more packages",
       "no_results": "⚠️  No packages found matching '{query}'",
       "no_results_hint": "💡 Try using a different search term or check the package name",
       "repositories": "🔍 Searching in {manager} repositories...",
@@ -1967,6 +2453,7 @@
     },
     "update": {
       "all_header": "🔄 Updating All Packages",
+      "all_updated": "All packages updated successfully",
       "error": "❌ Update failed: {reason}",
       "failed": "❌ {message}",
       "failed_error": "Update failed",
@@ -2150,7 +2637,8 @@
       "table": {
         "key": "Key",
         "value": "Value"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "No pkmgr-managed {language} versions are installed",
@@ -2203,10 +2691,8 @@
       "binary_not_found": "Could not find pkmgr binary. Please ensure pkmgr is installed and in PATH.",
       "create_hint": "Run 'pkmgr shell setup' to create symlinks",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ Created {count} symlinks",
       "directory_missing": "No symlinks directory found",
       "entry": "  🔗 {name}",
-      "found_count": "Found {count} symlinks in {path}:",
       "home_not_found": "Could not determine home directory",
       "in_path": "✅ {path} is in PATH",
       "list_title": "🔗 Language Command Symlinks",
@@ -2215,11 +2701,11 @@
       "not_in_path": "⚠️  {path} is not in PATH",
       "remove_title": "🗑️ Removing language command symlinks",
       "removed": "  🗑️ Removed {name}",
-      "removed_count": "✨ Removed {count} symlinks",
       "replacing_non_link": "  {emoji} {command} (not a symlink, replacing)",
       "replacing_target": "  {emoji} {command} → {path} (different target, replacing)",
       "setup_title": "🔗 Setting up language command symlinks",
-      "skipped_count": "ℹ️  Skipped {count} existing symlinks"
+      "create_directory_failed": "Failed to create directory: {path}",
+      "create_failed": "Failed to create symlink {link} → {target}"
     },
     "builtin": {
       "invalid_arity": "expected `--shell completions [SHELL]` or `--shell init [SHELL]`",
@@ -2309,7 +2795,7 @@
       "quit_emoji": "Q. ❌ Quit wizard",
       "refresh": "R. Refresh device list",
       "refresh_emoji": "R. 🔄 Refresh device list",
-      "select_device": "Select device [1-{count}]:",
+      "select_device": "Select device [1-{last}]:",
       "title": "USB Device Setup Wizard",
       "title_emoji": "💾 USB Device Setup Wizard"
     },
@@ -2589,13 +3075,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 Current cache size: {value0} ({value1} entries)"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 Estimated cleanup: {value0}"
         },
@@ -2608,30 +3087,6 @@
         },
         "cleanup": {
           "cancelled": "Cleanup cancelled"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 Dry run - would clean: {value0} ({value1} entries)",
-                "orphaned": {
-                  "files": "🔍 Dry run - would clean {value0} orphaned files ({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ Cleaned: {value0} ({value1} entries)",
-          "expired": {
-            "entries": "✅ Cleaned expired: {value0} ({value1} entries)"
-          },
-          "stale": {
-            "entries": "✅ Cleaned stale: {value0} ({value1} entries)"
-          },
-          "orphaned": {
-            "files": "✅ Cleaned {value0} orphaned files ({value1})"
-          }
         },
         "cleaning_label": "🧹 Cleaning {value0}...",
         "would_remove_label": "  Would remove: {value0}",
@@ -2669,23 +3124,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  Found {value0} expired entries"
-          },
-          "stale": {
-            "entries": "📅 Found {value0} stale entries"
-          }
-        },
         "freeing": {
           "up": "🎯 Freeing up {value0}..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ Freed {value0} by cleaning {value1} entries"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2716,26 +3156,8 @@
           "directory": "📁 Cache directory: {value0}",
           "ttl": {
             "settings": "Cache TTL Settings"
-          },
-          "refreshed": {
-            "entries": "✅ Cache refreshed: {value0} entries, {value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 Total size: {value0} ({value1} entries)"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ Expired entries: {value0} (can be cleaned)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2} ({value3} items)",
         "disk": {
           "usage": "Disk Usage",
           "free": "💿 Disk free: {value0}"
@@ -2797,14 +3219,7 @@
         "ttl_item": "   • {cache_type}: {ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • Stale after: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 Stale entries: {value0} (not accessed in {value1})"
-              }
-            }
-          }
+          "after": "   • Stale after: {value0}"
         }
       },
       "mod": {
@@ -2853,39 +3268,16 @@
         "total": {
           "cache": {
             "size": "📊 Total Cache Size: {value0}"
-          },
-          "entries": "📁 Total Entries: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ Expired Entries: {value0} ({:.1}%)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 Stale Entries: {value0} ({:.1}%)"
           }
         },
         "disk": {
           "free": "{value0} Disk Free: {value1}"
         },
-        "items": "{value0} {value1} {value2} ({value3} items)",
         "age": {
           "distribution": "Age Distribution"
         },
-        "entries": "  {value0}: {value1} entries ({value2})",
         "access": {
           "patterns": "Access Patterns"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 Most accessed: {value0} ({value1} times)"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  Least accessed: {value0} ({value1} times)"
-          }
         },
         "average": {
           "accesses": {
@@ -3065,11 +3457,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "{value0} CPU cores available"
-            }
-          },
           "low": {
             "available": {
               "memory": "Low available memory"
@@ -3144,11 +3531,6 @@
             "is": {
               "installed": "GPG is installed"
             },
-            "keys": {
-              "are": {
-                "expired": "{value0} GPG keys are expired"
-              }
-            },
             "not": {
               "installed": "GPG not installed"
             }
@@ -3173,9 +3555,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "{value0} repositories configured"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3183,11 +3562,6 @@
                   "limit": "Cache using {value0} ({:.0}% of limit)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "{value0} expired cache entries"
             }
           },
           "configuration": {
@@ -3257,28 +3631,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "{value0} USB storage devices detected"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "{value0} updates available from {pm}'s cached package data"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3299,18 +3651,6 @@
           "broken": {
             "packages": {
               "detected": "Broken packages detected"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "{value0} packages are held"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "Temp directory has {value0} files"
-              }
             }
           },
           "all": {
@@ -3614,11 +3954,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 Applying {value0} Automatic Fixes"
-          }
-        },
         "fixing": "Fixing: {value0}",
         "skipping": {
           "manual": {
@@ -3755,17 +4090,6 @@
             "summary": "📊 Health Check Summary:"
           }
         },
-        "total": {
-          "checks": "   • Total checks: {value0}"
-        },
-        "passed": "   {value0} {value1} passed",
-        "informational": "   {value0} {value1} informational",
-        "warnings": "   {value0} {value1} warnings",
-        "errors": "   {value0} {value1} errors",
-        "critical": "   {value0} {value1} critical",
-        "auto": {
-          "fixable": "   🔧 {value0} auto-fixable"
-        },
         "system": {
           "information": "System Information"
         },
@@ -3773,9 +4097,6 @@
         "kernel": "🐧 Kernel: {value0}",
         "hostname": "🏠 Hostname: {value0}",
         "uptime": "⏰ Uptime: {value0}",
-        "cpu": {
-          "cores": "🧠 CPU: {value0} cores"
-        },
         "memory": "💾 Memory: {value0} / {value1}",
         "disk": "💿 Disk: {value0} / {value1}",
         "pkmgr": {
@@ -3841,7 +4162,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "pkmgr System Health Report",
+          "generated": "Generated: {value}",
+          "findings": "FINDINGS",
+          "details": "    Details: {value}",
+          "fix": "    Fix: {value}",
+          "property": "Property",
+          "value": "Value",
+          "status": "Status",
+          "count": "Count",
+          "os": "OS",
+          "kernel": "Kernel",
+          "hostname": "Hostname",
+          "uptime": "Uptime",
+          "cpu": "CPU",
+          "memory": "Memory",
+          "disk": "Disk",
+          "health_summary": "Health Check Summary",
+          "passed": "✅ Passed",
+          "info": "ℹ️ Info",
+          "warning": "⚠️ Warning",
+          "error": "❌ Error",
+          "critical": "🔴 Critical",
+          "auto_fixable": "🔧 Auto-fixable",
+          "cores": "cores"
+        }
       }
     },
     "isos": {
@@ -3996,11 +4343,6 @@
         "found": {
           "iso": {
             "at": "Found ISO at: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "Found {value0} old/duplicate ISOs"
-            }
           }
         },
         "delete": {
@@ -4015,13 +4357,6 @@
           "cancelled": "Deletion cancelled"
         },
         "error": "{value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "Verified {value0} ISO image(s)"
-            }
-          }
-        },
         "deleting": "Deleting {value0}",
         "remove_obsolete_iso": "removing obsolete ISO {path}",
         "cleanup": {
@@ -5383,11 +5718,6 @@
         "analyzing": {
           "error": {
             "output": "Analyzing error output..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "Found {value0} potential fixes"
           }
         },
         "no": {

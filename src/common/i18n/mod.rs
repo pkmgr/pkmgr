@@ -56,7 +56,12 @@ pub fn text(key: &str) -> String {
 }
 
 pub fn text_with(key: &str, values: &[(&str, &str)]) -> String {
-    interpolate(&text(key), values)
+    text_with_for(current_language(), key, values)
+}
+
+/// Interpolate a translated message using an explicitly selected locale.
+pub fn text_with_for(language: &str, key: &str, values: &[(&str, &str)]) -> String {
+    interpolate(&text_for(language, key), values)
 }
 
 pub fn text_for(language: &str, key: &str) -> String {
@@ -327,6 +332,7 @@ fn format_number(value: f64, language: &str) -> String {
         .collect()
 }
 
+#[derive(Debug)]
 struct CatalogShape {
     regular_keys: BTreeSet<String>,
     plural_keys: BTreeSet<String>,
@@ -366,6 +372,11 @@ fn collect_regular_shape(
 ) -> Result<(), String> {
     match value {
         Value::String(message) => {
+            if message.contains("{count}") {
+                return Err(format!(
+                    "counted message must use a CLDR plural catalog: {path}"
+                ));
+            }
             shape.regular_keys.insert(path.to_owned());
             shape
                 .placeholders
@@ -596,6 +607,62 @@ mod tests {
     }
 
     #[test]
+    fn counted_messages_require_plural_catalogs_with_locale_categories() {
+        let malformed = serde_json::json!({"messages": {"items": "{count} items"}});
+        let error = catalog_shape(&malformed).expect_err("flat counted message must fail");
+        assert!(error.contains("messages.items"), "{error}");
+        validate_catalogs().expect("all embedded counted messages use plural catalogs");
+    }
+
+    #[test]
+    fn newly_cataloged_iso_profile_and_runtime_errors_interpolate_by_locale() {
+        assert_eq!(
+            text_with_for(
+                "es",
+                "messages.iso_downloading",
+                &[("distribution", "Debian")],
+            ),
+            "Descargando ISO: Debian"
+        );
+        assert_eq!(
+            text_with_for(
+                "fr",
+                "messages.iso_checksum_missing",
+                &[("file", "image.iso")],
+            ),
+            "Aucune somme de contrôle trouvée pour image.iso"
+        );
+        assert_eq!(
+            text_with_for(
+                "de",
+                "messages.profile_template_not_found",
+                &[("name", "server")],
+            ),
+            "Vorlage „server“ nicht gefunden"
+        );
+        assert_eq!(
+            text_with_for(
+                "ru",
+                "commands.recovery.failed_to_run_command",
+                &[("command", "rpm")],
+            ),
+            "Не удалось выполнить rpm"
+        );
+        assert_eq!(
+            text_for("es", "domain.doctors.report.export.title"),
+            "Informe de salud del sistema pkmgr"
+        );
+        assert_eq!(
+            text_with_for(
+                "fr",
+                "domain.doctors.report.export.details",
+                &[("value", "Détails du contrôle")],
+            ),
+            "    Détails : Détails du contrôle"
+        );
+    }
+
+    #[test]
     fn keyed_messages_and_plural_values_interpolate_named_arguments() {
         assert_eq!(
             interpolate(
@@ -606,6 +673,18 @@ mod tests {
         );
         assert_eq!(interpolate("Missing {name}", &[]), "Missing {name}");
         assert_eq!(text_for("de", "format.date"), "%d. %B %Y");
+        assert_eq!(
+            text_with_for("es", "commands.install.success", &[("package", "demo")]),
+            "✅ Se instaló demo"
+        );
+        assert_eq!(
+            text_with_for(
+                "fr",
+                "messages.unknown_export_format",
+                &[("format", "yaml")]
+            ),
+            "Format d’exportation inconnu : yaml"
+        );
         assert!(plural("format.seconds", 2.0, &[]).contains("2"));
     }
 }

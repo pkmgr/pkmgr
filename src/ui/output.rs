@@ -112,7 +112,10 @@ impl Output {
             && !selected_color.trim().eq_ignore_ascii_case("auto")
             && parse_color_override(selected_color).is_none()
         {
-            log::warn!("Ignoring unrecognized color setting");
+            log::warn!(
+                target: crate::core::logging::event_ids::CONFIG_COLOR_INVALID,
+                "Ignoring unrecognized color setting"
+            );
         }
         let configured_color = if cli_color.is_some() {
             None
@@ -328,7 +331,7 @@ impl Output {
 
     pub fn success(&self, message: &str) {
         let message = normalize_message(message);
-        log::info!("{message}");
+        log::info!(target: crate::core::logging::event_ids::UI_OUTPUT_SUCCESS, "{message}");
         if self.format == OutputFormat::Json {
             self.record_message("success", &message);
         } else if self.format == OutputFormat::Plain {
@@ -348,7 +351,7 @@ impl Output {
 
     pub fn error(&self, message: &str) {
         let message = normalize_message(message);
-        log::error!("{message}");
+        log::error!(target: crate::core::logging::event_ids::UI_OUTPUT_ERROR, "{message}");
         let color_enabled = self.stderr_color_enabled();
         if self.format == OutputFormat::Json {
             self.record_message("error", &message);
@@ -369,7 +372,7 @@ impl Output {
 
     pub fn warn(&self, message: &str) {
         let message = normalize_message(message);
-        log::warn!("{message}");
+        log::warn!(target: crate::core::logging::event_ids::UI_OUTPUT_WARNING, "{message}");
         let color_enabled = self.stderr_color_enabled();
         if self.format == OutputFormat::Json {
             self.record_message("warning", &message);
@@ -398,7 +401,7 @@ impl Output {
 
     pub fn info(&self, message: &str) {
         let message = normalize_message(message);
-        log::info!("{message}");
+        log::info!(target: crate::core::logging::event_ids::UI_OUTPUT_INFO, "{message}");
         if self.format == OutputFormat::Json {
             self.record_message("info", &message);
         } else if self.format == OutputFormat::Plain {

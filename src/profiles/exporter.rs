@@ -368,7 +368,10 @@ impl std::str::FromStr for ExportFormat {
             "json" => Ok(ExportFormat::Json),
             "shell" | "sh" | "bash" => Ok(ExportFormat::Shell),
             "dockerfile" | "docker" => Ok(ExportFormat::Dockerfile),
-            _ => Err(anyhow::anyhow!("Unknown export format: {}", s)),
+            _ => Err(anyhow::anyhow!(crate::common::i18n::text_with(
+                "messages.unknown_export_format",
+                &[("format", s)],
+            ))),
         }
     }
 }

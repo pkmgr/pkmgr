@@ -122,24 +122,29 @@ async fn run_system_recovery(
     // Display recovery capabilities
     let stats = RecoveryStrategies::get_statistics();
     output.info(&text("commands.recovery.database_title"));
-    output.info(&text_with(
+    output.info(&crate::common::i18n::plural(
         "commands.recovery.pattern_total",
+        stats.total_patterns as f64,
         &[("count", &output.format_count(stats.total_patterns as u64))],
     ));
-    output.info(&text_with(
+    output.info(&crate::common::i18n::plural(
         "commands.recovery.pattern_arch",
+        stats.arch_patterns as f64,
         &[("count", &output.format_count(stats.arch_patterns as u64))],
     ));
-    output.info(&text_with(
+    output.info(&crate::common::i18n::plural(
         "commands.recovery.pattern_debian",
+        stats.debian_patterns as f64,
         &[("count", &output.format_count(stats.debian_patterns as u64))],
     ));
-    output.info(&text_with(
+    output.info(&crate::common::i18n::plural(
         "commands.recovery.pattern_fedora",
+        stats.fedora_patterns as f64,
         &[("count", &output.format_count(stats.fedora_patterns as u64))],
     ));
-    output.info(&text_with(
+    output.info(&crate::common::i18n::plural(
         "commands.recovery.pattern_common",
+        stats.common_patterns as f64,
         &[("count", &output.format_count(stats.common_patterns as u64))],
     ));
     output.info(&text_with(
@@ -149,8 +154,9 @@ async fn run_system_recovery(
 
     output.section(&text("commands.recovery.categories_title"));
     for (category, count) in &stats.categories {
-        output.info(&text_with(
+        output.info(&crate::common::i18n::plural(
             "commands.recovery.category_count",
+            *count as f64,
             &[
                 ("category", category),
                 ("count", &output.format_count(*count as u64)),
@@ -256,7 +262,10 @@ async fn check_broken_deps(
         let result = std::process::Command::new(cmd)
             .args(&args)
             .output()
-            .context(format!("Failed to run {}", cmd))?;
+            .context(crate::common::i18n::text_with(
+                "commands.recovery.failed_to_run_command",
+                &[("command", cmd)],
+            ))?;
 
         if !result.status.success() || !result.stdout.is_empty() {
             output.warn(&text("commands.recovery.broken_dependencies"));
@@ -295,8 +304,9 @@ async fn check_repo_issues(
             .collect();
 
         if !expired_keys.is_empty() {
-            output.warn(&text_with(
+            output.warn(&crate::common::i18n::plural(
                 "commands.recovery.expired_keys",
+                expired_keys.len() as f64,
                 &[("count", &output.format_count(expired_keys.len() as u64))],
             ));
 

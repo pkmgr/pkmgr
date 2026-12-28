@@ -12,6 +12,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "Неизвестный формат экспорта: {format}",
+    "usb_mounted_at": "Подключено в: {path}",
+    "back_to_device_selection": "Назад к выбору устройства",
+    "cancel_action": "Отмена",
+    "select_iso": "Выберите ISO [1-{last}]:",
+    "iso_available_versions": "Доступные версии",
+    "iso_available_flavors": "Доступные варианты",
+    "iso_overview": "Обзор",
+    "iso_current_version": "Текущая версия",
+    "iso_download_command": "Команда загрузки",
+    "iso_codename": "Кодовое имя",
+    "iso_release_date": "Дата выпуска",
+    "iso_type": "Тип",
+    "iso_architectures": "Архитектуры",
+    "iso_downloaded": "Загруженные ISO",
+    "iso_downloading": "Загрузка ISO: {distribution}",
+    "iso_removing": "Удаление ISO: {file}",
+    "iso_verifying": "Проверка ISO: {file}",
+    "iso_verifying_all": "Проверка всех ISO",
+    "iso_details": "Сведения о {distribution}",
+    "iso_download_url_missing": "Нет URL для загрузки архитектуры {architecture}",
+    "iso_version_missing": "Версия {version} для {distribution} не найдена",
+    "iso_no_versions": "Для {distribution} нет доступных версий",
+    "iso_architecture_unavailable": "Запрошенная архитектура недоступна; поддерживаются: {available}",
+    "iso_version": "Версия",
+    "iso_size": "Размер",
+    "iso_category_linux_desktop": "Linux для рабочего стола",
+    "iso_category_linux_server": "Linux-сервер",
+    "iso_category_linux_security": "Безопасность Linux",
+    "iso_category_linux_utility": "Утилиты Linux",
+    "iso_category_linux_minimal": "Минимальный Linux",
+    "iso_category_linux_specialty": "Специализированный Linux",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "Другие ОС",
+    "iso_cleaning": "Очистка старых файлов ISO",
+    "iso_supported_distributions": "Поддерживаемые дистрибутивы Linux",
+    "iso_invalid_destination_filename": "Недопустимое имя целевого файла ISO",
+    "iso_invalid_filename": "Недопустимое имя файла ISO",
+    "iso_checksum_missing": "Контрольная сумма для {file} не найдена",
+    "profile_template_not_found": "Шаблон «{name}» не найден"
+  },
   "format": {
     "date": "%d %B %Y",
     "time": "%H:%M:%S %Z",
@@ -96,6 +139,596 @@
         "few": "{count} терабайта",
         "many": "{count} терабайтов",
         "other": "{count} терабайтов"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "one": "❌ Не удалось установить пакеты ({count}): {packages}",
+          "few": "❌ Не удалось установить пакеты ({count}): {packages}",
+          "many": "❌ Не удалось установить пакеты ({count}): {packages}",
+          "other": "❌ Не удалось установить пакеты ({count}): {packages}"
+        },
+        "summary_success": {
+          "one": "✅ Установлено пакетов: {count} ({packages})",
+          "few": "✅ Установлено пакетов: {count} ({packages})",
+          "many": "✅ Установлено пакетов: {count} ({packages})",
+          "other": "✅ Установлено пакетов: {count} ({packages})"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "one": "✅ Найдено установленных пакетов: {count}",
+          "few": "✅ Найдено установленных пакетов: {count}",
+          "many": "✅ Найдено установленных пакетов: {count}",
+          "other": "✅ Найдено установленных пакетов: {count}"
+        },
+        "more": {
+          "one": "... и ещё пакетов: {count}",
+          "few": "... и ещё пакетов: {count}",
+          "many": "... и ещё пакетов: {count}",
+          "other": "... и ещё пакетов: {count}"
+        },
+        "total": {
+          "one": "📊 Всего пакетов: {count}",
+          "few": "📊 Всего пакетов: {count}",
+          "many": "📊 Всего пакетов: {count}",
+          "other": "📊 Всего пакетов: {count}"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "one": "  Пакетов: {count}",
+          "few": "  Пакетов: {count}",
+          "many": "  Пакетов: {count}",
+          "other": "  Пакетов: {count}"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "one": "   • {category}: шаблонов {count}",
+          "few": "   • {category}: шаблонов {count}",
+          "many": "   • {category}: шаблонов {count}",
+          "other": "   • {category}: шаблонов {count}"
+        },
+        "expired_keys": {
+          "one": "⚠️  Найдено просроченных ключей GPG: {count}",
+          "few": "⚠️  Найдено просроченных ключей GPG: {count}",
+          "many": "⚠️  Найдено просроченных ключей GPG: {count}",
+          "other": "⚠️  Найдено просроченных ключей GPG: {count}"
+        },
+        "pattern_arch": {
+          "one": "   • Шаблонов Arch: {count}",
+          "few": "   • Шаблонов Arch: {count}",
+          "many": "   • Шаблонов Arch: {count}",
+          "other": "   • Шаблонов Arch: {count}"
+        },
+        "pattern_common": {
+          "one": "   • Общих шаблонов: {count}",
+          "few": "   • Общих шаблонов: {count}",
+          "many": "   • Общих шаблонов: {count}",
+          "other": "   • Общих шаблонов: {count}"
+        },
+        "pattern_debian": {
+          "one": "   • Шаблонов Debian: {count}",
+          "few": "   • Шаблонов Debian: {count}",
+          "many": "   • Шаблонов Debian: {count}",
+          "other": "   • Шаблонов Debian: {count}"
+        },
+        "pattern_fedora": {
+          "one": "   • Шаблонов Fedora: {count}",
+          "few": "   • Шаблонов Fedora: {count}",
+          "many": "   • Шаблонов Fedora: {count}",
+          "other": "   • Шаблонов Fedora: {count}"
+        },
+        "pattern_total": {
+          "one": "   • Всего шаблонов: {count}",
+          "few": "   • Всего шаблонов: {count}",
+          "many": "   • Всего шаблонов: {count}",
+          "other": "   • Всего шаблонов: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "one": "❌ Не удалось удалить пакеты ({count}): {packages}",
+          "few": "❌ Не удалось удалить пакеты ({count}): {packages}",
+          "many": "❌ Не удалось удалить пакеты ({count}): {packages}",
+          "other": "❌ Не удалось удалить пакеты ({count}): {packages}"
+        },
+        "summary_success": {
+          "one": "✅ Удалено пакетов: {count} ({packages})",
+          "few": "✅ Удалено пакетов: {count} ({packages})",
+          "many": "✅ Удалено пакетов: {count} ({packages})",
+          "other": "✅ Удалено пакетов: {count} ({packages})"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "one": "\nДоступно пакетов: {count}",
+          "few": "\nДоступно пакетов: {count}",
+          "many": "\nДоступно пакетов: {count}",
+          "other": "\nДоступно пакетов: {count}"
+        }
+      },
+      "search": {
+        "found": {
+          "one": "✅ Найдено пакетов: {count}",
+          "few": "✅ Найдено пакетов: {count}",
+          "many": "✅ Найдено пакетов: {count}",
+          "other": "✅ Найдено пакетов: {count}"
+        },
+        "more": {
+          "one": "... и ещё пакетов: {count}",
+          "few": "... и ещё пакетов: {count}",
+          "many": "... и ещё пакетов: {count}",
+          "other": "... и ещё пакетов: {count}"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "one": "✨ Создано символических ссылок: {count}",
+          "few": "✨ Создано символических ссылок: {count}",
+          "many": "✨ Создано символических ссылок: {count}",
+          "other": "✨ Создано символических ссылок: {count}"
+        },
+        "found_count": {
+          "one": "В {path} найдено символических ссылок: {count}",
+          "few": "В {path} найдено символических ссылок: {count}",
+          "many": "В {path} найдено символических ссылок: {count}",
+          "other": "В {path} найдено символических ссылок: {count}"
+        },
+        "removed_count": {
+          "one": "✨ Удалено символических ссылок: {count}",
+          "few": "✨ Удалено символических ссылок: {count}",
+          "many": "✨ Удалено символических ссылок: {count}",
+          "other": "✨ Удалено символических ссылок: {count}"
+        },
+        "skipped_count": {
+          "one": "ℹ️  Пропущено существующих символических ссылок: {count}",
+          "few": "ℹ️  Пропущено существующих символических ссылок: {count}",
+          "many": "ℹ️  Пропущено существующих символических ссылок: {count}",
+          "other": "ℹ️  Пропущено существующих символических ссылок: {count}"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "one": "   • Всего проверок: {count}",
+              "few": "   • Всего проверок: {count}",
+              "many": "   • Всего проверок: {count}",
+              "other": "   • Всего проверок: {count}"
+            }
+          },
+          "passed": {
+            "one": "   Успешно: {emoji} {count}",
+            "few": "   Успешно: {emoji} {count}",
+            "many": "   Успешно: {emoji} {count}",
+            "other": "   Успешно: {emoji} {count}"
+          },
+          "informational": {
+            "one": "   Информационных: {emoji} {count}",
+            "few": "   Информационных: {emoji} {count}",
+            "many": "   Информационных: {emoji} {count}",
+            "other": "   Информационных: {emoji} {count}"
+          },
+          "warnings": {
+            "one": "   Предупреждений: {emoji} {count}",
+            "few": "   Предупреждений: {emoji} {count}",
+            "many": "   Предупреждений: {emoji} {count}",
+            "other": "   Предупреждений: {emoji} {count}"
+          },
+          "errors": {
+            "one": "   Ошибок: {emoji} {count}",
+            "few": "   Ошибок: {emoji} {count}",
+            "many": "   Ошибок: {emoji} {count}",
+            "other": "   Ошибок: {emoji} {count}"
+          },
+          "critical": {
+            "one": "   Критических: {emoji} {count}",
+            "few": "   Критических: {emoji} {count}",
+            "many": "   Критических: {emoji} {count}",
+            "other": "   Критических: {emoji} {count}"
+          },
+          "auto": {
+            "fixable": {
+              "one": "   🔧 Можно исправить автоматически: {count}",
+              "few": "   🔧 Можно исправить автоматически: {count}",
+              "many": "   🔧 Можно исправить автоматически: {count}",
+              "other": "   🔧 Можно исправить автоматически: {count}"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "one": "🧠 ЦП: ядер {count}",
+              "few": "🧠 ЦП: ядер {count}",
+              "many": "🧠 ЦП: ядер {count}",
+              "other": "🧠 ЦП: ядер {count}"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "one": "🔧 Применение автоматических исправлений: {count}",
+                "few": "🔧 Применение автоматических исправлений: {count}",
+                "many": "🔧 Применение автоматических исправлений: {count}",
+                "other": "🔧 Применение автоматических исправлений: {count}"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "one": "Настроено репозиториев: {count}",
+                "few": "Настроено репозиториев: {count}",
+                "many": "Настроено репозиториев: {count}",
+                "other": "Настроено репозиториев: {count}"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "one": "Просрочено записей кэша: {count}",
+                  "few": "Просрочено записей кэша: {count}",
+                  "many": "Просрочено записей кэша: {count}",
+                  "other": "Просрочено записей кэша: {count}"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "one": "Обнаружено USB-накопителей: {count}",
+                    "few": "Обнаружено USB-накопителей: {count}",
+                    "many": "Обнаружено USB-накопителей: {count}",
+                    "other": "Обнаружено USB-накопителей: {count}"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "one": "Доступно обновлений: {count} (по данным кэша {pm})",
+                            "few": "Доступно обновлений: {count} (по данным кэша {pm})",
+                            "many": "Доступно обновлений: {count} (по данным кэша {pm})",
+                            "other": "Доступно обновлений: {count} (по данным кэша {pm})"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "one": "Зафиксировано пакетов: {count}",
+                  "few": "Зафиксировано пакетов: {count}",
+                  "many": "Зафиксировано пакетов: {count}",
+                  "other": "Зафиксировано пакетов: {count}"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "one": "Во временном каталоге файлов: {count}",
+                    "few": "Во временном каталоге файлов: {count}",
+                    "many": "Во временном каталоге файлов: {count}",
+                    "other": "Во временном каталоге файлов: {count}"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "one": "Просрочено ключей GPG: {count}",
+                    "few": "Просрочено ключей GPG: {count}",
+                    "many": "Просрочено ключей GPG: {count}",
+                    "other": "Просрочено ключей GPG: {count}"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "one": "Доступно ядро ЦП: {count}",
+                  "few": "Доступно ядер ЦП: {count}",
+                  "many": "Доступно ядер ЦП: {count}",
+                  "other": "Доступно ядер ЦП: {count}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "one": "📁 Всего записей: {count}",
+              "few": "📁 Всего записей: {count}",
+              "many": "📁 Всего записей: {count}",
+              "other": "📁 Всего записей: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "one": "⏰ Просроченные записи: {count} ({value1}%)",
+                "few": "⏰ Просроченные записи: {count} ({value1}%)",
+                "many": "⏰ Просроченные записи: {count} ({value1}%)",
+                "other": "⏰ Просроченные записи: {count} ({value1}%)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "one": "📅 Устаревшие записи: {count} ({value1}%)",
+                "few": "📅 Устаревшие записи: {count} ({value1}%)",
+                "many": "📅 Устаревшие записи: {count} ({value1}%)",
+                "other": "📅 Устаревшие записи: {count} ({value1}%)"
+              }
+            }
+          },
+          "items": {
+            "one": "{value0} {value1} {value2} (элементов: {count})",
+            "few": "{value0} {value1} {value2} (элементов: {count})",
+            "many": "{value0} {value1} {value2} (элементов: {count})",
+            "other": "{value0} {value1} {value2} (элементов: {count})"
+          },
+          "entries": {
+            "one": "  {value0}: записей {count} ({value2})",
+            "few": "  {value0}: записей {count} ({value2})",
+            "many": "  {value0}: записей {count} ({value2})",
+            "other": "  {value0}: записей {count} ({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "one": "🔥 Чаще всего запрашивался: {value0} (обращений: {count})",
+                "few": "🔥 Чаще всего запрашивался: {value0} (обращений: {count})",
+                "many": "🔥 Чаще всего запрашивался: {value0} (обращений: {count})",
+                "other": "🔥 Чаще всего запрашивался: {value0} (обращений: {count})"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "one": "❄️  Реже всего запрашивался: {value0} (обращений: {count})",
+                "few": "❄️  Реже всего запрашивался: {value0} (обращений: {count})",
+                "many": "❄️  Реже всего запрашивался: {value0} (обращений: {count})",
+                "other": "❄️  Реже всего запрашивался: {value0} (обращений: {count})"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "one": "📊 Общий размер: {value0} (записей: {count})",
+                "few": "📊 Общий размер: {value0} (записей: {count})",
+                "many": "📊 Общий размер: {value0} (записей: {count})",
+                "other": "📊 Общий размер: {value0} (записей: {count})"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "one": "⏰ Просроченные записи: {count} (можно удалить)",
+                    "few": "⏰ Просроченные записи: {count} (можно удалить)",
+                    "many": "⏰ Просроченные записи: {count} (можно удалить)",
+                    "other": "⏰ Просроченные записи: {count} (можно удалить)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "one": "📅 Устаревшие записи: {count} (без обращений {value1})",
+                    "few": "📅 Устаревшие записи: {count} (без обращений {value1})",
+                    "many": "📅 Устаревшие записи: {count} (без обращений {value1})",
+                    "other": "📅 Устаревшие записи: {count} (без обращений {value1})"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "one": "  {value0} {value1}: {value2} (элементов: {count})",
+            "few": "  {value0} {value1}: {value2} (элементов: {count})",
+            "many": "  {value0} {value1}: {value2} (элементов: {count})",
+            "other": "  {value0} {value1}: {value2} (элементов: {count})"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "one": "✅ Кэш обновлён: записей {count}, {value1}",
+                "few": "✅ Кэш обновлён: записей {count}, {value1}",
+                "many": "✅ Кэш обновлён: записей {count}, {value1}",
+                "other": "✅ Кэш обновлён: записей {count}, {value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "one": "📊 Текущий размер кэша: {value0} (записей: {count})",
+                  "few": "📊 Текущий размер кэша: {value0} (записей: {count})",
+                  "many": "📊 Текущий размер кэша: {value0} (записей: {count})",
+                  "other": "📊 Текущий размер кэша: {value0} (записей: {count})"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "one": "🔍 Пробный запуск — будет очищено: {value0} (записей: {count})",
+                    "few": "🔍 Пробный запуск — будет очищено: {value0} (записей: {count})",
+                    "many": "🔍 Пробный запуск — будет очищено: {value0} (записей: {count})",
+                    "other": "🔍 Пробный запуск — будет очищено: {value0} (записей: {count})"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "one": "🔍 Пробный запуск — будет удалено файлов-сирот: {count} ({value1})",
+                      "few": "🔍 Пробный запуск — будет удалено файлов-сирот: {count} ({value1})",
+                      "many": "🔍 Пробный запуск — будет удалено файлов-сирот: {count} ({value1})",
+                      "other": "🔍 Пробный запуск — будет удалено файлов-сирот: {count} ({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "one": "✅ Очищено: {value0} (записей: {count})",
+              "few": "✅ Очищено: {value0} (записей: {count})",
+              "many": "✅ Очищено: {value0} (записей: {count})",
+              "other": "✅ Очищено: {value0} (записей: {count})"
+            },
+            "expired": {
+              "entries": {
+                "one": "✅ Удалены просроченные записи: {value0} (записей: {count})",
+                "few": "✅ Удалены просроченные записи: {value0} (записей: {count})",
+                "many": "✅ Удалены просроченные записи: {value0} (записей: {count})",
+                "other": "✅ Удалены просроченные записи: {value0} (записей: {count})"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "✅ Удалены устаревшие записи: {value0} (записей: {count})",
+                "few": "✅ Удалены устаревшие записи: {value0} (записей: {count})",
+                "many": "✅ Удалены устаревшие записи: {value0} (записей: {count})",
+                "other": "✅ Удалены устаревшие записи: {value0} (записей: {count})"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "one": "✅ Удалено файлов-сирот: {count} ({value1})",
+                "few": "✅ Удалено файлов-сирот: {count} ({value1})",
+                "many": "✅ Удалено файлов-сирот: {count} ({value1})",
+                "other": "✅ Удалено файлов-сирот: {count} ({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "one": "🗑️  Найдено просроченных записей: {count}",
+                "few": "🗑️  Найдено просроченных записей: {count}",
+                "many": "🗑️  Найдено просроченных записей: {count}",
+                "other": "🗑️  Найдено просроченных записей: {count}"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "📅 Найдено устаревших записей: {count}",
+                "few": "📅 Найдено устаревших записей: {count}",
+                "many": "📅 Найдено устаревших записей: {count}",
+                "other": "📅 Найдено устаревших записей: {count}"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "one": "✅ Освобождено {value0} при очистке записей: {count}",
+                  "few": "✅ Освобождено {value0} при очистке записей: {count}",
+                  "many": "✅ Освобождено {value0} при очистке записей: {count}",
+                  "other": "✅ Освобождено {value0} при очистке записей: {count}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "one": "Проверено ISO-образов: {count}",
+                  "few": "Проверено ISO-образов: {count}",
+                  "many": "Проверено ISO-образов: {count}",
+                  "other": "Проверено ISO-образов: {count}"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "one": "Найдено старых или дублирующихся ISO-образов: {count}",
+                  "few": "Найдено старых или дублирующихся ISO-образов: {count}",
+                  "many": "Найдено старых или дублирующихся ISO-образов: {count}",
+                  "other": "Найдено старых или дублирующихся ISO-образов: {count}"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "one": "Не удалось проверить ISO-образы: {count}",
+              "few": "Не удалось проверить ISO-образы: {count}",
+              "many": "Не удалось проверить ISO-образы: {count}",
+              "other": "Не удалось проверить ISO-образы: {count}"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "one": "Найдено возможных исправлений: {count}",
+                "few": "Найдено возможных исправлений: {count}",
+                "many": "Найдено возможных исправлений: {count}",
+                "other": "Найдено возможных исправлений: {count}"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1606,9 +2239,7 @@
       "progress": "Установка {package}",
       "scope": "Установка пакета",
       "success": "✅ Установлен {package}",
-      "summary_failed": "❌ Не удалось установить пакеты ({count}): {packages}",
-      "summary_header": "📊 Итоги установки",
-      "summary_success": "✅ Установлено пакетов: {count} ({packages})"
+      "summary_header": "📊 Итоги установки"
     },
     "list": {
       "available_header": "📋 Доступные пакеты",
@@ -1618,16 +2249,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 Примеры:",
       "failed": "❌ Не удалось получить список пакетов: {reason}",
-      "found_installed": "✅ Найдено установленных пакетов: {count}",
       "installed_from": "🔍 Получение списка пакетов из {manager}...",
       "installed_header": "📦 Установленные пакеты",
       "manager": "Менеджер пакетов: {manager}",
-      "more": "... и ещё пакетов: {count}",
       "no_packages": "⚠️  Пакеты не найдены",
       "package": "  📦 {name} ({version})",
       "package_description": "  📦 {name} ({version}) — {description}",
       "search_hint": "💡 Выполните 'pkmgr search <query>', чтобы найти нужные пакеты",
-      "total": "📊 Всего пакетов: {count}",
       "verbose_hint": "💡 Используйте --verbose, чтобы увидеть все пакеты",
       "manager_create_failed": "Не удалось создать менеджер пакетов"
     },
@@ -1638,7 +2266,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\nСоздайте профиль из шаблона с помощью команды:",
       "template": "{name} — {description}",
-      "template_package_count": "  Пакетов: {count}",
       "templates_title": "Доступные шаблоны профилей"
     },
     "recovery": {
@@ -1650,7 +2277,6 @@
       "automatic_recovery_hint": "Восстановление после ошибки автоматически запускается при сбое команды",
       "broken_dependencies": "⚠️  Обнаружены повреждённые зависимости",
       "categories_title": "Категории восстановления",
-      "category_count": "   • {category}: шаблонов {count}",
       "check_complete": "✅ Проверка восстановления системы завершена",
       "checking_dependencies": "Поиск повреждённых зависимостей...",
       "checking_disk_space": "Проверка свободного места на диске...",
@@ -1662,7 +2288,6 @@
       "database_title": "🔧 База шаблонов восстановления:",
       "disk_space_ok": "✓ Свободного места на диске достаточно",
       "error_analysis_title": "Анализ ошибки",
-      "expired_keys": "⚠️  Найдено просроченных ключей GPG: {count}",
       "fix_dependencies_hint": "Выполните 'pkmgr fix --auto', чтобы исправить зависимости",
       "lock_found": "⚠️  Найден файл блокировки: {path}",
       "lock_reason_interrupted": "  • Предыдущая прерванная операция",
@@ -1675,11 +2300,6 @@
       "no_locks": "✓ Блокировки менеджера пакетов не найдены",
       "no_patterns_matched": "Известные шаблоны ошибок не найдены",
       "no_recent_errors": "Нет недавних ошибок для анализа",
-      "pattern_arch": "   • Шаблонов Arch: {count}",
-      "pattern_common": "   • Общих шаблонов: {count}",
-      "pattern_debian": "   • Шаблонов Debian: {count}",
-      "pattern_fedora": "   • Шаблонов Fedora: {count}",
-      "pattern_total": "   • Всего шаблонов: {count}",
       "recovered_automatically": "✅ Ошибка устранена автоматически",
       "refresh_keys_hint": "Выполните 'pkmgr fix --auto', чтобы обновить ключи",
       "success_rate": "   • Успешность: {:.0}%",
@@ -1689,7 +2309,8 @@
       "would_refresh_keys": "Просроченные ключи будут обновлены",
       "would_remove_locks": "Устаревшие файлы блокировок будут удалены",
       "error_log_read_failed": "Не удалось прочитать журнал ошибок",
-      "error_path_parent_missing": "У пути последней ошибки нет родительского каталога"
+      "error_path_parent_missing": "У пути последней ошибки нет родительского каталога",
+      "failed_to_run_command": "Не удалось выполнить {command}"
     },
     "remove": {
       "cancelled": "Удаление пакетов отменено",
@@ -1706,9 +2327,7 @@
       "progress": "Удаление {package}",
       "scope": "Удаление пакета",
       "success": "✅ Удалён {package}",
-      "summary_failed": "❌ Не удалось удалить пакеты ({count}): {packages}",
-      "summary_header": "📊 Итоги удаления",
-      "summary_success": "✅ Удалено пакетов: {count} ({packages})"
+      "summary_header": "📊 Итоги удаления"
     },
     "repos": {
       "add_title": "Добавление репозитория",
@@ -1727,7 +2346,6 @@
       "none_configured": "Дополнительные репозитории не настроены",
       "not_found": "Репозиторий '{name}' не найден",
       "official_title": "Официальные репозитории:",
-      "package_count": "\nДоступно пакетов: {count}",
       "remove_title": "Удаление репозитория",
       "status": "{status}",
       "suites": "Наборы: {suites}",
@@ -1772,12 +2390,10 @@
     "search": {
       "failed": "❌ Поиск не выполнен: {reason}",
       "failure_hint": "💡 Проверьте подключение к сети и повторите попытку",
-      "found": "✅ Найдено пакетов: {count}",
       "header": "🔍 Поиск: {}",
       "info_hint": "💡 Выполните 'pkmgr info <package>', чтобы получить подробные сведения",
       "installed_suffix": " [установлен]",
       "manager_create_failed": "Не удалось создать менеджер пакетов",
-      "more": "... и ещё пакетов: {count}",
       "no_results": "⚠️  По запросу '{query}' пакеты не найдены",
       "no_results_hint": "💡 Попробуйте другой поисковый запрос или проверьте имя пакета",
       "repositories": "🔍 Поиск в репозиториях {manager}...",
@@ -1987,6 +2603,7 @@
     },
     "update": {
       "all_header": "🔄 Обновление всех пакетов",
+      "all_updated": "Все пакеты обновлены",
       "error": "❌ Не удалось обновить: {reason}",
       "failed": "❌ {message}",
       "failed_error": "Не удалось выполнить обновление",
@@ -2170,7 +2787,8 @@
       "table": {
         "key": "Ключ",
         "value": "Значение"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "Версии {language}, управляемые pkmgr, не установлены",
@@ -2223,10 +2841,8 @@
       "binary_not_found": "Не удалось найти исполняемый файл pkmgr. Убедитесь, что pkmgr установлен и входит в PATH.",
       "create_hint": "Выполните 'pkmgr shell setup', чтобы создать символические ссылки",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ Создано символических ссылок: {count}",
       "directory_missing": "Каталог символических ссылок не найден",
       "entry": "  🔗 {name}",
-      "found_count": "В {path} найдено символических ссылок: {count}",
       "home_not_found": "Не удалось определить домашний каталог",
       "in_path": "✅ {path} входит в PATH",
       "list_title": "Символические ссылки команд языков",
@@ -2235,11 +2851,11 @@
       "not_in_path": "⚠️  {path} не входит в PATH",
       "remove_title": "🗑️ Удаление символических ссылок команд языков",
       "removed": "  🗑️ Удалено: {name}",
-      "removed_count": "✨ Удалено символических ссылок: {count}",
       "replacing_non_link": "  {emoji} {command} (не символическая ссылка, замена)",
       "replacing_target": "  {emoji} {command} → {path} (другая цель, замена)",
       "setup_title": "🔗 Настройка символических ссылок команд языков",
-      "skipped_count": "ℹ️  Пропущено существующих символических ссылок: {count}"
+      "create_directory_failed": "Не удалось создать каталог: {path}",
+      "create_failed": "Не удалось создать символическую ссылку {link} → {target}"
     },
     "builtin": {
       "invalid_arity": "ожидается `--shell completions [SHELL]` или `--shell init [SHELL]`",
@@ -2329,7 +2945,7 @@
       "quit_emoji": "Q. ❌ Выйти из мастера",
       "refresh": "R. Обновить список устройств",
       "refresh_emoji": "R. 🔄 Обновить список устройств",
-      "select_device": "Select device [1-{count}]:",
+      "select_device": "Select device [1-{last}]:",
       "title": "Мастер настройки USB-устройства",
       "title_emoji": "💾 Мастер настройки USB-устройства"
     },
@@ -2609,13 +3225,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 Текущий размер кэша: {value0} (записей: {value1})"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 Ожидаемый объём очистки: {value0}"
         },
@@ -2628,30 +3237,6 @@
         },
         "cleanup": {
           "cancelled": "Очистка отменена"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 Пробный запуск — будет очищено: {value0} (записей: {value1})",
-                "orphaned": {
-                  "files": "🔍 Пробный запуск — будет удалено файлов-сирот: {value0} ({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ Очищено: {value0} (записей: {value1})",
-          "expired": {
-            "entries": "✅ Удалены просроченные записи: {value0} (записей: {value1})"
-          },
-          "stale": {
-            "entries": "✅ Удалены устаревшие записи: {value0} (записей: {value1})"
-          },
-          "orphaned": {
-            "files": "✅ Удалено файлов-сирот: {value0} ({value1})"
-          }
         },
         "cleaning_label": "🧹 Очистка {value0}...",
         "would_remove_label": "  Будет удалено: {value0}",
@@ -2689,23 +3274,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  Найдено просроченных записей: {value0}"
-          },
-          "stale": {
-            "entries": "📅 Найдено устаревших записей: {value0}"
-          }
-        },
         "freeing": {
           "up": "🎯 Освобождение {value0}..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ Освобождено {value0} при очистке записей: {value1}"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2736,26 +3306,8 @@
           "directory": "📁 Каталог кэша: {value0}",
           "ttl": {
             "settings": "Параметры TTL кэша"
-          },
-          "refreshed": {
-            "entries": "✅ Кэш обновлён: записей {value0}, {value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 Общий размер: {value0} (записей: {value1})"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ Просроченные записи: {value0} (можно удалить)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2} (элементов: {value3})",
         "disk": {
           "usage": "Использование диска",
           "free": "💿 Свободно на диске: {value0}"
@@ -2817,14 +3369,7 @@
         "ttl_item": "   • {cache_type}: {ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • Устаревает через: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 Устаревшие записи: {value0} (без обращений {value1})"
-              }
-            }
-          }
+          "after": "   • Устаревает через: {value0}"
         }
       },
       "mod": {
@@ -2873,39 +3418,16 @@
         "total": {
           "cache": {
             "size": "📊 Общий размер кэша: {value0}"
-          },
-          "entries": "📁 Всего записей: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ Просроченные записи: {value0} ({:.1}%)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 Устаревшие записи: {value0} ({:.1}%)"
           }
         },
         "disk": {
           "free": "{value0} Свободно на диске: {value1}"
         },
-        "items": "{value0} {value1} {value2} (элементов: {value3})",
         "age": {
           "distribution": "Распределение по сроку"
         },
-        "entries": "  {value0}: записей {value1} ({value2})",
         "access": {
           "patterns": "Частота обращений"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 Чаще всего запрашивался: {value0} (обращений: {value1})"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  Реже всего запрашивался: {value0} (обращений: {value1})"
-          }
         },
         "average": {
           "accesses": {
@@ -3085,11 +3607,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "Доступно ядер ЦП: {value0}"
-            }
-          },
           "low": {
             "available": {
               "memory": "Мало свободной памяти"
@@ -3164,11 +3681,6 @@
             "is": {
               "installed": "GPG установлен"
             },
-            "keys": {
-              "are": {
-                "expired": "Просрочено ключей GPG: {value0}"
-              }
-            },
             "not": {
               "installed": "GPG не установлен"
             }
@@ -3193,9 +3705,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "Настроено репозиториев: {value0}"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3203,11 +3712,6 @@
                   "limit": "Кэш занимает {value0} ({:.0}% от лимита)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "Просрочено записей кэша: {value0}"
             }
           },
           "configuration": {
@@ -3277,28 +3781,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "Обнаружено USB-накопителей: {value0}"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "Доступно обновлений: {value0} (по данным кэша {pm})"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3319,18 +3801,6 @@
           "broken": {
             "packages": {
               "detected": "Обнаружены повреждённые пакеты"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "Зафиксировано пакетов: {value0}"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "Во временном каталоге файлов: {value0}"
-              }
             }
           },
           "all": {
@@ -3634,11 +4104,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 Применение автоматических исправлений: {value0}"
-          }
-        },
         "fixing": "Исправление: {value0}",
         "skipping": {
           "manual": {
@@ -3775,17 +4240,6 @@
             "summary": "📊 Итоги проверки состояния:"
           }
         },
-        "total": {
-          "checks": "   • Всего проверок: {value0}"
-        },
-        "passed": "   Успешно: {value0} {value1}",
-        "informational": "   Информационных: {value0} {value1}",
-        "warnings": "   Предупреждений: {value0} {value1}",
-        "errors": "   Ошибок: {value0} {value1}",
-        "critical": "   Критических: {value0} {value1}",
-        "auto": {
-          "fixable": "   🔧 Можно исправить автоматически: {value0}"
-        },
         "system": {
           "information": "Сведения о системе"
         },
@@ -3793,9 +4247,6 @@
         "kernel": "🐧 Ядро: {value0}",
         "hostname": "🏠 Имя узла: {value0}",
         "uptime": "⏰ Время работы: {value0}",
-        "cpu": {
-          "cores": "🧠 ЦП: ядер {value0}"
-        },
         "memory": "💾 Память: {value0} / {value1}",
         "disk": "💿 Диск: {value0} / {value1}",
         "pkmgr": {
@@ -3861,7 +4312,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "Отчёт о состоянии системы pkmgr",
+          "generated": "Создано: {value}",
+          "findings": "РЕЗУЛЬТАТЫ",
+          "details": "    Подробности: {value}",
+          "fix": "    Исправление: {value}",
+          "property": "Свойство",
+          "value": "Значение",
+          "status": "Состояние",
+          "count": "Количество",
+          "os": "ОС",
+          "kernel": "Ядро",
+          "hostname": "Имя узла",
+          "uptime": "Время работы",
+          "cpu": "ЦП",
+          "memory": "Память",
+          "disk": "Диск",
+          "health_summary": "Сводка проверки состояния",
+          "passed": "✅ Пройдено",
+          "info": "ℹ️ Информация",
+          "warning": "⚠️ Предупреждение",
+          "error": "❌ Ошибка",
+          "critical": "🔴 Критично",
+          "auto_fixable": "🔧 Можно исправить автоматически",
+          "cores": "ядер"
+        }
       }
     },
     "isos": {
@@ -4016,11 +4493,6 @@
         "found": {
           "iso": {
             "at": "ISO найден: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "Найдено старых или дублирующихся ISO-образов: {value0}"
-            }
           }
         },
         "delete": {
@@ -4035,13 +4507,6 @@
           "cancelled": "Удаление отменено"
         },
         "error": "{value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "Проверено ISO-образов: {value0}"
-            }
-          }
-        },
         "deleting": "Удаление {value0}",
         "remove_obsolete_iso": "удаление устаревшего ISO {path}",
         "cleanup": {
@@ -5403,11 +5868,6 @@
         "analyzing": {
           "error": {
             "output": "Анализ вывода ошибки..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "Найдено возможных исправлений: {value0}"
           }
         },
         "no": {

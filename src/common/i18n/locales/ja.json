@@ -9,6 +9,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "不明なエクスポート形式: {format}",
+    "usb_mounted_at": "マウント先: {path}",
+    "back_to_device_selection": "デバイス選択に戻る",
+    "cancel_action": "キャンセル",
+    "select_iso": "ISO を選択 [1-{last}]:",
+    "iso_available_versions": "利用可能なバージョン",
+    "iso_available_flavors": "利用可能な種類",
+    "iso_overview": "概要",
+    "iso_current_version": "現在のバージョン",
+    "iso_download_command": "ダウンロードコマンド",
+    "iso_codename": "コードネーム",
+    "iso_release_date": "リリース日",
+    "iso_type": "種類",
+    "iso_architectures": "アーキテクチャ",
+    "iso_downloaded": "ダウンロード済み ISO",
+    "iso_downloading": "ISO をダウンロード中: {distribution}",
+    "iso_removing": "ISO を削除中: {file}",
+    "iso_verifying": "ISO を検証中: {file}",
+    "iso_verifying_all": "すべての ISO を検証中",
+    "iso_details": "{distribution} の詳細",
+    "iso_download_url_missing": "{architecture} アーキテクチャのダウンロード URL がありません",
+    "iso_version_missing": "{distribution} のバージョン {version} が見つかりません",
+    "iso_no_versions": "{distribution} の利用可能なバージョンがありません",
+    "iso_architecture_unavailable": "要求されたアーキテクチャは利用できません。対応: {available}",
+    "iso_version": "バージョン",
+    "iso_size": "サイズ",
+    "iso_category_linux_desktop": "Linux デスクトップ",
+    "iso_category_linux_server": "Linux サーバー",
+    "iso_category_linux_security": "Linux セキュリティ",
+    "iso_category_linux_utility": "Linux ユーティリティ",
+    "iso_category_linux_minimal": "Linux 最小構成",
+    "iso_category_linux_specialty": "Linux 特殊用途",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "その他の OS",
+    "iso_cleaning": "古い ISO ファイルを整理中",
+    "iso_supported_distributions": "サポートされている Linux ディストリビューション",
+    "iso_invalid_destination_filename": "ISO 保存先ファイル名が無効です",
+    "iso_invalid_filename": "ISO ファイル名が無効です",
+    "iso_checksum_missing": "{file} のチェックサムが見つかりません",
+    "profile_template_not_found": "テンプレート「{name}」が見つかりません"
+  },
   "format": {
     "date": "%Y年%B%d日",
     "time": "%H:%M:%S %Z",
@@ -66,6 +109,401 @@
       },
       "terabytes": {
         "other": "{count} テラバイト"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "other": "❌ {count} 個のパッケージをインストールできませんでした: {packages}"
+        },
+        "summary_success": {
+          "other": "✅ {count} 個のパッケージをインストールしました: {packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "other": "✅ インストール済みパッケージが {count} 個見つかりました:"
+        },
+        "more": {
+          "other": "... 他に {count} 個のパッケージ"
+        },
+        "total": {
+          "other": "📊 合計: {count} 個のパッケージ"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "other": "  パッケージを {count} 個含む"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "other": "   • {category}: {count} パターン"
+        },
+        "expired_keys": {
+          "other": "⚠️  期限切れの GPG キーが {count} 個見つかりました"
+        },
+        "pattern_arch": {
+          "other": "   • Arch パターン: {count}"
+        },
+        "pattern_common": {
+          "other": "   • 一般的なパターン: {count}"
+        },
+        "pattern_debian": {
+          "other": "   • Debian パターン: {count}"
+        },
+        "pattern_fedora": {
+          "other": "   • Fedora パターン: {count}"
+        },
+        "pattern_total": {
+          "other": "   • パターン合計: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "other": "❌ {count} 個のパッケージを削除できませんでした: {packages}"
+        },
+        "summary_success": {
+          "other": "✅ {count} 個のパッケージを削除しました: {packages}"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "other": "\nパッケージ: {count} 件利用可能"
+        }
+      },
+      "search": {
+        "found": {
+          "other": "✅ {count} 個のパッケージが見つかりました:"
+        },
+        "more": {
+          "other": "... 他に {count} 個のパッケージ"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "other": "✨ シンボリックリンクを {count} 個作成しました"
+        },
+        "found_count": {
+          "other": "{path} にシンボリックリンクが {count} 個見つかりました:"
+        },
+        "removed_count": {
+          "other": "✨ シンボリックリンクを {count} 個削除しました"
+        },
+        "skipped_count": {
+          "other": "ℹ️  既存のシンボリックリンクを {count} 個スキップしました"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "other": "   • チェック合計: {count}"
+            }
+          },
+          "passed": {
+            "other": "   {emoji} {count} 合格"
+          },
+          "informational": {
+            "other": "   {emoji} {count} 情報"
+          },
+          "warnings": {
+            "other": "   {emoji} {count} 警告"
+          },
+          "errors": {
+            "other": "   {emoji} {count} エラー"
+          },
+          "critical": {
+            "other": "   {emoji} {count} 重大"
+          },
+          "auto": {
+            "fixable": {
+              "other": "   🔧 {count} 件は自動修復可能"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "other": "🧠 CPU: {count} コア"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "other": "🔧 自動修正を {count} 件適用中"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "other": "{count} 個のリポジトリが設定されています"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "other": "期限切れのキャッシュ項目 {count} 件"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "other": "USB ストレージデバイスを {count} 個検出しました"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "other": "{pm} のキャッシュ済みパッケージデータに {count} 件の更新があります"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "other": "{count} 個のパッケージが保留されています"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "other": "一時ディレクトリに {count} 個のファイルがあります"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "other": "GPG キー {count} 個が期限切れです"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "other": "CPU コアを {count} 個利用できます"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "other": "📁 項目合計: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "other": "⏰ 期限切れ項目: {count} ({value1}%)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "other": "📅 古い項目: {count} ({value1}%)"
+              }
+            }
+          },
+          "items": {
+            "other": "{value0} {value1} {value2} ({count} 項目)"
+          },
+          "entries": {
+            "other": "  {value0}: {count} 件 ({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "other": "🔥 最多アクセス: {value0} ({count} 回)"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "other": "❄️  最少アクセス: {value0} ({count} 回)"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "other": "📊 合計サイズ: {value0} ({count} 件)"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "other": "⏰ 期限切れ項目: {count} (消去可能)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "other": "📅 古い項目: {count} ({value1} の間未アクセス)"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "other": "  {value0} {value1}: {value2} ({count} 項目)"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "other": "✅ キャッシュを更新しました: {count} 件、{value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "other": "📊 現在のキャッシュサイズ: {value0} ({count} 件)"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "other": "🔍 ドライラン - 消去される項目: {value0} ({count} 件)"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "other": "🔍 ドライラン - 孤立ファイル {count} 件を消去予定 ({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "other": "✅ 消去しました: {value0} ({count} 件)"
+            },
+            "expired": {
+              "entries": {
+                "other": "✅ 期限切れ項目を消去: {value0} ({count} 件)"
+              }
+            },
+            "stale": {
+              "entries": {
+                "other": "✅ 古い項目を消去: {value0} ({count} 件)"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "other": "✅ 孤立ファイル {count} 件を消去しました ({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "other": "🗑️  期限切れ項目が {count} 件見つかりました"
+              }
+            },
+            "stale": {
+              "entries": {
+                "other": "📅 古い項目が {count} 件見つかりました"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "other": "✅ {count} 件を消去して {value0} を解放しました"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "other": "ISO イメージを {count} 件検証しました"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "other": "古い ISO または重複 ISO が {count} 件見つかりました"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "other": "ISO イメージ {count} 件の検証に失敗しました"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "other": "修正候補が {count} 件見つかりました"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1576,9 +2014,7 @@
       "progress": "{package} をインストール中",
       "scope": "パッケージのインストール",
       "success": "✅ {package} をインストールしました",
-      "summary_failed": "❌ {count} 個のパッケージをインストールできませんでした: {packages}",
-      "summary_header": "📊 インストールの概要",
-      "summary_success": "✅ {count} 個のパッケージをインストールしました: {packages}"
+      "summary_header": "📊 インストールの概要"
     },
     "list": {
       "available_header": "📋 利用可能なパッケージ",
@@ -1588,16 +2024,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 例:",
       "failed": "❌ パッケージ一覧を取得できませんでした: {reason}",
-      "found_installed": "✅ インストール済みパッケージが {count} 個見つかりました:",
       "installed_from": "🔍 {manager} のパッケージを一覧表示中...",
       "installed_header": "📦 インストール済みパッケージ",
       "manager": "パッケージマネージャー: {manager}",
-      "more": "... 他に {count} 個のパッケージ",
       "no_packages": "⚠️  パッケージが見つかりません",
       "package": "  📦 {name} ({version})",
       "package_description": "  📦 {name} ({version}) - {description}",
       "search_hint": "💡 特定のパッケージを探すには 'pkmgr search <query>' を使用してください",
-      "total": "📊 合計: {count} 個のパッケージ",
       "verbose_hint": "💡 すべてのパッケージを表示するには --verbose を使用してください",
       "manager_create_failed": "パッケージマネージャーを作成できませんでした"
     },
@@ -1608,7 +2041,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\n次のコマンドでテンプレートからプロファイルを作成できます:",
       "template": "{name} - {description}",
-      "template_package_count": "  パッケージを {count} 個含む",
       "templates_title": "利用可能なプロファイルテンプレート"
     },
     "recovery": {
@@ -1620,7 +2052,6 @@
       "automatic_recovery_hint": "コマンドが失敗するとエラー復旧が自動的に実行されます",
       "broken_dependencies": "⚠️  依存関係の破損を検出しました",
       "categories_title": "復旧カテゴリ",
-      "category_count": "   • {category}: {count} パターン",
       "check_complete": "✅ システム復旧チェックが完了しました",
       "checking_dependencies": "破損した依存関係を確認中...",
       "checking_disk_space": "ディスク容量を確認中...",
@@ -1632,7 +2063,6 @@
       "database_title": "🔧 復旧パターンデータベース:",
       "disk_space_ok": "✓ 利用可能なディスク容量は十分です",
       "error_analysis_title": "エラー分析",
-      "expired_keys": "⚠️  期限切れの GPG キーが {count} 個見つかりました",
       "fix_dependencies_hint": "依存関係を修復するには 'pkmgr fix --auto' を実行してください",
       "lock_found": "⚠️  ロックファイルが見つかりました: {path}",
       "lock_reason_interrupted": "  • 前回の操作が中断されました",
@@ -1645,11 +2075,6 @@
       "no_locks": "✓ パッケージマネージャーのロックは見つかりませんでした",
       "no_patterns_matched": "既知のエラーパターンに一致しませんでした",
       "no_recent_errors": "分析対象となる最近のエラーはありません",
-      "pattern_arch": "   • Arch パターン: {count}",
-      "pattern_common": "   • 一般的なパターン: {count}",
-      "pattern_debian": "   • Debian パターン: {count}",
-      "pattern_fedora": "   • Fedora パターン: {count}",
-      "pattern_total": "   • パターン合計: {count}",
       "recovered_automatically": "✅ エラーを自動復旧しました",
       "refresh_keys_hint": "キーを更新するには 'pkmgr fix --auto' を実行してください",
       "success_rate": "   • 成功率: {:.0}%",
@@ -1659,7 +2084,8 @@
       "would_refresh_keys": "期限切れのキーを更新します",
       "would_remove_locks": "古いロックファイルを削除します",
       "error_log_read_failed": "エラーログを読み込めませんでした",
-      "error_path_parent_missing": "直近のエラーパスに親ディレクトリがありません"
+      "error_path_parent_missing": "直近のエラーパスに親ディレクトリがありません",
+      "failed_to_run_command": "{command} を実行できませんでした"
     },
     "remove": {
       "cancelled": "パッケージの削除をキャンセルしました",
@@ -1676,9 +2102,7 @@
       "progress": "{package} を削除中",
       "scope": "パッケージの削除",
       "success": "✅ {package} を削除しました",
-      "summary_failed": "❌ {count} 個のパッケージを削除できませんでした: {packages}",
-      "summary_header": "📊 削除の概要",
-      "summary_success": "✅ {count} 個のパッケージを削除しました: {packages}"
+      "summary_header": "📊 削除の概要"
     },
     "repos": {
       "add_title": "リポジトリを追加中",
@@ -1697,7 +2121,6 @@
       "none_configured": "追加のリポジトリは設定されていません",
       "not_found": "リポジトリ「{name}」が見つかりません",
       "official_title": "公式リポジトリ:",
-      "package_count": "\nパッケージ: {count} 件利用可能",
       "remove_title": "リポジトリを削除中",
       "status": "{status}",
       "suites": "スイート: {suites}",
@@ -1742,12 +2165,10 @@
     "search": {
       "failed": "❌ 検索に失敗しました: {reason}",
       "failure_hint": "💡 ネットワーク接続を確認して、もう一度お試しください",
-      "found": "✅ {count} 個のパッケージが見つかりました:",
       "header": "🔍 検索対象: {}",
       "info_hint": "💡 詳細情報は 'pkmgr info <package>' を使用してください",
       "installed_suffix": " [インストール済み]",
       "manager_create_failed": "パッケージマネージャーを作成できませんでした",
-      "more": "... 他に {count} 個のパッケージ",
       "no_results": "⚠️  「{query}」に一致するパッケージは見つかりませんでした",
       "no_results_hint": "💡 別の検索語を試すか、パッケージ名を確認してください",
       "repositories": "🔍 {manager} のリポジトリを検索中...",
@@ -1957,6 +2378,7 @@
     },
     "update": {
       "all_header": "🔄 すべてのパッケージを更新中",
+      "all_updated": "すべてのパッケージを更新しました",
       "error": "❌ 更新に失敗しました: {reason}",
       "failed": "❌ {message}",
       "failed_error": "更新に失敗しました",
@@ -2140,7 +2562,8 @@
       "table": {
         "key": "キー",
         "value": "値"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "pkmgr 管理下の {language} バージョンはインストールされていません",
@@ -2193,10 +2616,8 @@
       "binary_not_found": "pkmgr バイナリが見つかりません。pkmgr がインストールされ、PATH に含まれていることを確認してください。",
       "create_hint": "シンボリックリンクを作成するには 'pkmgr shell setup' を実行してください",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ シンボリックリンクを {count} 個作成しました",
       "directory_missing": "シンボリックリンクのディレクトリが見つかりません",
       "entry": "  🔗 {name}",
-      "found_count": "{path} にシンボリックリンクが {count} 個見つかりました:",
       "home_not_found": "ホームディレクトリを特定できませんでした",
       "in_path": "✅ {path} は PATH に含まれています",
       "list_title": "🔗 言語コマンドのシンボリックリンク",
@@ -2205,11 +2626,11 @@
       "not_in_path": "⚠️  {path} は PATH に含まれていません",
       "remove_title": "🗑️ 言語コマンドのシンボリックリンクを削除しています",
       "removed": "  🗑️ {name} を削除しました",
-      "removed_count": "✨ シンボリックリンクを {count} 個削除しました",
       "replacing_non_link": "  {emoji} {command} (シンボリックリンクではないため置き換えます)",
       "replacing_target": "  {emoji} {command} → {path} (リンク先が異なるため置き換えます)",
       "setup_title": "🔗 言語コマンドのシンボリックリンクを設定しています",
-      "skipped_count": "ℹ️  既存のシンボリックリンクを {count} 個スキップしました"
+      "create_directory_failed": "ディレクトリを作成できません: {path}",
+      "create_failed": "シンボリックリンク {link} → {target} を作成できません"
     },
     "builtin": {
       "invalid_arity": "`--shell completions [SHELL]` または `--shell init [SHELL]` を指定してください",
@@ -2299,7 +2720,7 @@
       "quit_emoji": "Q. ❌ ウィザードを終了",
       "refresh": "R. デバイス一覧を更新",
       "refresh_emoji": "R. 🔄 デバイス一覧を更新",
-      "select_device": "デバイスを選択 [1-{count}]:",
+      "select_device": "デバイスを選択 [1-{last}]:",
       "title": "USB デバイス設定ウィザード",
       "title_emoji": "💾 USB デバイス設定ウィザード"
     },
@@ -2579,13 +3000,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 現在のキャッシュサイズ: {value0} ({value1} 件)"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 クリーンアップの推定量: {value0}"
         },
@@ -2598,30 +3012,6 @@
         },
         "cleanup": {
           "cancelled": "クリーンアップをキャンセルしました"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 ドライラン - 消去される項目: {value0} ({value1} 件)",
-                "orphaned": {
-                  "files": "🔍 ドライラン - 孤立ファイル {value0} 件を消去予定 ({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ 消去しました: {value0} ({value1} 件)",
-          "expired": {
-            "entries": "✅ 期限切れ項目を消去: {value0} ({value1} 件)"
-          },
-          "stale": {
-            "entries": "✅ 古い項目を消去: {value0} ({value1} 件)"
-          },
-          "orphaned": {
-            "files": "✅ 孤立ファイル {value0} 件を消去しました ({value1})"
-          }
         },
         "cleaning_label": "🧹 {value0} を消去中...",
         "would_remove_label": "  削除予定: {value0}",
@@ -2659,23 +3049,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  期限切れ項目が {value0} 件見つかりました"
-          },
-          "stale": {
-            "entries": "📅 古い項目が {value0} 件見つかりました"
-          }
-        },
         "freeing": {
           "up": "🎯 {value0} の空き容量を確保中..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ {value1} 件を消去して {value0} を解放しました"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2706,26 +3081,8 @@
           "directory": "📁 キャッシュディレクトリ: {value0}",
           "ttl": {
             "settings": "キャッシュ TTL 設定"
-          },
-          "refreshed": {
-            "entries": "✅ キャッシュを更新しました: {value0} 件、{value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 合計サイズ: {value0} ({value1} 件)"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ 期限切れ項目: {value0} (消去可能)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2} ({value3} 項目)",
         "disk": {
           "usage": "ディスク使用量",
           "free": "💿 空きディスク容量: {value0}"
@@ -2787,14 +3144,7 @@
         "ttl_item": "   • {cache_type}: {ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • 古くなるまで: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 古い項目: {value0} ({value1} の間未アクセス)"
-              }
-            }
-          }
+          "after": "   • 古くなるまで: {value0}"
         }
       },
       "mod": {
@@ -2843,39 +3193,16 @@
         "total": {
           "cache": {
             "size": "📊 キャッシュ合計サイズ: {value0}"
-          },
-          "entries": "📁 項目合計: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ 期限切れ項目: {value0} ({:.1}%)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 古い項目: {value0} ({:.1}%)"
           }
         },
         "disk": {
           "free": "{value0} 空きディスク容量: {value1}"
         },
-        "items": "{value0} {value1} {value2} ({value3} 項目)",
         "age": {
           "distribution": "経過時間の分布"
         },
-        "entries": "  {value0}: {value1} 件 ({value2})",
         "access": {
           "patterns": "アクセスパターン"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 最多アクセス: {value0} ({value1} 回)"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  最少アクセス: {value0} ({value1} 回)"
-          }
         },
         "average": {
           "accesses": {
@@ -3055,11 +3382,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "CPU コアを {value0} 個利用できます"
-            }
-          },
           "low": {
             "available": {
               "memory": "利用可能なメモリが少なくなっています"
@@ -3134,11 +3456,6 @@
             "is": {
               "installed": "GPG がインストールされています"
             },
-            "keys": {
-              "are": {
-                "expired": "GPG キー {value0} 個が期限切れです"
-              }
-            },
             "not": {
               "installed": "GPG がインストールされていません"
             }
@@ -3163,9 +3480,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "{value0} 個のリポジトリが設定されています"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3173,11 +3487,6 @@
                   "limit": "キャッシュ使用量 {value0} (上限の {:.0}%)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "期限切れのキャッシュ項目 {value0} 件"
             }
           },
           "configuration": {
@@ -3247,28 +3556,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "USB ストレージデバイスを {value0} 個検出しました"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "{pm} のキャッシュ済みパッケージデータに {value0} 件の更新があります"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3289,18 +3576,6 @@
           "broken": {
             "packages": {
               "detected": "破損したパッケージが検出されました"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "{value0} 個のパッケージが保留されています"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "一時ディレクトリに {value0} 個のファイルがあります"
-              }
             }
           },
           "all": {
@@ -3604,11 +3879,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 自動修正を {value0} 件適用中"
-          }
-        },
         "fixing": "修正中: {value0}",
         "skipping": {
           "manual": {
@@ -3745,17 +4015,6 @@
             "summary": "📊 ヘルスチェックの概要:"
           }
         },
-        "total": {
-          "checks": "   • チェック合計: {value0}"
-        },
-        "passed": "   {value0} {value1} 合格",
-        "informational": "   {value0} {value1} 情報",
-        "warnings": "   {value0} {value1} 警告",
-        "errors": "   {value0} {value1} エラー",
-        "critical": "   {value0} {value1} 重大",
-        "auto": {
-          "fixable": "   🔧 {value0} 件は自動修復可能"
-        },
         "system": {
           "information": "システム情報"
         },
@@ -3763,9 +4022,6 @@
         "kernel": "🐧 カーネル: {value0}",
         "hostname": "🏠 ホスト名: {value0}",
         "uptime": "⏰ 稼働時間: {value0}",
-        "cpu": {
-          "cores": "🧠 CPU: {value0} コア"
-        },
         "memory": "💾 メモリ: {value0} / {value1}",
         "disk": "💿 ディスク: {value0} / {value1}",
         "pkmgr": {
@@ -3831,7 +4087,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "pkmgr システムヘルスレポート",
+          "generated": "生成日時: {value}",
+          "findings": "検出結果",
+          "details": "    詳細: {value}",
+          "fix": "    修正: {value}",
+          "property": "項目",
+          "value": "値",
+          "status": "状態",
+          "count": "件数",
+          "os": "OS",
+          "kernel": "カーネル",
+          "hostname": "ホスト名",
+          "uptime": "稼働時間",
+          "cpu": "CPU",
+          "memory": "メモリ",
+          "disk": "ディスク",
+          "health_summary": "ヘルスチェック概要",
+          "passed": "✅ 合格",
+          "info": "ℹ️ 情報",
+          "warning": "⚠️ 警告",
+          "error": "❌ エラー",
+          "critical": "🔴 重大",
+          "auto_fixable": "🔧 自動修復可能",
+          "cores": "コア"
+        }
       }
     },
     "isos": {
@@ -3986,11 +4268,6 @@
         "found": {
           "iso": {
             "at": "ISO が見つかりました: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "古い ISO または重複 ISO が {value0} 件見つかりました"
-            }
           }
         },
         "delete": {
@@ -4005,13 +4282,6 @@
           "cancelled": "削除をキャンセルしました"
         },
         "error": "{value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "ISO イメージを {value0} 件検証しました"
-            }
-          }
-        },
         "deleting": "{value0} を削除中",
         "remove_obsolete_iso": "古い ISO {path} を削除中",
         "cleanup": {
@@ -5373,11 +5643,6 @@
         "analyzing": {
           "error": {
             "output": "エラー出力を分析中..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "修正候補が {value0} 件見つかりました"
           }
         },
         "no": {

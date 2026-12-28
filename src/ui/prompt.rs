@@ -353,7 +353,7 @@ impl Prompt {
             "║ {} {:26} ║",
             crate::common::i18n::text_with(
                 "ui.usb.select_device",
-                &[("count", &devices.len().to_string())]
+                &[("last", &devices.len().to_string())]
             ),
             ""
         );

@@ -14,6 +14,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "صيغة التصدير غير معروفة: {format}",
+    "usb_mounted_at": "تم التثبيت في: {path}",
+    "back_to_device_selection": "العودة إلى اختيار الجهاز",
+    "cancel_action": "إلغاء",
+    "select_iso": "اختر ملف ISO [1-{last}]:",
+    "iso_available_versions": "الإصدارات المتاحة",
+    "iso_available_flavors": "الأنواع المتاحة",
+    "iso_overview": "نظرة عامة",
+    "iso_current_version": "الإصدار الحالي",
+    "iso_download_command": "أمر التنزيل",
+    "iso_codename": "الاسم الرمزي",
+    "iso_release_date": "تاريخ الإصدار",
+    "iso_type": "النوع",
+    "iso_architectures": "المعمارية",
+    "iso_downloaded": "ملفات ISO التي تم تنزيلها",
+    "iso_downloading": "جارٍ تنزيل ISO: {distribution}",
+    "iso_removing": "جارٍ إزالة ISO: {file}",
+    "iso_verifying": "جارٍ التحقق من ISO: {file}",
+    "iso_verifying_all": "التحقق من جميع ملفات ISO",
+    "iso_details": "تفاصيل {distribution}",
+    "iso_download_url_missing": "لا يتوفر رابط تنزيل لمعمارية {architecture}",
+    "iso_version_missing": "لم يتم العثور على الإصدار {version} من {distribution}",
+    "iso_no_versions": "لا تتوفر إصدارات لـ {distribution}",
+    "iso_architecture_unavailable": "المعمارية المطلوبة غير متاحة؛ المدعومة: {available}",
+    "iso_version": "الإصدار",
+    "iso_size": "الحجم",
+    "iso_category_linux_desktop": "لينكس لسطح المكتب",
+    "iso_category_linux_server": "خادم لينكس",
+    "iso_category_linux_security": "أمان لينكس",
+    "iso_category_linux_utility": "أدوات لينكس",
+    "iso_category_linux_minimal": "لينكس المصغر",
+    "iso_category_linux_specialty": "لينكس متخصص",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "أنظمة أخرى",
+    "iso_cleaning": "جارٍ تنظيف ملفات ISO القديمة",
+    "iso_supported_distributions": "توزيعات لينكس المدعومة",
+    "iso_invalid_destination_filename": "اسم ملف وجهة ISO غير صالح",
+    "iso_invalid_filename": "اسم ملف ISO غير صالح",
+    "iso_checksum_missing": "لم يتم العثور على مجموع تحقق لـ {file}",
+    "profile_template_not_found": "لم يتم العثور على القالب “{name}”"
+  },
   "format": {
     "date": "%d %B %Y",
     "time": "%H:%M:%S %Z",
@@ -116,6 +159,726 @@
         "few": "{count} تيرابايتات",
         "many": "{count} تيرابايت",
         "other": "{count} تيرابايت"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "zero": "❌ فشل تثبيت حزم {count}: {packages}",
+          "one": "❌ فشل تثبيت حزم {count}: {packages}",
+          "two": "❌ فشل تثبيت حزم {count}: {packages}",
+          "few": "❌ فشل تثبيت حزم {count}: {packages}",
+          "many": "❌ فشل تثبيت حزم {count}: {packages}",
+          "other": "❌ فشل تثبيت حزم {count}: {packages}"
+        },
+        "summary_success": {
+          "zero": "✅ حزم {count} المثبتة: {packages}",
+          "one": "✅ حزم {count} المثبتة: {packages}",
+          "two": "✅ حزم {count} المثبتة: {packages}",
+          "few": "✅ حزم {count} المثبتة: {packages}",
+          "many": "✅ حزم {count} المثبتة: {packages}",
+          "other": "✅ حزم {count} المثبتة: {packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "zero": "✅ تم العثور على حزم {count} المثبتة:",
+          "one": "✅ تم العثور على حزم {count} المثبتة:",
+          "two": "✅ تم العثور على حزم {count} المثبتة:",
+          "few": "✅ تم العثور على حزم {count} المثبتة:",
+          "many": "✅ تم العثور على حزم {count} المثبتة:",
+          "other": "✅ تم العثور على حزم {count} المثبتة:"
+        },
+        "more": {
+          "zero": "... و {count} المزيد من الحزم",
+          "one": "... و {count} المزيد من الحزم",
+          "two": "... و {count} المزيد من الحزم",
+          "few": "... و {count} المزيد من الحزم",
+          "many": "... و {count} المزيد من الحزم",
+          "other": "... و {count} المزيد من الحزم"
+        },
+        "total": {
+          "zero": "📊 الإجمالي: حزم {count}",
+          "one": "📊 الإجمالي: حزم {count}",
+          "two": "📊 الإجمالي: حزم {count}",
+          "few": "📊 الإجمالي: حزم {count}",
+          "many": "📊 الإجمالي: حزم {count}",
+          "other": "📊 الإجمالي: حزم {count}"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "zero": "  يحتوي على حزم {count}",
+          "one": "  يحتوي على حزم {count}",
+          "two": "  يحتوي على حزم {count}",
+          "few": "  يحتوي على حزم {count}",
+          "many": "  يحتوي على حزم {count}",
+          "other": "  يحتوي على حزم {count}"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "zero": "   • {category}: أنماط {count}",
+          "one": "   • {category}: أنماط {count}",
+          "two": "   • {category}: أنماط {count}",
+          "few": "   • {category}: أنماط {count}",
+          "many": "   • {category}: أنماط {count}",
+          "other": "   • {category}: أنماط {count}"
+        },
+        "expired_keys": {
+          "zero": "⚠️ تم العثور على مفاتيح GPG {count} منتهية الصلاحية",
+          "one": "⚠️ تم العثور على مفاتيح GPG {count} منتهية الصلاحية",
+          "two": "⚠️ تم العثور على مفاتيح GPG {count} منتهية الصلاحية",
+          "few": "⚠️ تم العثور على مفاتيح GPG {count} منتهية الصلاحية",
+          "many": "⚠️ تم العثور على مفاتيح GPG {count} منتهية الصلاحية",
+          "other": "⚠️ تم العثور على مفاتيح GPG {count} منتهية الصلاحية"
+        },
+        "pattern_arch": {
+          "zero": "   • أنماط القوس: {count}",
+          "one": "   • أنماط القوس: {count}",
+          "two": "   • أنماط القوس: {count}",
+          "few": "   • أنماط القوس: {count}",
+          "many": "   • أنماط القوس: {count}",
+          "other": "   • أنماط القوس: {count}"
+        },
+        "pattern_common": {
+          "zero": "   • الأنماط الشائعة: {count}",
+          "one": "   • الأنماط الشائعة: {count}",
+          "two": "   • الأنماط الشائعة: {count}",
+          "few": "   • الأنماط الشائعة: {count}",
+          "many": "   • الأنماط الشائعة: {count}",
+          "other": "   • الأنماط الشائعة: {count}"
+        },
+        "pattern_debian": {
+          "zero": "   • أنماط دبيان: {count}",
+          "one": "   • أنماط دبيان: {count}",
+          "two": "   • أنماط دبيان: {count}",
+          "few": "   • أنماط دبيان: {count}",
+          "many": "   • أنماط دبيان: {count}",
+          "other": "   • أنماط دبيان: {count}"
+        },
+        "pattern_fedora": {
+          "zero": "   • أنماط فيدورا: {count}",
+          "one": "   • أنماط فيدورا: {count}",
+          "two": "   • أنماط فيدورا: {count}",
+          "few": "   • أنماط فيدورا: {count}",
+          "many": "   • أنماط فيدورا: {count}",
+          "other": "   • أنماط فيدورا: {count}"
+        },
+        "pattern_total": {
+          "zero": "   • إجمالي الأنماط: {count}",
+          "one": "   • إجمالي الأنماط: {count}",
+          "two": "   • إجمالي الأنماط: {count}",
+          "few": "   • إجمالي الأنماط: {count}",
+          "many": "   • إجمالي الأنماط: {count}",
+          "other": "   • إجمالي الأنماط: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "zero": "❌ فشل في إزالة حزم {count}: {packages}",
+          "one": "❌ فشل في إزالة حزم {count}: {packages}",
+          "two": "❌ فشل في إزالة حزم {count}: {packages}",
+          "few": "❌ فشل في إزالة حزم {count}: {packages}",
+          "many": "❌ فشل في إزالة حزم {count}: {packages}",
+          "other": "❌ فشل في إزالة حزم {count}: {packages}"
+        },
+        "summary_success": {
+          "zero": "✅ تمت إزالة حزم {count}: {packages}",
+          "one": "✅ تمت إزالة حزم {count}: {packages}",
+          "two": "✅ تمت إزالة حزم {count}: {packages}",
+          "few": "✅ تمت إزالة حزم {count}: {packages}",
+          "many": "✅ تمت إزالة حزم {count}: {packages}",
+          "other": "✅ تمت إزالة حزم {count}: {packages}"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "zero": "حزم \n: {count} متاح",
+          "one": "حزم \n: {count} متاح",
+          "two": "حزم \n: {count} متاح",
+          "few": "حزم \n: {count} متاح",
+          "many": "حزم \n: {count} متاح",
+          "other": "حزم \n: {count} متاح"
+        }
+      },
+      "search": {
+        "found": {
+          "zero": "✅ تم العثور على حزم {count}:",
+          "one": "✅ تم العثور على حزم {count}:",
+          "two": "✅ تم العثور على حزم {count}:",
+          "few": "✅ تم العثور على حزم {count}:",
+          "many": "✅ تم العثور على حزم {count}:",
+          "other": "✅ تم العثور على حزم {count}:"
+        },
+        "more": {
+          "zero": "... و{count} المزيد من الحزم",
+          "one": "... و{count} المزيد من الحزم",
+          "two": "... و{count} المزيد من الحزم",
+          "few": "... و{count} المزيد من الحزم",
+          "many": "... و{count} المزيد من الحزم",
+          "other": "... و{count} المزيد من الحزم"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "zero": "✨ تم إنشاء روابط {count} الرمزية",
+          "one": "✨ تم إنشاء روابط {count} الرمزية",
+          "two": "✨ تم إنشاء روابط {count} الرمزية",
+          "few": "✨ تم إنشاء روابط {count} الرمزية",
+          "many": "✨ تم إنشاء روابط {count} الرمزية",
+          "other": "✨ تم إنشاء روابط {count} الرمزية"
+        },
+        "found_count": {
+          "zero": "تم العثور على روابط {count} الرمزية في {path}:",
+          "one": "تم العثور على روابط {count} الرمزية في {path}:",
+          "two": "تم العثور على روابط {count} الرمزية في {path}:",
+          "few": "تم العثور على روابط {count} الرمزية في {path}:",
+          "many": "تم العثور على روابط {count} الرمزية في {path}:",
+          "other": "تم العثور على روابط {count} الرمزية في {path}:"
+        },
+        "removed_count": {
+          "zero": "✨ تمت إزالة الروابط الرمزية {count}",
+          "one": "✨ تمت إزالة الروابط الرمزية {count}",
+          "two": "✨ تمت إزالة الروابط الرمزية {count}",
+          "few": "✨ تمت إزالة الروابط الرمزية {count}",
+          "many": "✨ تمت إزالة الروابط الرمزية {count}",
+          "other": "✨ تمت إزالة الروابط الرمزية {count}"
+        },
+        "skipped_count": {
+          "zero": "ℹ️ تم تخطي الروابط الرمزية الحالية لـ {count}",
+          "one": "ℹ️ تم تخطي الروابط الرمزية الحالية لـ {count}",
+          "two": "ℹ️ تم تخطي الروابط الرمزية الحالية لـ {count}",
+          "few": "ℹ️ تم تخطي الروابط الرمزية الحالية لـ {count}",
+          "many": "ℹ️ تم تخطي الروابط الرمزية الحالية لـ {count}",
+          "other": "ℹ️ تم تخطي الروابط الرمزية الحالية لـ {count}"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "zero": "   • إجمالي الفحوصات: {count}",
+              "one": "   • إجمالي الفحوصات: {count}",
+              "two": "   • إجمالي الفحوصات: {count}",
+              "few": "   • إجمالي الفحوصات: {count}",
+              "many": "   • إجمالي الفحوصات: {count}",
+              "other": "   • إجمالي الفحوصات: {count}"
+            }
+          },
+          "passed": {
+            "zero": "   نجح {emoji} {count}",
+            "one": "   نجح {emoji} {count}",
+            "two": "   نجح {emoji} {count}",
+            "few": "   نجح {emoji} {count}",
+            "many": "   نجح {emoji} {count}",
+            "other": "   نجح {emoji} {count}"
+          },
+          "informational": {
+            "zero": "   {emoji} {count} معلوماتية",
+            "one": "   {emoji} {count} معلوماتية",
+            "two": "   {emoji} {count} معلوماتية",
+            "few": "   {emoji} {count} معلوماتية",
+            "many": "   {emoji} {count} معلوماتية",
+            "other": "   {emoji} {count} معلوماتية"
+          },
+          "warnings": {
+            "zero": "   {emoji} {count} تحذيرات",
+            "one": "   {emoji} {count} تحذيرات",
+            "two": "   {emoji} {count} تحذيرات",
+            "few": "   {emoji} {count} تحذيرات",
+            "many": "   {emoji} {count} تحذيرات",
+            "other": "   {emoji} {count} تحذيرات"
+          },
+          "errors": {
+            "zero": "   {emoji} {count} أخطاء",
+            "one": "   {emoji} {count} أخطاء",
+            "two": "   {emoji} {count} أخطاء",
+            "few": "   {emoji} {count} أخطاء",
+            "many": "   {emoji} {count} أخطاء",
+            "other": "   {emoji} {count} أخطاء"
+          },
+          "critical": {
+            "zero": "   {emoji} {count} حرجة",
+            "one": "   {emoji} {count} حرجة",
+            "two": "   {emoji} {count} حرجة",
+            "few": "   {emoji} {count} حرجة",
+            "many": "   {emoji} {count} حرجة",
+            "other": "   {emoji} {count} حرجة"
+          },
+          "auto": {
+            "fixable": {
+              "zero": "   🔧 {count} قابلة للإصلاح التلقائي",
+              "one": "   🔧 {count} قابلة للإصلاح التلقائي",
+              "two": "   🔧 {count} قابلة للإصلاح التلقائي",
+              "few": "   🔧 {count} قابلة للإصلاح التلقائي",
+              "many": "   🔧 {count} قابلة للإصلاح التلقائي",
+              "other": "   🔧 {count} قابلة للإصلاح التلقائي"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "zero": "🧠 CPU: {count} أنوية",
+              "one": "🧠 CPU: {count} أنوية",
+              "two": "🧠 CPU: {count} أنوية",
+              "few": "🧠 CPU: {count} أنوية",
+              "many": "🧠 CPU: {count} أنوية",
+              "other": "🧠 CPU: {count} أنوية"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "zero": "🔧 جارٍ تطبيق {count} من الإصلاحات التلقائية",
+                "one": "🔧 جارٍ تطبيق {count} من الإصلاحات التلقائية",
+                "two": "🔧 جارٍ تطبيق {count} من الإصلاحات التلقائية",
+                "few": "🔧 جارٍ تطبيق {count} من الإصلاحات التلقائية",
+                "many": "🔧 جارٍ تطبيق {count} من الإصلاحات التلقائية",
+                "other": "🔧 جارٍ تطبيق {count} من الإصلاحات التلقائية"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "zero": "تم إعداد {count} من المستودعات",
+                "one": "تم إعداد {count} من المستودعات",
+                "two": "تم إعداد {count} من المستودعات",
+                "few": "تم إعداد {count} من المستودعات",
+                "many": "تم إعداد {count} من المستودعات",
+                "other": "تم إعداد {count} من المستودعات"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "zero": "{count} من إدخالات ذاكرة التخزين المؤقت المنتهية الصلاحية",
+                  "one": "{count} من إدخالات ذاكرة التخزين المؤقت المنتهية الصلاحية",
+                  "two": "{count} من إدخالات ذاكرة التخزين المؤقت المنتهية الصلاحية",
+                  "few": "{count} من إدخالات ذاكرة التخزين المؤقت المنتهية الصلاحية",
+                  "many": "{count} من إدخالات ذاكرة التخزين المؤقت المنتهية الصلاحية",
+                  "other": "{count} من إدخالات ذاكرة التخزين المؤقت المنتهية الصلاحية"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "zero": "تم اكتشاف {count} من أجهزة تخزين USB",
+                    "one": "تم اكتشاف {count} من أجهزة تخزين USB",
+                    "two": "تم اكتشاف {count} من أجهزة تخزين USB",
+                    "few": "تم اكتشاف {count} من أجهزة تخزين USB",
+                    "many": "تم اكتشاف {count} من أجهزة تخزين USB",
+                    "other": "تم اكتشاف {count} من أجهزة تخزين USB"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "zero": "يتوفر {count} من التحديثات في بيانات الحزم المخزنة مؤقتًا لدى {pm}",
+                            "one": "يتوفر {count} من التحديثات في بيانات الحزم المخزنة مؤقتًا لدى {pm}",
+                            "two": "يتوفر {count} من التحديثات في بيانات الحزم المخزنة مؤقتًا لدى {pm}",
+                            "few": "يتوفر {count} من التحديثات في بيانات الحزم المخزنة مؤقتًا لدى {pm}",
+                            "many": "يتوفر {count} من التحديثات في بيانات الحزم المخزنة مؤقتًا لدى {pm}",
+                            "other": "يتوفر {count} من التحديثات في بيانات الحزم المخزنة مؤقتًا لدى {pm}"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "zero": "{count} من الحزم معلّقة",
+                  "one": "{count} من الحزم معلّقة",
+                  "two": "{count} من الحزم معلّقة",
+                  "few": "{count} من الحزم معلّقة",
+                  "many": "{count} من الحزم معلّقة",
+                  "other": "{count} من الحزم معلّقة"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "zero": "يحتوي المجلد المؤقت على {count} من الملفات",
+                    "one": "يحتوي المجلد المؤقت على {count} من الملفات",
+                    "two": "يحتوي المجلد المؤقت على {count} من الملفات",
+                    "few": "يحتوي المجلد المؤقت على {count} من الملفات",
+                    "many": "يحتوي المجلد المؤقت على {count} من الملفات",
+                    "other": "يحتوي المجلد المؤقت على {count} من الملفات"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "zero": "انتهت صلاحية {count} من مفاتيح GPG",
+                    "one": "انتهت صلاحية {count} من مفاتيح GPG",
+                    "two": "انتهت صلاحية {count} من مفاتيح GPG",
+                    "few": "انتهت صلاحية {count} من مفاتيح GPG",
+                    "many": "انتهت صلاحية {count} من مفاتيح GPG",
+                    "other": "انتهت صلاحية {count} من مفاتيح GPG"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "zero": "يتوفر {count} من أنوية CPU",
+                  "one": "تتوفر {count} نواة CPU",
+                  "two": "يتوفر {count} من أنوية CPU",
+                  "few": "يتوفر {count} من أنوية CPU",
+                  "many": "يتوفر {count} من أنوية CPU",
+                  "other": "يتوفر {count} من أنوية CPU"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "zero": "📁 إجمالي الإدخالات: {count}",
+              "one": "📁 إجمالي الإدخالات: {count}",
+              "two": "📁 إجمالي الإدخالات: {count}",
+              "few": "📁 إجمالي الإدخالات: {count}",
+              "many": "📁 إجمالي الإدخالات: {count}",
+              "other": "📁 إجمالي الإدخالات: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "zero": "⏰ الإدخالات المنتهية الصلاحية: {count} ({value1}٪)",
+                "one": "⏰ الإدخالات المنتهية الصلاحية: {count} ({value1}٪)",
+                "two": "⏰ الإدخالات المنتهية الصلاحية: {count} ({value1}٪)",
+                "few": "⏰ الإدخالات المنتهية الصلاحية: {count} ({value1}٪)",
+                "many": "⏰ الإدخالات المنتهية الصلاحية: {count} ({value1}٪)",
+                "other": "⏰ الإدخالات المنتهية الصلاحية: {count} ({value1}٪)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "zero": "📅 الإدخالات القديمة: {count} ({value1}٪)",
+                "one": "📅 الإدخالات القديمة: {count} ({value1}٪)",
+                "two": "📅 الإدخالات القديمة: {count} ({value1}٪)",
+                "few": "📅 الإدخالات القديمة: {count} ({value1}٪)",
+                "many": "📅 الإدخالات القديمة: {count} ({value1}٪)",
+                "other": "📅 الإدخالات القديمة: {count} ({value1}٪)"
+              }
+            }
+          },
+          "items": {
+            "zero": "{value0} {value1} {value2} ({count} عنصر)",
+            "one": "{value0} {value1} {value2} ({count} عنصر)",
+            "two": "{value0} {value1} {value2} ({count} عنصر)",
+            "few": "{value0} {value1} {value2} ({count} عنصر)",
+            "many": "{value0} {value1} {value2} ({count} عنصر)",
+            "other": "{value0} {value1} {value2} ({count} عنصر)"
+          },
+          "entries": {
+            "zero": "  {value0}: {count} إدخال ({value2})",
+            "one": "  {value0}: {count} إدخال ({value2})",
+            "two": "  {value0}: {count} إدخال ({value2})",
+            "few": "  {value0}: {count} إدخال ({value2})",
+            "many": "  {value0}: {count} إدخال ({value2})",
+            "other": "  {value0}: {count} إدخال ({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "zero": "🔥 الأكثر وصولًا: {value0} ({count} مرة)",
+                "one": "🔥 الأكثر وصولًا: {value0} ({count} مرة)",
+                "two": "🔥 الأكثر وصولًا: {value0} ({count} مرة)",
+                "few": "🔥 الأكثر وصولًا: {value0} ({count} مرة)",
+                "many": "🔥 الأكثر وصولًا: {value0} ({count} مرة)",
+                "other": "🔥 الأكثر وصولًا: {value0} ({count} مرة)"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "zero": "❄️  الأقل وصولًا: {value0} ({count} مرة)",
+                "one": "❄️  الأقل وصولًا: {value0} ({count} مرة)",
+                "two": "❄️  الأقل وصولًا: {value0} ({count} مرة)",
+                "few": "❄️  الأقل وصولًا: {value0} ({count} مرة)",
+                "many": "❄️  الأقل وصولًا: {value0} ({count} مرة)",
+                "other": "❄️  الأقل وصولًا: {value0} ({count} مرة)"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "zero": "📊 الحجم الإجمالي: {value0} ({count} إدخال)",
+                "one": "📊 الحجم الإجمالي: {value0} ({count} إدخال)",
+                "two": "📊 الحجم الإجمالي: {value0} ({count} إدخال)",
+                "few": "📊 الحجم الإجمالي: {value0} ({count} إدخال)",
+                "many": "📊 الحجم الإجمالي: {value0} ({count} إدخال)",
+                "other": "📊 الحجم الإجمالي: {value0} ({count} إدخال)"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "zero": "⏰ الإدخالات المنتهية الصلاحية: {count} (يمكن تنظيفها)",
+                    "one": "⏰ الإدخالات المنتهية الصلاحية: {count} (يمكن تنظيفها)",
+                    "two": "⏰ الإدخالات المنتهية الصلاحية: {count} (يمكن تنظيفها)",
+                    "few": "⏰ الإدخالات المنتهية الصلاحية: {count} (يمكن تنظيفها)",
+                    "many": "⏰ الإدخالات المنتهية الصلاحية: {count} (يمكن تنظيفها)",
+                    "other": "⏰ الإدخالات المنتهية الصلاحية: {count} (يمكن تنظيفها)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "zero": "📅 الإدخالات القديمة: {count} (لم يتم الوصول إليها خلال {value1})",
+                    "one": "📅 الإدخالات القديمة: {count} (لم يتم الوصول إليها خلال {value1})",
+                    "two": "📅 الإدخالات القديمة: {count} (لم يتم الوصول إليها خلال {value1})",
+                    "few": "📅 الإدخالات القديمة: {count} (لم يتم الوصول إليها خلال {value1})",
+                    "many": "📅 الإدخالات القديمة: {count} (لم يتم الوصول إليها خلال {value1})",
+                    "other": "📅 الإدخالات القديمة: {count} (لم يتم الوصول إليها خلال {value1})"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "zero": "  {value0} {value1}: {value2} ({count} عنصر)",
+            "one": "  {value0} {value1}: {value2} ({count} عنصر)",
+            "two": "  {value0} {value1}: {value2} ({count} عنصر)",
+            "few": "  {value0} {value1}: {value2} ({count} عنصر)",
+            "many": "  {value0} {value1}: {value2} ({count} عنصر)",
+            "other": "  {value0} {value1}: {value2} ({count} عنصر)"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "zero": "✅ تم تحديث ذاكرة التخزين المؤقت: {count} إدخال، {value1}",
+                "one": "✅ تم تحديث ذاكرة التخزين المؤقت: {count} إدخال، {value1}",
+                "two": "✅ تم تحديث ذاكرة التخزين المؤقت: {count} إدخال، {value1}",
+                "few": "✅ تم تحديث ذاكرة التخزين المؤقت: {count} إدخال، {value1}",
+                "many": "✅ تم تحديث ذاكرة التخزين المؤقت: {count} إدخال، {value1}",
+                "other": "✅ تم تحديث ذاكرة التخزين المؤقت: {count} إدخال، {value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "zero": "📊 حجم ذاكرة التخزين المؤقت الحالي: {value0} (إدخالات {count})",
+                  "one": "📊 حجم ذاكرة التخزين المؤقت الحالي: {value0} (إدخالات {count})",
+                  "two": "📊 حجم ذاكرة التخزين المؤقت الحالي: {value0} (إدخالات {count})",
+                  "few": "📊 حجم ذاكرة التخزين المؤقت الحالي: {value0} (إدخالات {count})",
+                  "many": "📊 حجم ذاكرة التخزين المؤقت الحالي: {value0} (إدخالات {count})",
+                  "other": "📊 حجم ذاكرة التخزين المؤقت الحالي: {value0} (إدخالات {count})"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "zero": "🔍 التشغيل الجاف - سينظف: {value0} (إدخالات {count})",
+                    "one": "🔍 التشغيل الجاف - سينظف: {value0} (إدخالات {count})",
+                    "two": "🔍 التشغيل الجاف - سينظف: {value0} (إدخالات {count})",
+                    "few": "🔍 التشغيل الجاف - سينظف: {value0} (إدخالات {count})",
+                    "many": "🔍 التشغيل الجاف - سينظف: {value0} (إدخالات {count})",
+                    "other": "🔍 التشغيل الجاف - سينظف: {value0} (إدخالات {count})"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "zero": "🔍 التشغيل الجاف - سيؤدي إلى تنظيف الملفات اليتيمة {count} ({value1})",
+                      "one": "🔍 التشغيل الجاف - سيؤدي إلى تنظيف الملفات اليتيمة {count} ({value1})",
+                      "two": "🔍 التشغيل الجاف - سيؤدي إلى تنظيف الملفات اليتيمة {count} ({value1})",
+                      "few": "🔍 التشغيل الجاف - سيؤدي إلى تنظيف الملفات اليتيمة {count} ({value1})",
+                      "many": "🔍 التشغيل الجاف - سيؤدي إلى تنظيف الملفات اليتيمة {count} ({value1})",
+                      "other": "🔍 التشغيل الجاف - سيؤدي إلى تنظيف الملفات اليتيمة {count} ({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "zero": "✅ تنظيف: {value0} (إدخالات {count})",
+              "one": "✅ تنظيف: {value0} (إدخالات {count})",
+              "two": "✅ تنظيف: {value0} (إدخالات {count})",
+              "few": "✅ تنظيف: {value0} (إدخالات {count})",
+              "many": "✅ تنظيف: {value0} (إدخالات {count})",
+              "other": "✅ تنظيف: {value0} (إدخالات {count})"
+            },
+            "expired": {
+              "entries": {
+                "zero": "✅ انتهت صلاحية التنظيف: {value0} (إدخالات {count})",
+                "one": "✅ انتهت صلاحية التنظيف: {value0} (إدخالات {count})",
+                "two": "✅ انتهت صلاحية التنظيف: {value0} (إدخالات {count})",
+                "few": "✅ انتهت صلاحية التنظيف: {value0} (إدخالات {count})",
+                "many": "✅ انتهت صلاحية التنظيف: {value0} (إدخالات {count})",
+                "other": "✅ انتهت صلاحية التنظيف: {value0} (إدخالات {count})"
+              }
+            },
+            "stale": {
+              "entries": {
+                "zero": "✅ قديمة نظيفة: {value0} (إدخالات {count})",
+                "one": "✅ قديمة نظيفة: {value0} (إدخالات {count})",
+                "two": "✅ قديمة نظيفة: {value0} (إدخالات {count})",
+                "few": "✅ قديمة نظيفة: {value0} (إدخالات {count})",
+                "many": "✅ قديمة نظيفة: {value0} (إدخالات {count})",
+                "other": "✅ قديمة نظيفة: {value0} (إدخالات {count})"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "zero": "✅ تنظيف الملفات اليتيمة {count} ({value1})",
+                "one": "✅ تنظيف الملفات اليتيمة {count} ({value1})",
+                "two": "✅ تنظيف الملفات اليتيمة {count} ({value1})",
+                "few": "✅ تنظيف الملفات اليتيمة {count} ({value1})",
+                "many": "✅ تنظيف الملفات اليتيمة {count} ({value1})",
+                "other": "✅ تنظيف الملفات اليتيمة {count} ({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "zero": "🗑️  تم العثور على {count} من الإدخالات المنتهية الصلاحية",
+                "one": "🗑️  تم العثور على {count} من الإدخالات المنتهية الصلاحية",
+                "two": "🗑️  تم العثور على {count} من الإدخالات المنتهية الصلاحية",
+                "few": "🗑️  تم العثور على {count} من الإدخالات المنتهية الصلاحية",
+                "many": "🗑️  تم العثور على {count} من الإدخالات المنتهية الصلاحية",
+                "other": "🗑️  تم العثور على {count} من الإدخالات المنتهية الصلاحية"
+              }
+            },
+            "stale": {
+              "entries": {
+                "zero": "📅 تم العثور على {count} من الإدخالات القديمة",
+                "one": "📅 تم العثور على {count} من الإدخالات القديمة",
+                "two": "📅 تم العثور على {count} من الإدخالات القديمة",
+                "few": "📅 تم العثور على {count} من الإدخالات القديمة",
+                "many": "📅 تم العثور على {count} من الإدخالات القديمة",
+                "other": "📅 تم العثور على {count} من الإدخالات القديمة"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "zero": "✅ تم تحرير {value0} بتنظيف {count} من الإدخالات",
+                  "one": "✅ تم تحرير {value0} بتنظيف {count} من الإدخالات",
+                  "two": "✅ تم تحرير {value0} بتنظيف {count} من الإدخالات",
+                  "few": "✅ تم تحرير {value0} بتنظيف {count} من الإدخالات",
+                  "many": "✅ تم تحرير {value0} بتنظيف {count} من الإدخالات",
+                  "other": "✅ تم تحرير {value0} بتنظيف {count} من الإدخالات"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "zero": "تم التحقق من {count} من صور ISO",
+                  "one": "تم التحقق من {count} من صور ISO",
+                  "two": "تم التحقق من {count} من صور ISO",
+                  "few": "تم التحقق من {count} من صور ISO",
+                  "many": "تم التحقق من {count} من صور ISO",
+                  "other": "تم التحقق من {count} من صور ISO"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "zero": "تم العثور على {count} من ملفات ISO القديمة أو المكررة",
+                  "one": "تم العثور على {count} من ملفات ISO القديمة أو المكررة",
+                  "two": "تم العثور على {count} من ملفات ISO القديمة أو المكررة",
+                  "few": "تم العثور على {count} من ملفات ISO القديمة أو المكررة",
+                  "many": "تم العثور على {count} من ملفات ISO القديمة أو المكررة",
+                  "other": "تم العثور على {count} من ملفات ISO القديمة أو المكررة"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "zero": "فشل التحقق من {count} من صور ISO",
+              "one": "فشل التحقق من {count} من صور ISO",
+              "two": "فشل التحقق من {count} من صور ISO",
+              "few": "فشل التحقق من {count} من صور ISO",
+              "many": "فشل التحقق من {count} من صور ISO",
+              "other": "فشل التحقق من {count} من صور ISO"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "zero": "تم العثور على {count} من الإصلاحات المحتملة",
+                "one": "تم العثور على {count} من الإصلاحات المحتملة",
+                "two": "تم العثور على {count} من الإصلاحات المحتملة",
+                "few": "تم العثور على {count} من الإصلاحات المحتملة",
+                "many": "تم العثور على {count} من الإصلاحات المحتملة",
+                "other": "تم العثور على {count} من الإصلاحات المحتملة"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1626,9 +2389,7 @@
       "progress": "تثبيت {package}",
       "scope": "تثبيت الحزمة",
       "success": "✅ تم تثبيت {package}",
-      "summary_failed": "❌ فشل تثبيت حزم {count}: {packages}",
-      "summary_header": "📊 ملخص التثبيت",
-      "summary_success": "✅ حزم {count} المثبتة: {packages}"
+      "summary_header": "📊 ملخص التثبيت"
     },
     "list": {
       "available_header": "📋 الحزم المتاحة",
@@ -1638,16 +2399,13 @@
       "example_web": "     pkmgr بحث الويب",
       "examples": "💡 أمثلة:",
       "failed": "❌ فشل في إدراج الحزم: {reason}",
-      "found_installed": "✅ تم العثور على حزم {count} المثبتة:",
       "installed_from": "🔍 إدراج الحزم من {manager}...",
       "installed_header": "📦 الحزم المثبتة",
       "manager": "مدير الحزم: {manager}",
-      "more": "... و {count} المزيد من الحزم",
       "no_packages": "⚠️ لم يتم العثور على حزم",
       "package": "  📦 {name} ({version})",
       "package_description": "  📦 {name} ({version}) - {description}",
       "search_hint": "💡 استخدم \"pkmgr\" للبحث <query>' للعثور على حزم محددة",
-      "total": "📊 الإجمالي: حزم {count}",
       "verbose_hint": "💡 استخدم --verbose لرؤية جميع الحزم",
       "manager_create_failed": "فشل إنشاء مدير الحزم"
     },
@@ -1658,7 +2416,6 @@
       "create_command": "  pkmgr إنشاء ملف تعريف <name> --from-template <template>",
       "create_hint": "\n قم بإنشاء ملف تعريف من القالب باستخدام:",
       "template": "{name} - {description}",
-      "template_package_count": "  يحتوي على حزم {count}",
       "templates_title": "قوالب الملفات الشخصية المتوفرة"
     },
     "recovery": {
@@ -1670,7 +2427,6 @@
       "automatic_recovery_hint": "يتم تشغيل استرداد الأخطاء تلقائيًا عند فشل الأوامر",
       "broken_dependencies": "⚠️ تم اكتشاف التبعيات المعطلة",
       "categories_title": "فئات الاسترداد",
-      "category_count": "   • {category}: أنماط {count}",
       "check_complete": "✅ اكتمال التحقق من استرداد النظام",
       "checking_dependencies": "التحقق من التبعيات المعطلة...",
       "checking_disk_space": "التحقق من مساحة القرص...",
@@ -1682,7 +2438,6 @@
       "database_title": "🔧 قاعدة بيانات نمط الاسترداد:",
       "disk_space_ok": "✓ مساحة كافية على القرص متاحة",
       "error_analysis_title": "تحليل الأخطاء",
-      "expired_keys": "⚠️ تم العثور على مفاتيح GPG {count} منتهية الصلاحية",
       "fix_dependencies_hint": "قم بتشغيل \"pkmgr Fix --auto\" لإصلاح التبعيات",
       "lock_found": "⚠️ تم العثور على ملف القفل: {path}",
       "lock_reason_interrupted": "  • العملية السابقة التي تمت مقاطعتها",
@@ -1695,11 +2450,6 @@
       "no_locks": "✓ لم يتم العثور على أقفال مدير الحزم",
       "no_patterns_matched": "لم تتطابق أنماط الأخطاء المعروفة مع",
       "no_recent_errors": "لم يتم العثور على أخطاء حديثة في تحليل",
-      "pattern_arch": "   • أنماط القوس: {count}",
-      "pattern_common": "   • الأنماط الشائعة: {count}",
-      "pattern_debian": "   • أنماط دبيان: {count}",
-      "pattern_fedora": "   • أنماط فيدورا: {count}",
-      "pattern_total": "   • إجمالي الأنماط: {count}",
       "recovered_automatically": "✅ تم استرداد الخطأ تلقائيًا",
       "refresh_keys_hint": "قم بتشغيل \"pkmgr Fix --auto\" لتحديث المفاتيح",
       "success_rate": "   • معدل النجاح: {:.0}%",
@@ -1709,7 +2459,8 @@
       "would_refresh_keys": "من شأنه تحديث المفاتيح منتهية الصلاحية",
       "would_remove_locks": "من شأنه إزالة ملفات القفل التي لا معنى لها",
       "error_log_read_failed": "فشل في قراءة سجل الأخطاء",
-      "error_path_parent_missing": "لا يحتوي مسار الخطأ الأخير على دليل أصل"
+      "error_path_parent_missing": "لا يحتوي مسار الخطأ الأخير على دليل أصل",
+      "failed_to_run_command": "تعذر تشغيل {command}"
     },
     "remove": {
       "cancelled": "تم إلغاء إزالة الحزمة",
@@ -1726,9 +2477,7 @@
       "progress": "إزالة {package}",
       "scope": "إزالة الحزمة",
       "success": "✅ تمت إزالة {package}",
-      "summary_failed": "❌ فشل في إزالة حزم {count}: {packages}",
-      "summary_header": "📊 ملخص الإزالة",
-      "summary_success": "✅ تمت إزالة حزم {count}: {packages}"
+      "summary_header": "📊 ملخص الإزالة"
     },
     "repos": {
       "add_title": "إضافة المستودع",
@@ -1747,7 +2496,6 @@
       "none_configured": "لم يتم تكوين مستودعات إضافية",
       "not_found": "لم يتم العثور على المستودع \"{name}\".",
       "official_title": "المستودعات الرسمية:",
-      "package_count": "حزم \n: {count} متاح",
       "remove_title": "إزالة المستودع",
       "status": "{status}",
       "suites": "الأجنحة: {suites}",
@@ -1792,12 +2540,10 @@
     "search": {
       "failed": "❌ فشل البحث: {reason}",
       "failure_hint": "💡 تحقق من اتصالك بالشبكة وحاول مرة أخرى",
-      "found": "✅ تم العثور على حزم {count}:",
       "header": "🔍 البحث عن: {}",
       "info_hint": "💡 استخدم \"معلومات pkmgr <package>\" للحصول على معلومات مفصلة",
       "installed_suffix": " [تم التثبيت]",
       "manager_create_failed": "فشل في إنشاء مدير الحزم",
-      "more": "... و{count} المزيد من الحزم",
       "no_results": "⚠️ لم يتم العثور على أي حزم مطابقة لـ \"{query}\"",
       "no_results_hint": "💡 حاول استخدام مصطلح بحث مختلف أو تحقق من اسم الحزمة",
       "repositories": "🔍 البحث في مستودعات {manager}...",
@@ -2007,6 +2753,7 @@
     },
     "update": {
       "all_header": "🔄 تحديث جميع الباقات",
+      "all_updated": "تم تحديث جميع الحزم",
       "error": "❌ فشل التحديث: {reason}",
       "failed": "❌{message}",
       "failed_error": "فشل التحديث",
@@ -2190,7 +2937,8 @@
       "table": {
         "key": "مفتاح",
         "value": "القيمة"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "لم يتم تثبيت إصدارات {language} المُدارة بواسطة pkmgr",
@@ -2243,10 +2991,8 @@
       "binary_not_found": "تعذر العثور على الملف الثنائي pkmgr. يرجى التأكد من تثبيت pkmgr وفي PATH.",
       "create_hint": "قم بتشغيل \"pkmgr shell setup\" لإنشاء روابط رمزية",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ تم إنشاء روابط {count} الرمزية",
       "directory_missing": "لم يتم العثور على دليل الارتباطات الرمزية",
       "entry": "  🔗{name}",
-      "found_count": "تم العثور على روابط {count} الرمزية في {path}:",
       "home_not_found": "لا يمكن تحديد الدليل الرئيسي",
       "in_path": "✅ {path} موجود في PATH",
       "list_title": "🔗 روابط أوامر اللغة",
@@ -2255,11 +3001,11 @@
       "not_in_path": "⚠️ {path} غير موجود في PATH",
       "remove_title": "🗑️ إزالة الروابط الرمزية لأوامر اللغة",
       "removed": "  🗑️ تمت إزالة {name}",
-      "removed_count": "✨ تمت إزالة الروابط الرمزية {count}",
       "replacing_non_link": "  {emoji} {command} (ليس رابطًا رمزيًا، استبدال)",
       "replacing_target": "  {emoji} {command} → {path} (هدف مختلف، استبدال)",
       "setup_title": "🔗 إعداد الروابط الرمزية لأوامر اللغة",
-      "skipped_count": "ℹ️ تم تخطي الروابط الرمزية الحالية لـ {count}"
+      "create_directory_failed": "تعذر إنشاء المجلد: {path}",
+      "create_failed": "تعذر إنشاء الرابط الرمزي {link} → {target}"
     },
     "builtin": {
       "invalid_arity": "المتوقع `--shell completions [SHELL]` أو `--shell init [SHELL]`",
@@ -2349,7 +3095,7 @@
       "quit_emoji": "س: ❌ قم بإنهاء المعالج",
       "refresh": "ر. تحديث قائمة الأجهزة",
       "refresh_emoji": "R. 🔄 تحديث قائمة الأجهزة",
-      "select_device": "حدد الجهاز [1-{count}]:",
+      "select_device": "حدد الجهاز [1-{last}]:",
       "title": "معالج إعداد جهاز USB",
       "title_emoji": "💾 معالج إعداد جهاز USB"
     },
@@ -2629,13 +3375,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 حجم ذاكرة التخزين المؤقت الحالي: {value0} (إدخالات {value1})"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 التنظيف المقدر: {value0}"
         },
@@ -2648,30 +3387,6 @@
         },
         "cleanup": {
           "cancelled": "تم إلغاء عملية التنظيف"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 التشغيل الجاف - سينظف: {value0} (إدخالات {value1})",
-                "orphaned": {
-                  "files": "🔍 التشغيل الجاف - سيؤدي إلى تنظيف الملفات اليتيمة {value0} ({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ تنظيف: {value0} (إدخالات {value1})",
-          "expired": {
-            "entries": "✅ انتهت صلاحية التنظيف: {value0} (إدخالات {value1})"
-          },
-          "stale": {
-            "entries": "✅ قديمة نظيفة: {value0} (إدخالات {value1})"
-          },
-          "orphaned": {
-            "files": "✅ تنظيف الملفات اليتيمة {value0} ({value1})"
-          }
         },
         "cleaning_label": "🧹تنظيف {value0}...",
         "would_remove_label": "  سيتم إزالة: {value0}",
@@ -2709,23 +3424,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  تم العثور على {value0} من الإدخالات المنتهية الصلاحية"
-          },
-          "stale": {
-            "entries": "📅 تم العثور على {value0} من الإدخالات القديمة"
-          }
-        },
         "freeing": {
           "up": "🎯 جارٍ تحرير {value0}..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ تم تحرير {value0} بتنظيف {value1} من الإدخالات"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2756,26 +3456,8 @@
           "directory": "📁 مجلد ذاكرة التخزين المؤقت: {value0}",
           "ttl": {
             "settings": "إعدادات مدة صلاحية ذاكرة التخزين المؤقت"
-          },
-          "refreshed": {
-            "entries": "✅ تم تحديث ذاكرة التخزين المؤقت: {value0} إدخال، {value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 الحجم الإجمالي: {value0} ({value1} إدخال)"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ الإدخالات المنتهية الصلاحية: {value0} (يمكن تنظيفها)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2} ({value3} عنصر)",
         "disk": {
           "usage": "استخدام القرص",
           "free": "💿 مساحة القرص الحرة: {value0}"
@@ -2837,14 +3519,7 @@
         "ttl_item": "   • {cache_type}: {ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • يُعد قديمًا بعد: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 الإدخالات القديمة: {value0} (لم يتم الوصول إليها خلال {value1})"
-              }
-            }
-          }
+          "after": "   • يُعد قديمًا بعد: {value0}"
         }
       },
       "mod": {
@@ -2893,39 +3568,16 @@
         "total": {
           "cache": {
             "size": "📊 الحجم الإجمالي لذاكرة التخزين المؤقت: {value0}"
-          },
-          "entries": "📁 إجمالي الإدخالات: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ الإدخالات المنتهية الصلاحية: {value0} ({:.1}٪)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 الإدخالات القديمة: {value0} ({:.1}٪)"
           }
         },
         "disk": {
           "free": "{value0} مساحة القرص الحرة: {value1}"
         },
-        "items": "{value0} {value1} {value2} ({value3} عنصر)",
         "age": {
           "distribution": "توزيع الأعمار"
         },
-        "entries": "  {value0}: {value1} إدخال ({value2})",
         "access": {
           "patterns": "أنماط الوصول"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 الأكثر وصولًا: {value0} ({value1} مرة)"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  الأقل وصولًا: {value0} ({value1} مرة)"
-          }
         },
         "average": {
           "accesses": {
@@ -3105,11 +3757,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "يتوفر {value0} من أنوية CPU"
-            }
-          },
           "low": {
             "available": {
               "memory": "الذاكرة المتاحة منخفضة"
@@ -3184,11 +3831,6 @@
             "is": {
               "installed": "GPG مثبت"
             },
-            "keys": {
-              "are": {
-                "expired": "انتهت صلاحية {value0} من مفاتيح GPG"
-              }
-            },
             "not": {
               "installed": "GPG غير مثبت"
             }
@@ -3213,9 +3855,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "تم إعداد {value0} من المستودعات"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3223,11 +3862,6 @@
                   "limit": "استخدام ذاكرة التخزين المؤقت {value0} ({:.0}٪ من الحد)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "{value0} من إدخالات ذاكرة التخزين المؤقت المنتهية الصلاحية"
             }
           },
           "configuration": {
@@ -3297,28 +3931,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "تم اكتشاف {value0} من أجهزة تخزين USB"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "يتوفر {value0} من التحديثات في بيانات الحزم المخزنة مؤقتًا لدى {pm}"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3339,18 +3951,6 @@
           "broken": {
             "packages": {
               "detected": "تم اكتشاف حزم معطوبة"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "{value0} من الحزم معلّقة"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "يحتوي المجلد المؤقت على {value0} من الملفات"
-              }
             }
           },
           "all": {
@@ -3654,11 +4254,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 جارٍ تطبيق {value0} من الإصلاحات التلقائية"
-          }
-        },
         "fixing": "جارٍ الإصلاح: {value0}",
         "skipping": {
           "manual": {
@@ -3795,17 +4390,6 @@
             "summary": "📊 ملخص فحص السلامة:"
           }
         },
-        "total": {
-          "checks": "   • إجمالي الفحوصات: {value0}"
-        },
-        "passed": "   نجح {value0} {value1}",
-        "informational": "   {value0} {value1} معلوماتية",
-        "warnings": "   {value0} {value1} تحذيرات",
-        "errors": "   {value0} {value1} أخطاء",
-        "critical": "   {value0} {value1} حرجة",
-        "auto": {
-          "fixable": "   🔧 {value0} قابلة للإصلاح التلقائي"
-        },
         "system": {
           "information": "معلومات النظام"
         },
@@ -3813,9 +4397,6 @@
         "kernel": "🐧 النواة: {value0}",
         "hostname": "🏠 اسم المضيف: {value0}",
         "uptime": "⏰ مدة التشغيل: {value0}",
-        "cpu": {
-          "cores": "🧠 CPU: {value0} أنوية"
-        },
         "memory": "💾 الذاكرة: {value0} / {value1}",
         "disk": "💿 القرص: {value0} / {value1}",
         "pkmgr": {
@@ -3881,7 +4462,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "تقرير صحة نظام pkmgr",
+          "generated": "تم الإنشاء: {value}",
+          "findings": "النتائج",
+          "details": "    التفاصيل: {value}",
+          "fix": "    الإصلاح: {value}",
+          "property": "الخاصية",
+          "value": "القيمة",
+          "status": "الحالة",
+          "count": "العدد",
+          "os": "نظام التشغيل",
+          "kernel": "النواة",
+          "hostname": "اسم المضيف",
+          "uptime": "مدة التشغيل",
+          "cpu": "المعالج",
+          "memory": "الذاكرة",
+          "disk": "القرص",
+          "health_summary": "ملخص فحص الصحة",
+          "passed": "✅ ناجحة",
+          "info": "ℹ️ معلومات",
+          "warning": "⚠️ تحذير",
+          "error": "❌ خطأ",
+          "critical": "🔴 حرج",
+          "auto_fixable": "🔧 قابل للإصلاح تلقائيًا",
+          "cores": "أنوية"
+        }
       }
     },
     "isos": {
@@ -4036,11 +4643,6 @@
         "found": {
           "iso": {
             "at": "تم العثور على ملف ISO في: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "تم العثور على {value0} من ملفات ISO القديمة أو المكررة"
-            }
           }
         },
         "delete": {
@@ -4055,13 +4657,6 @@
           "cancelled": "تم إلغاء الحذف"
         },
         "error": "{value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "تم التحقق من {value0} من صور ISO"
-            }
-          }
-        },
         "deleting": "جارٍ حذف {value0}",
         "remove_obsolete_iso": "جارٍ إزالة ملف ISO القديم {path}",
         "cleanup": {
@@ -5423,11 +6018,6 @@
         "analyzing": {
           "error": {
             "output": "جارٍ تحليل مخرجات الخطأ..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "تم العثور على {value0} من الإصلاحات المحتملة"
           }
         },
         "no": {

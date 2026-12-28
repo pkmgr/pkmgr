@@ -354,6 +354,10 @@ impl Config {
 
         fs::write(&config_file, content).await?;
         set_private_file(&config_file)?;
+        log::info!(
+            target: crate::core::logging::event_ids::CONFIG_SAVED,
+            "Configuration saved"
+        );
         Ok(())
     }
 
@@ -371,6 +375,10 @@ impl Config {
             .await
             .context(text("errors.config.save_theme"))?;
         set_private_file(&config_file)?;
+        log::info!(
+            target: crate::core::logging::event_ids::CONFIG_SAVED,
+            "Configuration saved"
+        );
         Ok(())
     }
 
@@ -586,7 +594,10 @@ fn apply_environment_overrides(
             toml::Value::Boolean(_) => match crate::core::boolean::parse(&raw_value) {
                 Some(value) => toml::Value::Boolean(value),
                 None => {
-                    log::warn!("Ignoring unrecognized boolean value for {name}");
+                    log::warn!(
+                        target: crate::core::logging::event_ids::CONFIG_BOOLEAN_INVALID,
+                        "Ignoring unrecognized boolean value for {name}"
+                    );
                     continue;
                 }
             },

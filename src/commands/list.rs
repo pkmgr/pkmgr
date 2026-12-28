@@ -40,8 +40,9 @@ pub async fn execute(
                     if packages.is_empty() {
                         output.warn(&text("commands.list.no_packages"));
                     } else {
-                        output.success(&text_with(
+                        output.success(&crate::common::i18n::plural(
                             "commands.list.found_installed",
+                            packages.len() as f64,
                             &[("count", &output.format_count(packages.len() as u64))],
                         ));
 
@@ -49,8 +50,9 @@ pub async fn execute(
                         for (i, pkg) in packages.iter().enumerate() {
                             // Limit to first 50 packages unless verbose
                             if !cli.verbose && i >= 50 {
-                                output.info(&text_with(
+                                output.info(&crate::common::i18n::plural(
                                     "commands.list.more",
+                                    (packages.len() - 50) as f64,
                                     &[(
                                         "count",
                                         &output.format_count((packages.len() - 50) as u64),
@@ -85,8 +87,9 @@ pub async fn execute(
                         }
 
                         output.info("");
-                        output.info(&text_with(
+                        output.info(&crate::common::i18n::plural(
                             "commands.list.total",
+                            packages.len() as f64,
                             &[("count", &output.format_count(packages.len() as u64))],
                         ));
                     }

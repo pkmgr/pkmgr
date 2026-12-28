@@ -57,7 +57,10 @@ impl LanguageInstaller {
             "php" | "java" | "dotnet" | "perl" | "lua" => {
                 self.install_mise_runtime(version, &install_path).await
             }
-            _ => Err(anyhow::anyhow!("Unsupported language: {}", self.language)),
+            _ => Err(anyhow::anyhow!(crate::common::i18n::text_with(
+                "domain.languages.unsupported_language",
+                &[("language", &self.language)],
+            ))),
         };
         if let Err(error) = result {
             if matches!(

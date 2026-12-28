@@ -10,6 +10,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "অজানা রপ্তানি ফরম্যাট: {format}",
+    "usb_mounted_at": "মাউন্ট করা হয়েছে: {path}",
+    "back_to_device_selection": "ডিভাইস নির্বাচনেতে ফিরে যান",
+    "cancel_action": "বাতিল করুন",
+    "select_iso": "ISO নির্বাচন করুন [1-{last}]:",
+    "iso_available_versions": "উপলভ্য সংস্করণ",
+    "iso_available_flavors": "উপলভ্য ধরন",
+    "iso_overview": "সারসংক্ষেপ",
+    "iso_current_version": "বর্তমান সংস্করণ",
+    "iso_download_command": "ডাউনলোড কমান্ড",
+    "iso_codename": "কোডনাম",
+    "iso_release_date": "প্রকাশের তারিখ",
+    "iso_type": "ধরন",
+    "iso_architectures": "আর্কিটেকচার",
+    "iso_downloaded": "ডাউনলোড করা ISO",
+    "iso_downloading": "ISO ডাউনলোড করা হচ্ছে: {distribution}",
+    "iso_removing": "ISO সরানো হচ্ছে: {file}",
+    "iso_verifying": "ISO যাচাই করা হচ্ছে: {file}",
+    "iso_verifying_all": "সব ISO যাচাই করা হচ্ছে",
+    "iso_details": "{distribution}-এর বিবরণ",
+    "iso_download_url_missing": "{architecture} আর্কিটেকচারের জন্য ডাউনলোড URL নেই",
+    "iso_version_missing": "{distribution}-এর {version} সংস্করণ পাওয়া যায়নি",
+    "iso_no_versions": "{distribution}-এর কোনো সংস্করণ উপলভ্য নেই",
+    "iso_architecture_unavailable": "অনুরোধ করা আর্কিটেকচার উপলভ্য নয়; সমর্থিত: {available}",
+    "iso_version": "সংস্করণ",
+    "iso_size": "আকার",
+    "iso_category_linux_desktop": "Linux ডেস্কটপ",
+    "iso_category_linux_server": "Linux সার্ভার",
+    "iso_category_linux_security": "Linux নিরাপত্তা",
+    "iso_category_linux_utility": "Linux ইউটিলিটি",
+    "iso_category_linux_minimal": "Linux মিনিমাল",
+    "iso_category_linux_specialty": "Linux বিশেষায়িত",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "অন্যান্য OS",
+    "iso_cleaning": "পুরোনো ISO ফাইল পরিষ্কার করা হচ্ছে",
+    "iso_supported_distributions": "সমর্থিত Linux ডিস্ট্রিবিউশন",
+    "iso_invalid_destination_filename": "অবৈধ ISO গন্তব্য ফাইলের নাম",
+    "iso_invalid_filename": "অবৈধ ISO ফাইলের নাম",
+    "iso_checksum_missing": "{file}-এর চেকসাম পাওয়া যায়নি",
+    "profile_template_not_found": "“{name}” টেমপ্লেট পাওয়া যায়নি"
+  },
   "format": {
     "date": "%d %B, %Y",
     "time": "%H:%M:%S %Z",
@@ -76,6 +119,466 @@
       "terabytes": {
         "one": "{count} টেরাবাইট",
         "other": "{count} টেরাবাইট"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "one": "❌ {count}টি প্যাকেজ ইনস্টল ব্যর্থ: {packages}",
+          "other": "❌ {count}টি প্যাকেজ ইনস্টল ব্যর্থ: {packages}"
+        },
+        "summary_success": {
+          "one": "✅ {count}টি প্যাকেজ ইনস্টল হয়েছে: {packages}",
+          "other": "✅ {count}টি প্যাকেজ ইনস্টল হয়েছে: {packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "one": "✅ {count}টি ইনস্টল করা প্যাকেজ পাওয়া গেছে:",
+          "other": "✅ {count}টি ইনস্টল করা প্যাকেজ পাওয়া গেছে:"
+        },
+        "more": {
+          "one": "... আরও {count}টি প্যাকেজ",
+          "other": "... আরও {count}টি প্যাকেজ"
+        },
+        "total": {
+          "one": "📊 মোট: {count}টি প্যাকেজ",
+          "other": "📊 মোট: {count}টি প্যাকেজ"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "one": "  {count}টি প্যাকেজ আছে",
+          "other": "  {count}টি প্যাকেজ আছে"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "one": "   • {category}: {count}টি ধরন",
+          "other": "   • {category}: {count}টি ধরন"
+        },
+        "expired_keys": {
+          "one": "⚠️  {count}টি মেয়াদোত্তীর্ণ GPG কী পাওয়া গেছে",
+          "other": "⚠️  {count}টি মেয়াদোত্তীর্ণ GPG কী পাওয়া গেছে"
+        },
+        "pattern_arch": {
+          "one": "   • Arch প্যাটার্ন: {count}",
+          "other": "   • Arch প্যাটার্ন: {count}"
+        },
+        "pattern_common": {
+          "one": "   • সাধারণ প্যাটার্ন: {count}",
+          "other": "   • সাধারণ প্যাটার্ন: {count}"
+        },
+        "pattern_debian": {
+          "one": "   • Debian প্যাটার্ন: {count}",
+          "other": "   • Debian প্যাটার্ন: {count}"
+        },
+        "pattern_fedora": {
+          "one": "   • Fedora প্যাটার্ন: {count}",
+          "other": "   • Fedora প্যাটার্ন: {count}"
+        },
+        "pattern_total": {
+          "one": "   • মোট প্যাটার্ন: {count}",
+          "other": "   • মোট প্যাটার্ন: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "one": "❌ {count}টি প্যাকেজ সরানো ব্যর্থ: {packages}",
+          "other": "❌ {count}টি প্যাকেজ সরানো ব্যর্থ: {packages}"
+        },
+        "summary_success": {
+          "one": "✅ {count}টি প্যাকেজ সরানো হয়েছে: {packages}",
+          "other": "✅ {count}টি প্যাকেজ সরানো হয়েছে: {packages}"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "one": "\nপ্যাকেজ: {count}টি উপলব্ধ",
+          "other": "\nপ্যাকেজ: {count}টি উপলব্ধ"
+        }
+      },
+      "search": {
+        "found": {
+          "one": "✅ {count}টি প্যাকেজ পাওয়া গেছে:",
+          "other": "✅ {count}টি প্যাকেজ পাওয়া গেছে:"
+        },
+        "more": {
+          "one": "... আরও {count}টি প্যাকেজ",
+          "other": "... আরও {count}টি প্যাকেজ"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "one": "✨ {count}টি সিমলিংক তৈরি হয়েছে",
+          "other": "✨ {count}টি সিমলিংক তৈরি হয়েছে"
+        },
+        "found_count": {
+          "one": "{path}-এ {count}টি সিমলিংক পাওয়া গেছে:",
+          "other": "{path}-এ {count}টি সিমলিংক পাওয়া গেছে:"
+        },
+        "removed_count": {
+          "one": "✨ {count}টি সিমলিংক সরানো হয়েছে",
+          "other": "✨ {count}টি সিমলিংক সরানো হয়েছে"
+        },
+        "skipped_count": {
+          "one": "ℹ️  {count}টি বিদ্যমান সিমলিংক বাদ দেওয়া হয়েছে",
+          "other": "ℹ️  {count}টি বিদ্যমান সিমলিংক বাদ দেওয়া হয়েছে"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "one": "   • মোট পরীক্ষা: {count}",
+              "other": "   • মোট পরীক্ষা: {count}"
+            }
+          },
+          "passed": {
+            "one": "   {emoji} {count} সফল",
+            "other": "   {emoji} {count} সফল"
+          },
+          "informational": {
+            "one": "   {emoji} {count} তথ্যবহুল",
+            "other": "   {emoji} {count} তথ্যবহুল"
+          },
+          "warnings": {
+            "one": "   {emoji} {count} সতর্কতা",
+            "other": "   {emoji} {count} সতর্কতা"
+          },
+          "errors": {
+            "one": "   {emoji} {count} ত্রুটি",
+            "other": "   {emoji} {count} ত্রুটি"
+          },
+          "critical": {
+            "one": "   {emoji} {count} গুরুতর",
+            "other": "   {emoji} {count} গুরুতর"
+          },
+          "auto": {
+            "fixable": {
+              "one": "   🔧 {count}টি স্বয়ংক্রিয়ভাবে ঠিকযোগ্য",
+              "other": "   🔧 {count}টি স্বয়ংক্রিয়ভাবে ঠিকযোগ্য"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "one": "🧠 CPU: {count}টি কোর",
+              "other": "🧠 CPU: {count}টি কোর"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "one": "🔧 {count}টি স্বয়ংক্রিয় সমাধান প্রয়োগ হচ্ছে",
+                "other": "🔧 {count}টি স্বয়ংক্রিয় সমাধান প্রয়োগ হচ্ছে"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "one": "{count}টি রিপোজিটরি কনফিগার করা হয়েছে",
+                "other": "{count}টি রিপোজিটরি কনফিগার করা হয়েছে"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "one": "{count}টি মেয়াদোত্তীর্ণ ক্যাশ এন্ট্রি",
+                  "other": "{count}টি মেয়াদোত্তীর্ণ ক্যাশ এন্ট্রি"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "one": "{count}টি USB স্টোরেজ ডিভাইস শনাক্ত হয়েছে",
+                    "other": "{count}টি USB স্টোরেজ ডিভাইস শনাক্ত হয়েছে"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "one": "{pm}-এর ক্যাশ করা প্যাকেজ ডেটা থেকে {count}টি হালনাগাদ উপলব্ধ",
+                            "other": "{pm}-এর ক্যাশ করা প্যাকেজ ডেটা থেকে {count}টি হালনাগাদ উপলব্ধ"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "one": "{count}টি প্যাকেজ আটকে আছে",
+                  "other": "{count}টি প্যাকেজ আটকে আছে"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "one": "অস্থায়ী ডিরেক্টরিতে {count}টি ফাইল আছে",
+                    "other": "অস্থায়ী ডিরেক্টরিতে {count}টি ফাইল আছে"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "one": "{count}টি GPG কী মেয়াদোত্তীর্ণ",
+                    "other": "{count}টি GPG কী মেয়াদোত্তীর্ণ"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "one": "{count}টি CPU কোর উপলব্ধ",
+                  "other": "{count}টি CPU কোর উপলব্ধ"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "one": "📁 মোট এন্ট্রি: {count}",
+              "other": "📁 মোট এন্ট্রি: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "one": "⏰ মেয়াদোত্তীর্ণ এন্ট্রি: {count} ({value1}%)",
+                "other": "⏰ মেয়াদোত্তীর্ণ এন্ট্রি: {count} ({value1}%)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "one": "📅 পুরোনো এন্ট্রি: {count} ({value1}%)",
+                "other": "📅 পুরোনো এন্ট্রি: {count} ({value1}%)"
+              }
+            }
+          },
+          "items": {
+            "one": "{value0} {value1} {value2} ({count} items)",
+            "other": "{value0} {value1} {value2} ({count} items)"
+          },
+          "entries": {
+            "one": "  {value0}: {count}টি এন্ট্রি ({value2})",
+            "other": "  {value0}: {count}টি এন্ট্রি ({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "one": "🔥 সবচেয়ে বেশি অ্যাক্সেস: {value0} ({count} বার)",
+                "other": "🔥 সবচেয়ে বেশি অ্যাক্সেস: {value0} ({count} বার)"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "one": "❄️  সবচেয়ে কম অ্যাক্সেস: {value0} ({count} বার)",
+                "other": "❄️  সবচেয়ে কম অ্যাক্সেস: {value0} ({count} বার)"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "one": "📊 মোট আকার: {value0} ({count}টি এন্ট্রি)",
+                "other": "📊 মোট আকার: {value0} ({count}টি এন্ট্রি)"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "one": "⏰ মেয়াদোত্তীর্ণ এন্ট্রি: {count} (পরিষ্কার করা যাবে)",
+                    "other": "⏰ মেয়াদোত্তীর্ণ এন্ট্রি: {count} (পরিষ্কার করা যাবে)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "one": "📅 পুরোনো এন্ট্রি: {count} ({value1} ধরে অ্যাক্সেস হয়নি)",
+                    "other": "📅 পুরোনো এন্ট্রি: {count} ({value1} ধরে অ্যাক্সেস হয়নি)"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "one": "  {value0} {value1}: {value2} ({count}টি আইটেম)",
+            "other": "  {value0} {value1}: {value2} ({count}টি আইটেম)"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "one": "✅ ক্যাশ রিফ্রেশ হয়েছে: {count}টি এন্ট্রি, {value1}",
+                "other": "✅ ক্যাশ রিফ্রেশ হয়েছে: {count}টি এন্ট্রি, {value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "one": "📊 বর্তমান ক্যাশের আকার: {value0} ({count}টি এন্ট্রি)",
+                  "other": "📊 বর্তমান ক্যাশের আকার: {value0} ({count}টি এন্ট্রি)"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "one": "🔍 ড্রাই রান - পরিষ্কার হবে: {value0} ({count}টি এন্ট্রি)",
+                    "other": "🔍 ড্রাই রান - পরিষ্কার হবে: {value0} ({count}টি এন্ট্রি)"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "one": "🔍 ড্রাই রান - {count}টি অনাথ ফাইল পরিষ্কার হবে ({value1})",
+                      "other": "🔍 ড্রাই রান - {count}টি অনাথ ফাইল পরিষ্কার হবে ({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "one": "✅ পরিষ্কার হয়েছে: {value0} ({count}টি এন্ট্রি)",
+              "other": "✅ পরিষ্কার হয়েছে: {value0} ({count}টি এন্ট্রি)"
+            },
+            "expired": {
+              "entries": {
+                "one": "✅ মেয়াদোত্তীর্ণ পরিষ্কার হয়েছে: {value0} ({count}টি এন্ট্রি)",
+                "other": "✅ মেয়াদোত্তীর্ণ পরিষ্কার হয়েছে: {value0} ({count}টি এন্ট্রি)"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "✅ পুরোনো এন্ট্রি পরিষ্কার হয়েছে: {value0} ({count}টি",
+                "other": "✅ পুরোনো এন্ট্রি পরিষ্কার হয়েছে: {value0} ({count}টি"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "one": "✅ {count}টি অনাথ ফাইল পরিষ্কার হয়েছে ({value1})",
+                "other": "✅ {count}টি অনাথ ফাইল পরিষ্কার হয়েছে ({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "one": "🗑️  {count}টি মেয়াদোত্তীর্ণ এন্ট্রি পাওয়া গেছে",
+                "other": "🗑️  {count}টি মেয়াদোত্তীর্ণ এন্ট্রি পাওয়া গেছে"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "📅 {count}টি পুরোনো এন্ট্রি পাওয়া গেছে",
+                "other": "📅 {count}টি পুরোনো এন্ট্রি পাওয়া গেছে"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "one": "✅ {count}টি এন্ট্রি পরিষ্কার করে {value0} খালি হয়েছে",
+                  "other": "✅ {count}টি এন্ট্রি পরিষ্কার করে {value0} খালি হয়েছে"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "one": "{count}টি ISO ইমেজ যাচাই হয়েছে",
+                  "other": "{count}টি ISO ইমেজ যাচাই হয়েছে"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "one": "{count}টি পুরোনো/নকল ISO পাওয়া গেছে",
+                  "other": "{count}টি পুরোনো/নকল ISO পাওয়া গেছে"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "one": "{count}টি ISO ইমেজ যাচাই ব্যর্থ হয়েছে",
+              "other": "{count}টি ISO ইমেজ যাচাই ব্যর্থ হয়েছে"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "one": "{count}টি সম্ভাব্য সমাধান পাওয়া গেছে",
+                "other": "{count}টি সম্ভাব্য সমাধান পাওয়া গেছে"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1586,9 +2089,7 @@
       "progress": "{package} ইনস্টল হচ্ছে",
       "scope": "প্যাকেজ ইনস্টল",
       "success": "✅ {package} ইনস্টল হয়েছে",
-      "summary_failed": "❌ {count}টি প্যাকেজ ইনস্টল ব্যর্থ: {packages}",
-      "summary_header": "📊 ইনস্টলের সারাংশ",
-      "summary_success": "✅ {count}টি প্যাকেজ ইনস্টল হয়েছে: {packages}"
+      "summary_header": "📊 ইনস্টলের সারাংশ"
     },
     "list": {
       "available_header": "📋 উপলব্ধ প্যাকেজ",
@@ -1598,16 +2099,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 উদাহরণ:",
       "failed": "❌ প্যাকেজ তালিকা করতে ব্যর্থ: {reason}",
-      "found_installed": "✅ {count}টি ইনস্টল করা প্যাকেজ পাওয়া গেছে:",
       "installed_from": "🔍 {manager} থেকে প্যাকেজ তালিকা হচ্ছে...",
       "installed_header": "📦 ইনস্টল করা প্যাকেজ",
       "manager": "প্যাকেজ ম্যানেজার: {manager}",
-      "more": "... আরও {count}টি প্যাকেজ",
       "no_packages": "⚠️  কোনো প্যাকেজ পাওয়া যায়নি",
       "package": "  📦 {name} ({version})",
       "package_description": "  📦 {name} ({version}) - {description}",
       "search_hint": "💡 নির্দিষ্ট প্যাকেজ খুঁজতে 'pkmgr search <query>' ব্যবহার করুন",
-      "total": "📊 মোট: {count}টি প্যাকেজ",
       "verbose_hint": "💡 সব প্যাকেজ দেখতে --verbose ব্যবহার করুন",
       "manager_create_failed": "প্যাকেজ ম্যানেজার তৈরি করতে ব্যর্থ হয়েছে"
     },
@@ -1618,7 +2116,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\nটেমপ্লেট থেকে প্রোফাইল তৈরি করতে চালান:",
       "template": "{name} - {description}",
-      "template_package_count": "  {count}টি প্যাকেজ আছে",
       "templates_title": "উপলব্ধ প্রোফাইল টেমপ্লেট"
     },
     "recovery": {
@@ -1630,7 +2127,6 @@
       "automatic_recovery_hint": "কমান্ড ব্যর্থ হলে ত্রুটি পুনরুদ্ধার স্বয়ংক্রিয়ভাবে শুরু হয়",
       "broken_dependencies": "⚠️  ভাঙা নির্ভরতা শনাক্ত হয়েছে",
       "categories_title": "পুনরুদ্ধারের বিভাগ",
-      "category_count": "   • {category}: {count}টি ধরন",
       "check_complete": "✅ সিস্টেম পুনরুদ্ধার পরীক্ষা সম্পন্ন",
       "checking_dependencies": "ভাঙা নির্ভরতা খোঁজা হচ্ছে...",
       "checking_disk_space": "ডিস্কের জায়গা পরীক্ষা হচ্ছে...",
@@ -1642,7 +2138,6 @@
       "database_title": "🔧 পুনরুদ্ধার প্যাটার্ন ডেটাবেস:",
       "disk_space_ok": "✓ পর্যাপ্ত ডিস্কের জায়গা আছে",
       "error_analysis_title": "ত্রুটি বিশ্লেষণ",
-      "expired_keys": "⚠️  {count}টি মেয়াদোত্তীর্ণ GPG কী পাওয়া গেছে",
       "fix_dependencies_hint": "নির্ভরতা মেরামত করতে 'pkmgr fix --auto' চালান",
       "lock_found": "⚠️  লক ফাইল পাওয়া গেছে: {path}",
       "lock_reason_interrupted": "  • আগের কাজটি বাধাগ্রস্ত হয়েছিল",
@@ -1655,11 +2150,6 @@
       "no_locks": "✓ প্যাকেজ ম্যানেজারের কোনো লক পাওয়া যায়নি",
       "no_patterns_matched": "পরিচিত কোনো ত্রুটির ধরন মেলেনি",
       "no_recent_errors": "বিশ্লেষণের জন্য সাম্প্রতিক ত্রুটি নেই",
-      "pattern_arch": "   • Arch প্যাটার্ন: {count}",
-      "pattern_common": "   • সাধারণ প্যাটার্ন: {count}",
-      "pattern_debian": "   • Debian প্যাটার্ন: {count}",
-      "pattern_fedora": "   • Fedora প্যাটার্ন: {count}",
-      "pattern_total": "   • মোট প্যাটার্ন: {count}",
       "recovered_automatically": "✅ ত্রুটি স্বয়ংক্রিয়ভাবে পুনরুদ্ধার হয়েছে",
       "refresh_keys_hint": "কী রিফ্রেশ করতে 'pkmgr fix --auto' চালান",
       "success_rate": "   • সাফল্যের হার: {:.0}%",
@@ -1669,7 +2159,8 @@
       "would_refresh_keys": "মেয়াদোত্তীর্ণ কী রিফ্রেশ করা হবে",
       "would_remove_locks": "পুরোনো লক ফাইল সরানো হবে",
       "error_log_read_failed": "ত্রুটির লগ পড়তে ব্যর্থ হয়েছে",
-      "error_path_parent_missing": "সর্বশেষ ত্রুটির পাথে প্যারেন্ট ডিরেক্টরি নেই"
+      "error_path_parent_missing": "সর্বশেষ ত্রুটির পাথে প্যারেন্ট ডিরেক্টরি নেই",
+      "failed_to_run_command": "{command} চালানো যায়নি"
     },
     "remove": {
       "cancelled": "প্যাকেজ সরানো বাতিল হয়েছে",
@@ -1686,9 +2177,7 @@
       "progress": "{package} সরানো হচ্ছে",
       "scope": "প্যাকেজ সরানো",
       "success": "✅ {package} সরানো হয়েছে",
-      "summary_failed": "❌ {count}টি প্যাকেজ সরানো ব্যর্থ: {packages}",
-      "summary_header": "📊 সরানোর সারাংশ",
-      "summary_success": "✅ {count}টি প্যাকেজ সরানো হয়েছে: {packages}"
+      "summary_header": "📊 সরানোর সারাংশ"
     },
     "repos": {
       "add_title": "রিপোজিটরি যোগ হচ্ছে",
@@ -1707,7 +2196,6 @@
       "none_configured": "অতিরিক্ত কোনো রিপোজিটরি কনফিগার করা নেই",
       "not_found": "'{name}' রিপোজিটরি পাওয়া যায়নি",
       "official_title": "সরকারি রিপোজিটরি:",
-      "package_count": "\nপ্যাকেজ: {count}টি উপলব্ধ",
       "remove_title": "রিপোজিটরি সরানো হচ্ছে",
       "status": "{status}",
       "suites": "স্যুট: {suites}",
@@ -1752,12 +2240,10 @@
     "search": {
       "failed": "❌ খোঁজা ব্যর্থ: {reason}",
       "failure_hint": "💡 নেটওয়ার্ক সংযোগ পরীক্ষা করে আবার চেষ্টা করুন",
-      "found": "✅ {count}টি প্যাকেজ পাওয়া গেছে:",
       "header": "🔍 খোঁজা হচ্ছে: {}",
       "info_hint": "💡 বিস্তারিত তথ্যের জন্য 'pkmgr info <package>' ব্যবহার করুন",
       "installed_suffix": " [ইনস্টল করা]",
       "manager_create_failed": "প্যাকেজ ম্যানেজার তৈরি করতে ব্যর্থ হয়েছে",
-      "more": "... আরও {count}টি প্যাকেজ",
       "no_results": "⚠️  '{query}' মেলে এমন প্যাকেজ পাওয়া যায়নি",
       "no_results_hint": "💡 অন্য অনুসন্ধান শব্দ দিন অথবা প্যাকেজের নাম পরীক্ষা করুন",
       "repositories": "🔍 {manager} রিপোজিটরিতে খোঁজা হচ্ছে...",
@@ -1967,6 +2453,7 @@
     },
     "update": {
       "all_header": "🔄 সব প্যাকেজ হালনাগাদ হচ্ছে",
+      "all_updated": "সব প্যাকেজ আপডেট হয়েছে",
       "error": "❌ হালনাগাদ ব্যর্থ: {reason}",
       "failed": "❌ {message}",
       "failed_error": "হালনাগাদ ব্যর্থ হয়েছে",
@@ -2150,7 +2637,8 @@
       "table": {
         "key": "কী",
         "value": "মান"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "pkmgr-পরিচালিত কোনো {language} সংস্করণ ইনস্টল নেই",
@@ -2203,10 +2691,8 @@
       "binary_not_found": "pkmgr বাইনারি পাওয়া যায়নি। pkmgr ইনস্টল করা আছে এবং PATH-এ আছে কি না নিশ্চিত করুন।",
       "create_hint": "সিমলিংক তৈরি করতে 'pkmgr shell setup' চালান",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ {count}টি সিমলিংক তৈরি হয়েছে",
       "directory_missing": "সিমলিংক ডিরেক্টরি পাওয়া যায়নি",
       "entry": "  🔗 {name}",
-      "found_count": "{path}-এ {count}টি সিমলিংক পাওয়া গেছে:",
       "home_not_found": "হোম ডিরেক্টরি নির্ধারণ করা যায়নি",
       "in_path": "✅ {path} PATH-এ আছে",
       "list_title": "🔗 ভাষা কমান্ডের সিমলিংক",
@@ -2215,11 +2701,11 @@
       "not_in_path": "⚠️  {path} PATH-এ নেই",
       "remove_title": "🗑️ ভাষা কমান্ডের সিমলিংক সরানো হচ্ছে",
       "removed": "  🗑️ {name} সরানো হয়েছে",
-      "removed_count": "✨ {count}টি সিমলিংক সরানো হয়েছে",
       "replacing_non_link": "  {emoji} {command} (সিমলিংক নয়, প্রতিস্থাপন করা হচ্ছে)",
       "replacing_target": "  {emoji} {command} → {path} (ভিন্ন লক্ষ্য, প্রতিস্থাপন করা হচ্ছে)",
       "setup_title": "🔗 ভাষা কমান্ডের সিমলিংক সেটআপ করা হচ্ছে",
-      "skipped_count": "ℹ️  {count}টি বিদ্যমান সিমলিংক বাদ দেওয়া হয়েছে"
+      "create_directory_failed": "ডিরেক্টরি তৈরি করা যায়নি: {path}",
+      "create_failed": "সিমলিংক {link} → {target} তৈরি করা যায়নি"
     },
     "builtin": {
       "invalid_arity": "`--shell completions [SHELL]` অথবা `--shell init [SHELL]` প্রত্যাশিত",
@@ -2309,7 +2795,7 @@
       "quit_emoji": "Q. ❌ উইজার্ড বন্ধ করুন",
       "refresh": "R. ডিভাইসের তালিকা রিফ্রেশ করুন",
       "refresh_emoji": "R. 🔄 ডিভাইসের তালিকা রিফ্রেশ করুন",
-      "select_device": "ডিভাইস নির্বাচন [1-{count}]:",
+      "select_device": "ডিভাইস নির্বাচন [1-{last}]:",
       "title": "USB ডিভাইস সেটআপ উইজার্ড",
       "title_emoji": "💾 USB ডিভাইস সেটআপ উইজার্ড"
     },
@@ -2589,13 +3075,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 বর্তমান ক্যাশের আকার: {value0} ({value1}টি এন্ট্রি)"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 আনুমানিক পরিষ্কারের পরিমাণ: {value0}"
         },
@@ -2608,30 +3087,6 @@
         },
         "cleanup": {
           "cancelled": "পরিষ্কার বাতিল হয়েছে"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 ড্রাই রান - পরিষ্কার হবে: {value0} ({value1}টি এন্ট্রি)",
-                "orphaned": {
-                  "files": "🔍 ড্রাই রান - {value0}টি অনাথ ফাইল পরিষ্কার হবে ({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ পরিষ্কার হয়েছে: {value0} ({value1}টি এন্ট্রি)",
-          "expired": {
-            "entries": "✅ মেয়াদোত্তীর্ণ পরিষ্কার হয়েছে: {value0} ({value1}টি এন্ট্রি)"
-          },
-          "stale": {
-            "entries": "✅ পুরোনো এন্ট্রি পরিষ্কার হয়েছে: {value0} ({value1}টি"
-          },
-          "orphaned": {
-            "files": "✅ {value0}টি অনাথ ফাইল পরিষ্কার হয়েছে ({value1})"
-          }
         },
         "cleaning_label": "🧹 {value0} পরিষ্কার হচ্ছে...",
         "would_remove_label": "  সরানো হবে: {value0}",
@@ -2669,23 +3124,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  {value0}টি মেয়াদোত্তীর্ণ এন্ট্রি পাওয়া গেছে"
-          },
-          "stale": {
-            "entries": "📅 {value0}টি পুরোনো এন্ট্রি পাওয়া গেছে"
-          }
-        },
         "freeing": {
           "up": "🎯 {value0} জায়গা খালি হচ্ছে..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ {value1}টি এন্ট্রি পরিষ্কার করে {value0} খালি হয়েছে"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2716,26 +3156,8 @@
           "directory": "📁 ক্যাশ ডিরেক্টরি: {value0}",
           "ttl": {
             "settings": "ক্যাশ TTL সেটিং"
-          },
-          "refreshed": {
-            "entries": "✅ ক্যাশ রিফ্রেশ হয়েছে: {value0}টি এন্ট্রি, {value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 মোট আকার: {value0} ({value1}টি এন্ট্রি)"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ মেয়াদোত্তীর্ণ এন্ট্রি: {value0} (পরিষ্কার করা যাবে)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2} ({value3}টি আইটেম)",
         "disk": {
           "usage": "ডিস্ক ব্যবহার",
           "free": "💿 খালি ডিস্ক: {value0}"
@@ -2797,14 +3219,7 @@
         "ttl_item": "   • {cache_type}: {ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • পুরোনো হবে: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 পুরোনো এন্ট্রি: {value0} ({value1} ধরে অ্যাক্সেস হয়নি)"
-              }
-            }
-          }
+          "after": "   • পুরোনো হবে: {value0}"
         }
       },
       "mod": {
@@ -2853,39 +3268,16 @@
         "total": {
           "cache": {
             "size": "📊 ক্যাশের মোট আকার: {value0}"
-          },
-          "entries": "📁 মোট এন্ট্রি: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ মেয়াদোত্তীর্ণ এন্ট্রি: {value0} ({:.1}%)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 পুরোনো এন্ট্রি: {value0} ({:.1}%)"
           }
         },
         "disk": {
           "free": "{value0} Disk Free: {value1}"
         },
-        "items": "{value0} {value1} {value2} ({value3} items)",
         "age": {
           "distribution": "বয়সের বণ্টন"
         },
-        "entries": "  {value0}: {value1}টি এন্ট্রি ({value2})",
         "access": {
           "patterns": "অ্যাক্সেসের ধরন"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 সবচেয়ে বেশি অ্যাক্সেস: {value0} ({value1} বার)"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  সবচেয়ে কম অ্যাক্সেস: {value0} ({value1} বার)"
-          }
         },
         "average": {
           "accesses": {
@@ -3065,11 +3457,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "{value0}টি CPU কোর উপলব্ধ"
-            }
-          },
           "low": {
             "available": {
               "memory": "উপলব্ধ মেমরি কম"
@@ -3144,11 +3531,6 @@
             "is": {
               "installed": "GPG ইনস্টল করা আছে"
             },
-            "keys": {
-              "are": {
-                "expired": "{value0}টি GPG কী মেয়াদোত্তীর্ণ"
-              }
-            },
             "not": {
               "installed": "GPG ইনস্টল করা নেই"
             }
@@ -3173,9 +3555,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "{value0}টি রিপোজিটরি কনফিগার করা হয়েছে"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3183,11 +3562,6 @@
                   "limit": "ক্যাশ ব্যবহার {value0} (সীমার {:.0}%)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "{value0}টি মেয়াদোত্তীর্ণ ক্যাশ এন্ট্রি"
             }
           },
           "configuration": {
@@ -3257,28 +3631,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "{value0}টি USB স্টোরেজ ডিভাইস শনাক্ত হয়েছে"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "{pm}-এর ক্যাশ করা প্যাকেজ ডেটা থেকে {value0}টি হালনাগাদ উপলব্ধ"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3299,18 +3651,6 @@
           "broken": {
             "packages": {
               "detected": "ত্রুটিপূর্ণ প্যাকেজ শনাক্ত হয়েছে"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "{value0}টি প্যাকেজ আটকে আছে"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "অস্থায়ী ডিরেক্টরিতে {value0}টি ফাইল আছে"
-              }
             }
           },
           "all": {
@@ -3614,11 +3954,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 {value0}টি স্বয়ংক্রিয় সমাধান প্রয়োগ হচ্ছে"
-          }
-        },
         "fixing": "ঠিক করা হচ্ছে: {value0}",
         "skipping": {
           "manual": {
@@ -3755,17 +4090,6 @@
             "summary": "📊 স্বাস্থ্য পরীক্ষার সারাংশ:"
           }
         },
-        "total": {
-          "checks": "   • মোট পরীক্ষা: {value0}"
-        },
-        "passed": "   {value0} {value1} সফল",
-        "informational": "   {value0} {value1} তথ্যবহুল",
-        "warnings": "   {value0} {value1} সতর্কতা",
-        "errors": "   {value0} {value1} ত্রুটি",
-        "critical": "   {value0} {value1} গুরুতর",
-        "auto": {
-          "fixable": "   🔧 {value0}টি স্বয়ংক্রিয়ভাবে ঠিকযোগ্য"
-        },
         "system": {
           "information": "সিস্টেম তথ্য"
         },
@@ -3773,9 +4097,6 @@
         "kernel": "🐧 কার্নেল: {value0}",
         "hostname": "🏠 হোস্টনেম: {value0}",
         "uptime": "⏰ চালু থাকার সময়: {value0}",
-        "cpu": {
-          "cores": "🧠 CPU: {value0}টি কোর"
-        },
         "memory": "💾 মেমরি: {value0} / {value1}",
         "disk": "💿 ডিস্ক: {value0} / {value1}",
         "pkmgr": {
@@ -3841,7 +4162,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "pkmgr সিস্টেম স্বাস্থ্য প্রতিবেদন",
+          "generated": "তৈরি হয়েছে: {value}",
+          "findings": "অনুসন্ধান",
+          "details": "    বিবরণ: {value}",
+          "fix": "    সমাধান: {value}",
+          "property": "বৈশিষ্ট্য",
+          "value": "মান",
+          "status": "অবস্থা",
+          "count": "সংখ্যা",
+          "os": "OS",
+          "kernel": "কার্নেল",
+          "hostname": "হোস্টনেম",
+          "uptime": "চালু থাকার সময়",
+          "cpu": "CPU",
+          "memory": "মেমরি",
+          "disk": "ডিস্ক",
+          "health_summary": "স্বাস্থ্য পরীক্ষার সারাংশ",
+          "passed": "✅ পাস",
+          "info": "ℹ️ তথ্য",
+          "warning": "⚠️ সতর্কতা",
+          "error": "❌ ত্রুটি",
+          "critical": "🔴 গুরুতর",
+          "auto_fixable": "🔧 স্বয়ংক্রিয়ভাবে ঠিক করা যায়",
+          "cores": "কোর"
+        }
       }
     },
     "isos": {
@@ -3996,11 +4343,6 @@
         "found": {
           "iso": {
             "at": "এখানে ISO পাওয়া গেছে: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "{value0}টি পুরোনো/নকল ISO পাওয়া গেছে"
-            }
           }
         },
         "delete": {
@@ -4015,13 +4357,6 @@
           "cancelled": "মোছা বাতিল হয়েছে"
         },
         "error": "{value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "{value0}টি ISO ইমেজ যাচাই হয়েছে"
-            }
-          }
-        },
         "deleting": "{value0} মোছা হচ্ছে",
         "remove_obsolete_iso": "অপ্রচলিত ISO {path} সরানো হচ্ছে",
         "cleanup": {
@@ -5383,11 +5718,6 @@
         "analyzing": {
           "error": {
             "output": "ত্রুটির আউটপুট বিশ্লেষণ হচ্ছে..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "{value0}টি সম্ভাব্য সমাধান পাওয়া গেছে"
           }
         },
         "no": {

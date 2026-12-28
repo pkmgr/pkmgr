@@ -358,7 +358,7 @@ fn create_download_stage(dest: &Path) -> Result<tempfile::NamedTempFile> {
     tempfile::Builder::new()
         .prefix(".pkmgr-download-")
         .tempfile_in(parent)
-        .context("Failed to create temporary download file")
+        .context(crate::common::i18n::text("utils.download.create_temp_file"))
 }
 
 #[cfg(test)]

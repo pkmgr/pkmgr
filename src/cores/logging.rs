@@ -13,6 +13,65 @@ use std::time::{Duration, SystemTime};
 static LOGGER: ConfiguredLogger = ConfiguredLogger;
 static CONFIGURED: OnceLock<Mutex<Option<LoggerState>>> = OnceLock::new();
 
+pub mod event_ids {
+    //! Closed registry for operational events that require stable log identifiers.
+
+    /// The application initialized and began handling the requested operation.
+    pub const APP_STARTED: &str = "app.started";
+    /// The application completed or stopped after an operation failure.
+    pub const APP_SHUTDOWN: &str = "app.shutdown";
+    /// The process encountered an unrecoverable panic.
+    pub const APP_PANIC: &str = "app.panic";
+    /// The requested application operation returned an error.
+    pub const APP_OPERATION_FAILED: &str = "app.operation_failed";
+    /// A configuration boolean value could not be parsed.
+    pub const CONFIG_BOOLEAN_INVALID: &str = "config.boolean_invalid";
+    /// A configured color value could not be parsed.
+    pub const CONFIG_COLOR_INVALID: &str = "config.color_invalid";
+    /// The application persisted its configuration.
+    pub const CONFIG_SAVED: &str = "config.saved";
+    /// The application persisted a profile.
+    pub const PROFILE_SAVED: &str = "profile.saved";
+    /// The application persisted managed tool records.
+    pub const TOOL_STORE_SAVED: &str = "tool_store.saved";
+    /// The application added a repository trust configuration.
+    pub const SECURITY_REPOSITORY_ADDED: &str = "security.repository_added";
+    /// A repository configuration contained an invalid enabled value.
+    pub const REPOSITORY_ENABLED_INVALID: &str = "repository.enabled_value_invalid";
+    /// The output layer reported a successful operation.
+    pub const UI_OUTPUT_SUCCESS: &str = "ui.output_success";
+    /// The output layer reported an error.
+    pub const UI_OUTPUT_ERROR: &str = "ui.output_error";
+    /// The output layer reported a warning.
+    pub const UI_OUTPUT_WARNING: &str = "ui.output_warning";
+    /// The output layer displayed an informational message.
+    pub const UI_OUTPUT_INFO: &str = "ui.output_info";
+
+    /// Every stable event identifier accepted by the structured logger.
+    pub const ALL: &[&str] = &[
+        APP_STARTED,
+        APP_SHUTDOWN,
+        APP_PANIC,
+        APP_OPERATION_FAILED,
+        CONFIG_BOOLEAN_INVALID,
+        CONFIG_COLOR_INVALID,
+        CONFIG_SAVED,
+        PROFILE_SAVED,
+        TOOL_STORE_SAVED,
+        SECURITY_REPOSITORY_ADDED,
+        REPOSITORY_ENABLED_INVALID,
+        UI_OUTPUT_SUCCESS,
+        UI_OUTPUT_ERROR,
+        UI_OUTPUT_WARNING,
+        UI_OUTPUT_INFO,
+    ];
+
+    /// Return a catalog identifier only when the target is registered.
+    pub fn registered(target: &str) -> Option<&'static str> {
+        ALL.iter().copied().find(|event_id| *event_id == target)
+    }
+}
+
 pub fn init(config: &LogConfig) -> Result<()> {
     let state = LoggerState::new(config)?;
     let configured = CONFIGURED.get_or_init(|| Mutex::new(None));
@@ -48,7 +107,11 @@ impl Log for ConfiguredLogger {
         };
         if let Some(state) = state.as_mut()
             && state
-                .write(record.level(), &sanitize(&record.args().to_string()))
+                .write(
+                    record.level(),
+                    &sanitize(&record.args().to_string()),
+                    event_ids::registered(record.target()),
+                )
                 .is_err()
         {
             eprintln!("{}", text("errors.logging.write_log"));
@@ -91,12 +154,12 @@ impl LoggerState {
         })
     }
 
-    fn write(&mut self, level: Level, message: &str) -> Result<()> {
+    fn write(&mut self, level: Level, message: &str, event_id: Option<&str>) -> Result<()> {
         if level.to_level_filter() <= self.app_level {
-            self.app.write(level, message)?;
+            self.app.write(level, message, event_id)?;
         }
         if level == Level::Error {
-            self.error.write(level, message)?;
+            self.error.write(level, message, event_id)?;
         }
         Ok(())
     }
@@ -148,19 +211,26 @@ impl LogSink {
         })
     }
 
-    fn write(&mut self, level: Level, message: &str) -> Result<()> {
+    fn write(&mut self, level: Level, message: &str, event_id: Option<&str>) -> Result<()> {
         if self.rotation.should_rotate(&self.path)? {
             self.rotate()?;
         }
         let timestamp = jiff::Timestamp::now().to_string();
         let line = match self.format {
-            LogFormat::Text => format!("{timestamp} {level} {message}\n"),
-            LogFormat::Json => format!(
-                "{{\"timestamp\":{},\"level\":{},\"message\":{}}}\n",
-                serde_json::to_string(&timestamp)?,
-                serde_json::to_string(&level.to_string())?,
-                serde_json::to_string(message)?
-            ),
+            LogFormat::Text => match event_id {
+                Some(event_id) => format!("{timestamp} {level} event_id={event_id} {message}\n"),
+                None => format!("{timestamp} {level} {message}\n"),
+            },
+            LogFormat::Json => {
+                let mut record = serde_json::Map::new();
+                record.insert("timestamp".to_owned(), timestamp.into());
+                record.insert("level".to_owned(), level.to_string().into());
+                if let Some(event_id) = event_id {
+                    record.insert("event_id".to_owned(), event_id.into());
+                }
+                record.insert("message".to_owned(), message.into());
+                format!("{}\n", serde_json::Value::Object(record))
+            }
         };
         self.file
             .as_mut()
@@ -472,7 +542,7 @@ pub fn sanitize(message: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{LogFormat, LogSink, Retention, Rotation, parse_level, sanitize};
+    use super::{LogFormat, LogSink, Retention, Rotation, event_ids, parse_level, sanitize};
     use crate::core::config::LogTarget;
     use log::{Level, LevelFilter};
     use std::fs;
@@ -528,6 +598,37 @@ mod tests {
     }
 
     #[test]
+    fn event_id_catalog_is_closed_unique_and_uses_stable_identifiers() {
+        let unique = event_ids::ALL
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(unique.len(), event_ids::ALL.len());
+        for event_id in event_ids::ALL {
+            assert!(
+                !event_id.is_empty()
+                    && event_id.split('.').all(|part| !part.is_empty()
+                        && part.bytes().all(|byte| byte.is_ascii_lowercase()
+                            || byte.is_ascii_digit()
+                            || byte == b'_')),
+                "invalid event identifier {event_id}"
+            );
+            assert_eq!(event_ids::registered(event_id), Some(*event_id));
+        }
+        assert_eq!(event_ids::registered("unregistered.event"), None);
+        for required in [
+            event_ids::APP_STARTED,
+            event_ids::APP_SHUTDOWN,
+            event_ids::CONFIG_SAVED,
+            event_ids::SECURITY_REPOSITORY_ADDED,
+            event_ids::PROFILE_SAVED,
+            event_ids::TOOL_STORE_SAVED,
+        ] {
+            assert!(event_ids::ALL.contains(&required));
+        }
+    }
+
+    #[test]
     fn size_rotation_applies_retention_and_reopens_the_active_file() {
         let directory = tempfile::tempdir().expect("temporary directory");
         let target = LogTarget {
@@ -541,7 +642,7 @@ mod tests {
         fs::write(directory.path().join("app.log"), vec![b'x'; 1_048_576])
             .expect("large log is written");
 
-        sink.write(Level::Info, "after rotation")
+        sink.write(Level::Info, "after rotation", None)
             .expect("rotation succeeds");
         let backups = fs::read_dir(directory.path())
             .expect("log directory reads")
@@ -568,13 +669,18 @@ mod tests {
         };
         let mut sink =
             LogSink::new(directory.path(), &target, "never", "none").expect("log sink opens");
-        sink.write(Level::Error, "line one\nline two")
-            .expect("record writes");
+        sink.write(
+            Level::Error,
+            "line one\nline two",
+            Some(event_ids::APP_OPERATION_FAILED),
+        )
+        .expect("record writes");
         sink.flush();
 
         let line = fs::read_to_string(directory.path().join("app.log")).expect("log reads");
         let record: serde_json::Value = serde_json::from_str(line.trim()).expect("valid JSON");
         assert_eq!(record["level"], "ERROR");
+        assert_eq!(record["event_id"], event_ids::APP_OPERATION_FAILED);
         assert_eq!(record["message"], "line one\nline two");
         assert!(matches!(sink.format, LogFormat::Json));
     }

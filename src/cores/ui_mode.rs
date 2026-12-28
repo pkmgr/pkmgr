@@ -144,7 +144,10 @@ fn environment_truthy(environment: &HashMap<String, String>, name: &str) -> bool
     match crate::core::boolean::parse(value) {
         Some(enabled) => enabled,
         None => {
-            log::warn!("Ignoring unrecognized boolean value for {name}");
+            log::warn!(
+                target: crate::core::logging::event_ids::CONFIG_BOOLEAN_INVALID,
+                "Ignoring unrecognized boolean value for {name}"
+            );
             false
         }
     }

@@ -117,31 +117,43 @@ impl UsbWizard {
             let unknown = "unknown".to_string();
             let filesystem = device.filesystem.as_ref().unwrap_or(&unknown);
 
+            let size = format!("{}, {filesystem}", device.format_size());
             println!(
-                "{}. {} - {} ({}, {})",
+                "{}. {}",
                 i + 1,
-                device.path.display(),
-                device.name,
-                device.format_size(),
-                filesystem
+                crate::common::i18n::text_with(
+                    "ui.usb.device_choice",
+                    &[
+                        ("device", &device.path.display().to_string()),
+                        ("name", &device.name),
+                        ("size", &size),
+                    ],
+                )
             );
 
             if device.is_mounted {
                 for mount_point in &device.mount_points {
-                    println!("   Mounted at: {}", mount_point.display());
+                    println!(
+                        "   {}",
+                        crate::common::i18n::text_with(
+                            "messages.usb_mounted_at",
+                            &[("path", &mount_point.display().to_string())],
+                        )
+                    );
                 }
             }
         }
 
         println!();
-        println!("R. Refresh device list");
-        println!("Q. Quit wizard");
+        println!("{}", crate::common::i18n::text("ui.usb.refresh"));
+        println!("{}", crate::common::i18n::text("ui.usb.quit"));
         println!();
 
         loop {
-            let choice = self
-                .prompt
-                .input(&format!("Select device [1-{}]: ", devices.len()))?;
+            let choice = self.prompt.input(&crate::common::i18n::text_with(
+                "ui.usb.select_device",
+                &[("last", &devices.len().to_string())],
+            ))?;
 
             match choice.to_lowercase().as_str() {
                 "r" => return Box::pin(self.select_device()).await,
@@ -164,12 +176,30 @@ impl UsbWizard {
             "domain.usbs.wizard.select_operation_heading",
         ));
 
-        println!("Device: {} ({})", device.name, device.format_size());
+        println!(
+            "{}",
+            crate::common::i18n::text_with(
+                "domain.doctors.checker.name.usb_device",
+                &[(
+                    "device",
+                    &format!("{} ({})", device.name, device.format_size())
+                )],
+            )
+        );
         println!();
-        println!("1. Write ISO to USB");
-        println!("2. Erase USB device");
-        println!("B. Back to device selection");
-        println!("Q. Quit wizard");
+        println!(
+            "1. {}",
+            crate::common::i18n::text("cli.commands.usb.commands.write.about")
+        );
+        println!(
+            "2. {}",
+            crate::common::i18n::text("cli.commands.usb.commands.erase.about")
+        );
+        println!(
+            "B. {}",
+            crate::common::i18n::text("messages.back_to_device_selection")
+        );
+        println!("{}", crate::common::i18n::text("ui.usb.quit"));
         println!();
 
         loop {
@@ -265,19 +295,33 @@ impl UsbWizard {
                         .map(|m| format_size(m.len()))
                         .unwrap_or_else(|_| "unknown".to_string());
 
-                    println!("{}. {} ({})", i + 1, name, size);
+                    println!(
+                        "{}. {} {}",
+                        i + 1,
+                        name,
+                        crate::common::i18n::text_with("ui.usb.device_size", &[("size", &size)])
+                    );
                 }
 
                 println!();
-                println!("M. Manual path entry");
-                println!("D. Download new ISO");
-                println!("C. Cancel");
+                println!(
+                    "M. {}",
+                    crate::common::i18n::text("domain.usbs.wizard.enter.iso.file.path.or.cancel")
+                );
+                println!(
+                    "D. {}",
+                    crate::common::i18n::text(
+                        "domain.usbs.wizard.use.pkmgr.iso.install.distro.to.down"
+                    )
+                );
+                println!("C. {}", crate::common::i18n::text("messages.cancel_action"));
                 println!();
 
                 loop {
-                    let choice = self
-                        .prompt
-                        .input(&format!("Select ISO [1-{}]: ", isos.len()))?;
+                    let choice = self.prompt.input(&crate::common::i18n::text_with(
+                        "messages.select_iso",
+                        &[("last", &isos.len().to_string())],
+                    ))?;
 
                     match choice.to_lowercase().as_str() {
                         "m" => break, // Fall through to manual entry

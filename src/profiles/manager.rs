@@ -283,7 +283,12 @@ impl ProfileManager {
                 .iter()
                 .find(|(n, _)| n == &template_name)
                 .map(|(_, p)| p.clone())
-                .ok_or_else(|| anyhow::anyhow!("Template '{}' not found", template_name))?;
+                .ok_or_else(|| {
+                    anyhow::anyhow!(crate::common::i18n::text_with(
+                        "messages.profile_template_not_found",
+                        &[("name", &template_name)],
+                    ))
+                })?;
 
             let mut profile = template;
             profile.name = name.to_string();

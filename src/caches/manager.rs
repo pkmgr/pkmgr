@@ -174,55 +174,34 @@ impl CacheManager {
         let stats = self.get_stats()?;
 
         // Show summary
-        self.output.info(&crate::common::i18n::text_with(
+        self.output.info(&crate::common::i18n::plural(
             "domain.caches.manager.total.size.entries",
-            &[
-                (
-                    "value0",
-                    &self.output.format_size(stats.total_size).to_string(),
-                ),
-                (
-                    "value1",
-                    &self
-                        .output
-                        .format_count(stats.total_entries as u64)
-                        .to_string(),
-                ),
-            ],
+            stats.total_entries as f64,
+            &[(
+                "value0",
+                &self.output.format_size(stats.total_size).to_string(),
+            )],
         ));
 
         if stats.expired_entries > 0 {
-            self.output.warn(&crate::common::i18n::text_with(
+            self.output.warn(&crate::common::i18n::plural(
                 "domain.caches.manager.expired.entries.can.be.cleaned",
-                &[(
-                    "value0",
-                    &self
-                        .output
-                        .format_count(stats.expired_entries as u64)
-                        .to_string(),
-                )],
+                stats.expired_entries as f64,
+                &[],
             ));
         }
 
         if stats.stale_entries > 0 {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.caches.manager.stale.entries.not.accessed.in",
-                &[
-                    (
-                        "value0",
-                        &self
-                            .output
-                            .format_count(stats.stale_entries as u64)
-                            .to_string(),
-                    ),
-                    (
-                        "value1",
-                        &self
-                            .output
-                            .format_quantity(self.config.stale_days as u64, "format.days_other")
-                            .to_string(),
-                    ),
-                ],
+                stats.stale_entries as f64,
+                &[(
+                    "value1",
+                    &self
+                        .output
+                        .format_quantity(self.config.stale_days as u64, "format.days_other")
+                        .to_string(),
+                )],
             ));
         }
 
@@ -232,16 +211,13 @@ impl CacheManager {
         ));
         for (cache_type, size, count) in &stats.by_type {
             if *count > 0 {
-                self.output.info(&crate::common::i18n::text_with(
+                self.output.info(&crate::common::i18n::plural(
                     "domain.caches.manager.items_label",
+                    *count as f64,
                     &[
                         ("value0", self.get_type_emoji(cache_type)),
                         ("value1", cache_type.display_name()),
                         ("value2", &self.output.format_size(*size).to_string()),
-                        (
-                            "value3",
-                            &self.output.format_count(*count as u64).to_string(),
-                        ),
                     ],
                 ));
             }
@@ -412,21 +388,13 @@ impl CacheManager {
                 self.get_stats()
             },
         )?;
-        self.output.success(&crate::common::i18n::text_with(
+        self.output.success(&crate::common::i18n::plural(
             "domain.caches.manager.cache.refreshed.entries",
-            &[
-                (
-                    "value0",
-                    &self
-                        .output
-                        .format_count(stats.total_entries as u64)
-                        .to_string(),
-                ),
-                (
-                    "value1",
-                    &self.output.format_size(stats.total_size).to_string(),
-                ),
-            ],
+            stats.total_entries as f64,
+            &[(
+                "value1",
+                &self.output.format_size(stats.total_size).to_string(),
+            )],
         ));
 
         Ok(())

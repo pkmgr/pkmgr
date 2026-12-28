@@ -58,107 +58,57 @@ impl ReportFormatter {
         self.output.info(&crate::common::i18n::text(
             "domain.doctors.report.health.check.summary",
         ));
-        self.output.info(&crate::common::i18n::text_with(
+        self.output.info(&crate::common::i18n::plural(
             "domain.doctors.report.total.checks",
-            &[(
-                "value0",
-                &self
-                    .output
-                    .format_count(report.stats.total() as u64)
-                    .to_string(),
-            )],
+            report.stats.total() as f64,
+            &[],
         ));
 
         if report.stats.ok_count > 0 {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.doctors.report.passed",
-                &[
-                    ("value0", Severity::Ok.emoji()),
-                    (
-                        "value1",
-                        &self
-                            .output
-                            .format_count(report.stats.ok_count as u64)
-                            .to_string(),
-                    ),
-                ],
+                report.stats.ok_count as f64,
+                &[("emoji", Severity::Ok.emoji())],
             ));
         }
 
         if report.stats.info_count > 0 {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.doctors.report.informational",
-                &[
-                    ("value0", Severity::Info.emoji()),
-                    (
-                        "value1",
-                        &self
-                            .output
-                            .format_count(report.stats.info_count as u64)
-                            .to_string(),
-                    ),
-                ],
+                report.stats.info_count as f64,
+                &[("emoji", Severity::Info.emoji())],
             ));
         }
 
         if report.stats.warning_count > 0 {
-            self.output.warn(&crate::common::i18n::text_with(
+            self.output.warn(&crate::common::i18n::plural(
                 "domain.doctors.report.warnings",
-                &[
-                    ("value0", Severity::Warning.emoji()),
-                    (
-                        "value1",
-                        &self
-                            .output
-                            .format_count(report.stats.warning_count as u64)
-                            .to_string(),
-                    ),
-                ],
+                report.stats.warning_count as f64,
+                &[("emoji", Severity::Warning.emoji())],
             ));
         }
 
         if report.stats.error_count > 0 {
-            self.output.error(&crate::common::i18n::text_with(
+            self.output.error(&crate::common::i18n::plural(
                 "domain.doctors.report.errors",
-                &[
-                    ("value0", Severity::Error.emoji()),
-                    (
-                        "value1",
-                        &self
-                            .output
-                            .format_count(report.stats.error_count as u64)
-                            .to_string(),
-                    ),
-                ],
+                report.stats.error_count as f64,
+                &[("emoji", Severity::Error.emoji())],
             ));
         }
 
         if report.stats.critical_count > 0 {
-            self.output.error(&crate::common::i18n::text_with(
+            self.output.error(&crate::common::i18n::plural(
                 "domain.doctors.report.critical",
-                &[
-                    ("value0", Severity::Critical.emoji()),
-                    (
-                        "value1",
-                        &self
-                            .output
-                            .format_count(report.stats.critical_count as u64)
-                            .to_string(),
-                    ),
-                ],
+                report.stats.critical_count as f64,
+                &[("emoji", Severity::Critical.emoji())],
             ));
         }
 
         if report.stats.fixable_count > 0 {
-            self.output.info(&crate::common::i18n::text_with(
+            self.output.info(&crate::common::i18n::plural(
                 "domain.doctors.report.auto.fixable",
-                &[(
-                    "value0",
-                    &self
-                        .output
-                        .format_count(report.stats.fixable_count as u64)
-                        .to_string(),
-                )],
+                report.stats.fixable_count as f64,
+                &[],
             ));
         }
     }
@@ -195,10 +145,11 @@ impl ReportFormatter {
             &[("value0", &info.uptime.to_string())],
         ));
 
-        self.output.info(&crate::common::i18n::text_with(
+        self.output.info(&crate::common::i18n::plural(
             "domain.doctors.report.cpu.cores",
+            info.cpu_count as f64,
             &[(
-                "value0",
+                "count",
                 &self.output.format_count(info.cpu_count as u64).to_string(),
             )],
         ));
@@ -406,93 +357,170 @@ impl ReportFormatter {
     fn export_text(&self, report: &HealthReport) -> String {
         let mut content = String::new();
 
-        content.push_str("pkmgr System Health Report\n");
-        content.push_str(&format!(
-            "Generated: {}\n\n",
-            crate::format::datetime(&report.timestamp)
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.export.title",
         ));
+        content.push('\n');
+        content.push_str(&crate::common::i18n::text_with(
+            "domain.doctors.report.export.generated",
+            &[("value", &crate::format::datetime(&report.timestamp))],
+        ));
+        content.push_str("\n\n");
 
-        content.push_str("SYSTEM INFORMATION\n");
-        content.push_str(&format!(
-            "  OS: {} {} ({})\n",
-            report.system_info.distribution,
-            report.system_info.version,
-            report.system_info.architecture
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.system.information",
         ));
-        content.push_str(&format!("  Kernel: {}\n", report.system_info.kernel));
-        content.push_str(&format!("  Hostname: {}\n", report.system_info.hostname));
-        content.push_str(&format!("  Uptime: {}\n", report.system_info.uptime));
-        content.push_str(&format!(
-            "  CPU: {} cores\n",
-            crate::format::count(report.system_info.cpu_count as u64)
+        content.push('\n');
+        content.push_str(&crate::common::i18n::text_with(
+            "domain.doctors.report.system_status",
+            &[
+                ("value0", &report.system_info.distribution),
+                ("value1", &report.system_info.version),
+                ("value2", &report.system_info.architecture),
+            ],
         ));
-        content.push_str(&format!(
-            "  Memory: {} / {}\n",
-            crate::format::size(
-                report
-                    .system_info
-                    .memory_total
-                    .saturating_sub(report.system_info.memory_available)
-            ),
-            crate::format::size(report.system_info.memory_total)
+        content.push('\n');
+        content.push_str(&crate::common::i18n::text_with(
+            "domain.doctors.report.kernel",
+            &[("value0", &report.system_info.kernel)],
         ));
-        content.push_str(&format!(
-            "  Disk: {} / {}\n\n",
-            crate::format::size(
-                report
-                    .system_info
-                    .disk_total
-                    .saturating_sub(report.system_info.disk_available)
-            ),
-            crate::format::size(report.system_info.disk_total)
+        content.push('\n');
+        content.push_str(&crate::common::i18n::text_with(
+            "domain.doctors.report.hostname",
+            &[("value0", &report.system_info.hostname)],
         ));
+        content.push('\n');
+        content.push_str(&crate::common::i18n::text_with(
+            "domain.doctors.report.uptime",
+            &[("value0", &report.system_info.uptime)],
+        ));
+        content.push('\n');
+        content.push_str(&crate::common::i18n::plural(
+            "domain.doctors.report.cpu.cores",
+            report.system_info.cpu_count as f64,
+            &[(
+                "count",
+                &crate::format::count(report.system_info.cpu_count as u64),
+            )],
+        ));
+        content.push('\n');
+        content.push_str(&crate::common::i18n::text_with(
+            "domain.doctors.report.memory",
+            &[
+                (
+                    "value0",
+                    &crate::format::size(
+                        report
+                            .system_info
+                            .memory_total
+                            .saturating_sub(report.system_info.memory_available),
+                    ),
+                ),
+                (
+                    "value1",
+                    &crate::format::size(report.system_info.memory_total),
+                ),
+            ],
+        ));
+        content.push('\n');
+        content.push_str(&crate::common::i18n::text_with(
+            "domain.doctors.report.disk",
+            &[
+                (
+                    "value0",
+                    &crate::format::size(
+                        report
+                            .system_info
+                            .disk_total
+                            .saturating_sub(report.system_info.disk_available),
+                    ),
+                ),
+                (
+                    "value1",
+                    &crate::format::size(report.system_info.disk_total),
+                ),
+            ],
+        ));
+        content.push_str("\n\n");
 
-        content.push_str("HEALTH CHECK RESULTS\n");
-        content.push_str(&format!(
-            "  Total checks: {}\n",
-            crate::format::count(report.stats.total() as u64)
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.health.check.summary",
         ));
-        content.push_str(&format!(
-            "  Passed: {}\n",
-            crate::format::count(report.stats.ok_count as u64)
-        ));
-        content.push_str(&format!(
-            "  Warnings: {}\n",
-            crate::format::count(report.stats.warning_count as u64)
-        ));
-        content.push_str(&format!(
-            "  Errors: {}\n",
-            crate::format::count(report.stats.error_count as u64)
-        ));
-        content.push_str(&format!(
-            "  Critical: {}\n",
-            crate::format::count(report.stats.critical_count as u64)
-        ));
-        content.push_str(&format!(
-            "  Auto-fixable: {}\n\n",
-            crate::format::count(report.stats.fixable_count as u64)
-        ));
+        content.push('\n');
+        for (key, count) in [
+            ("total.checks", report.stats.total()),
+            ("passed", report.stats.ok_count),
+            ("informational", report.stats.info_count),
+            ("warnings", report.stats.warning_count),
+            ("errors", report.stats.error_count),
+            ("critical", report.stats.critical_count),
+            ("auto.fixable", report.stats.fixable_count),
+        ] {
+            let message = if key == "total.checks" {
+                crate::common::i18n::plural("domain.doctors.report.total.checks", count as f64, &[])
+            } else if key == "auto.fixable" {
+                crate::common::i18n::plural("domain.doctors.report.auto.fixable", count as f64, &[])
+            } else {
+                let emoji = match key {
+                    "passed" => Severity::Ok.emoji(),
+                    "informational" => Severity::Info.emoji(),
+                    "warnings" => Severity::Warning.emoji(),
+                    "errors" => Severity::Error.emoji(),
+                    "critical" => Severity::Critical.emoji(),
+                    _ => "",
+                };
+                crate::common::i18n::plural(
+                    &format!("domain.doctors.report.{key}"),
+                    count as f64,
+                    &[("emoji", emoji)],
+                )
+            };
+            content.push_str(&message);
+            content.push('\n');
+        }
+        content.push('\n');
 
-        content.push_str("FINDINGS\n");
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.export.findings",
+        ));
+        content.push('\n');
         for finding in &report.findings {
             content.push_str(&format!(
-                "  [{:?}] {}: {}\n",
-                finding.severity, finding.name, finding.message
+                "  [{}] {}: {}\n",
+                localized_severity(&finding.severity),
+                finding.name,
+                finding.message
             ));
 
             if let Some(details) = &finding.details {
-                content.push_str(&format!("    Details: {}\n", details));
+                content.push_str(&crate::common::i18n::text_with(
+                    "domain.doctors.report.export.details",
+                    &[("value", details)],
+                ));
+                content.push('\n');
             }
 
             if let Some(fix) = &finding.fix_hint {
-                content.push_str(&format!("    Fix: {}\n", fix));
+                content.push_str(&crate::common::i18n::text_with(
+                    "domain.doctors.report.export.fix",
+                    &[("value", fix)],
+                ));
+                content.push('\n');
             }
         }
 
         if !report.recommendations.is_empty() {
-            content.push_str("\nRECOMMENDATIONS\n");
+            content.push('\n');
+            content.push_str(&crate::common::i18n::text(
+                "domain.doctors.report.recommendations",
+            ));
+            content.push('\n');
             for rec in &report.recommendations {
-                content.push_str(&format!("  • {}\n", rec));
+                content.push_str(&crate::common::i18n::text_with(
+                    "domain.doctors.report.recommendation",
+                    &[("recommendation", rec)],
+                ));
+                content.push('\n');
             }
         }
 
@@ -503,78 +531,121 @@ impl ReportFormatter {
     fn export_markdown(&self, report: &HealthReport) -> String {
         let mut content = String::new();
 
-        content.push_str("# pkmgr System Health Report\n\n");
-        content.push_str(&format!(
-            "**Generated:** {}\n\n",
-            crate::format::datetime(&report.timestamp)
+        content.push_str("# ");
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.export.title",
         ));
-
-        content.push_str("## System Information\n\n");
-        content.push_str("| Property | Value |\n");
+        content.push_str("\n\n**");
+        content.push_str(&crate::common::i18n::text_with(
+            "domain.doctors.report.export.generated",
+            &[("value", &crate::format::datetime(&report.timestamp))],
+        ));
+        content.push_str("**\n\n## ");
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.system.information",
+        ));
+        content.push_str("\n\n| ");
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.export.property",
+        ));
+        content.push_str(" | ");
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.export.value",
+        ));
+        content.push_str(" |\n");
         content.push_str("|----------|-------|\n");
-        content.push_str(&format!(
-            "| OS | {} {} ({}) |\n",
-            report.system_info.distribution,
-            report.system_info.version,
-            report.system_info.architecture
-        ));
-        content.push_str(&format!("| Kernel | {} |\n", report.system_info.kernel));
-        content.push_str(&format!("| Hostname | {} |\n", report.system_info.hostname));
-        content.push_str(&format!("| Uptime | {} |\n", report.system_info.uptime));
-        content.push_str(&format!(
-            "| CPU | {} cores |\n",
-            crate::format::count(report.system_info.cpu_count as u64)
-        ));
-        content.push_str(&format!(
-            "| Memory | {} / {} |\n",
-            crate::format::size(
-                report
-                    .system_info
-                    .memory_total
-                    .saturating_sub(report.system_info.memory_available)
+        for (label, value) in [
+            (
+                "os",
+                format!(
+                    "{} {} ({})",
+                    report.system_info.distribution,
+                    report.system_info.version,
+                    report.system_info.architecture
+                ),
             ),
-            crate::format::size(report.system_info.memory_total)
-        ));
-        content.push_str(&format!(
-            "| Disk | {} / {} |\n\n",
-            crate::format::size(
-                report
-                    .system_info
-                    .disk_total
-                    .saturating_sub(report.system_info.disk_available)
+            ("kernel", report.system_info.kernel.clone()),
+            ("hostname", report.system_info.hostname.clone()),
+            ("uptime", report.system_info.uptime.clone()),
+            (
+                "cpu",
+                format!(
+                    "{} {}",
+                    crate::format::count(report.system_info.cpu_count as u64),
+                    crate::common::i18n::text("domain.doctors.report.export.cores")
+                ),
             ),
-            crate::format::size(report.system_info.disk_total)
+            (
+                "memory",
+                format!(
+                    "{} / {}",
+                    crate::format::size(
+                        report
+                            .system_info
+                            .memory_total
+                            .saturating_sub(report.system_info.memory_available)
+                    ),
+                    crate::format::size(report.system_info.memory_total)
+                ),
+            ),
+            (
+                "disk",
+                format!(
+                    "{} / {}",
+                    crate::format::size(
+                        report
+                            .system_info
+                            .disk_total
+                            .saturating_sub(report.system_info.disk_available)
+                    ),
+                    crate::format::size(report.system_info.disk_total)
+                ),
+            ),
+        ] {
+            content.push_str("| ");
+            content.push_str(&crate::common::i18n::text(&format!(
+                "domain.doctors.report.export.{label}"
+            )));
+            content.push_str(" | ");
+            content.push_str(&value);
+            content.push_str(" |\n");
+        }
+        content.push_str("\n## ");
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.health.check.summary",
         ));
-
-        content.push_str("## Health Check Summary\n\n");
-        content.push_str("| Status | Count |\n");
+        content.push_str("\n\n| ");
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.export.status",
+        ));
+        content.push_str(" | ");
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.export.count",
+        ));
+        content.push_str(" |\n");
         content.push_str("|--------|-------|\n");
-        content.push_str(&format!(
-            "| ✅ Passed | {} |\n",
-            crate::format::count(report.stats.ok_count as u64)
-        ));
-        content.push_str(&format!(
-            "| ℹ️ Info | {} |\n",
-            crate::format::count(report.stats.info_count as u64)
-        ));
-        content.push_str(&format!(
-            "| ⚠️ Warning | {} |\n",
-            crate::format::count(report.stats.warning_count as u64)
-        ));
-        content.push_str(&format!(
-            "| ❌ Error | {} |\n",
-            crate::format::count(report.stats.error_count as u64)
-        ));
-        content.push_str(&format!(
-            "| 🔴 Critical | {} |\n",
-            crate::format::count(report.stats.critical_count as u64)
-        ));
-        content.push_str(&format!(
-            "| 🔧 Auto-fixable | {} |\n\n",
-            crate::format::count(report.stats.fixable_count as u64)
-        ));
+        for (key, count) in [
+            ("passed", report.stats.ok_count),
+            ("info", report.stats.info_count),
+            ("warning", report.stats.warning_count),
+            ("error", report.stats.error_count),
+            ("critical", report.stats.critical_count),
+            ("auto_fixable", report.stats.fixable_count),
+        ] {
+            content.push_str("| ");
+            content.push_str(&crate::common::i18n::text(&format!(
+                "domain.doctors.report.export.{key}"
+            )));
+            content.push_str(" | ");
+            content.push_str(&crate::format::count(count as u64));
+            content.push_str(" |\n");
+        }
 
-        content.push_str("## Findings\n\n");
+        content.push_str("\n## ");
+        content.push_str(&crate::common::i18n::text(
+            "domain.doctors.report.export.findings",
+        ));
+        content.push_str("\n\n");
 
         // Group by category
         let mut by_category: std::collections::HashMap<String, Vec<&Finding>> =
@@ -597,20 +668,39 @@ impl ReportFormatter {
                 ));
 
                 if let Some(details) = &finding.details {
-                    content.push_str(&format!("  - Details: {}\n", details));
+                    content.push_str("  - ");
+                    content.push_str(&crate::common::i18n::text_with(
+                        "domain.doctors.report.export.details",
+                        &[("value", details)],
+                    ));
+                    content.push('\n');
                 }
 
                 if let Some(fix) = &finding.fix_hint {
-                    content.push_str(&format!("  - Fix: {}\n", fix));
+                    content.push_str("  - ");
+                    content.push_str(&crate::common::i18n::text_with(
+                        "domain.doctors.report.export.fix",
+                        &[("value", fix)],
+                    ));
+                    content.push('\n');
                 }
             }
             content.push('\n');
         }
 
         if !report.recommendations.is_empty() {
-            content.push_str("## Recommendations\n\n");
+            content.push_str("## ");
+            content.push_str(&crate::common::i18n::text(
+                "domain.doctors.report.recommendations",
+            ));
+            content.push_str("\n\n");
             for rec in &report.recommendations {
-                content.push_str(&format!("- {}\n", rec));
+                content.push_str("- ");
+                content.push_str(&crate::common::i18n::text_with(
+                    "domain.doctors.report.recommendation",
+                    &[("recommendation", rec)],
+                ));
+                content.push('\n');
             }
         }
 
@@ -634,7 +724,7 @@ impl ReportFormatter {
 <html>
 <head>
     <meta charset="utf-8">
-    <title>pkmgr System Health Report</title>
+    <title>{}</title>
     <style>
         body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; margin: 40px auto; max-width: 900px; padding: 0 20px; }}
         h1 {{ color: #333; border-bottom: 3px solid #4CAF50; padding-bottom: 10px; }}
@@ -653,6 +743,7 @@ impl ReportFormatter {
 {}
 </body>
 </html>"#,
+            crate::common::i18n::text("domain.doctors.report.export.title"),
             markdown_to_html(&markdown)
         )
     }
@@ -770,6 +861,17 @@ fn replace_markdown_pair(input: &str, marker: &str, opening: &str, closing: &str
     result
 }
 
+fn localized_severity(severity: &Severity) -> String {
+    let key = match severity {
+        Severity::Ok => "passed",
+        Severity::Info => "info",
+        Severity::Warning => "warning",
+        Severity::Error => "error",
+        Severity::Critical => "critical",
+    };
+    crate::common::i18n::text(&format!("domain.doctors.report.export.{key}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -811,9 +913,15 @@ mod tests {
     #[test]
     fn report_text_contains_system_counts_findings_and_recommendations() {
         let text = formatter().export_text(&report());
-        assert!(text.contains("pkmgr System Health Report"));
+        assert!(text.contains(&crate::common::i18n::text(
+            "domain.doctors.report.export.title"
+        )));
         assert!(text.contains("Example Linux"));
-        assert!(text.contains("Total checks: 1"));
+        assert!(text.contains(&crate::common::i18n::plural(
+            "domain.doctors.report.total.checks",
+            1.0,
+            &[],
+        )));
         assert!(text.contains("Disk Space"));
         assert!(text.contains("Clean unused files"));
         assert!(text.contains("Consider cleaning cache"));
@@ -822,7 +930,10 @@ mod tests {
     #[test]
     fn markdown_contains_finding_details_fixes_and_recommendations() {
         let markdown = formatter().export_markdown(&report());
-        assert!(markdown.contains("# pkmgr System Health Report"));
+        assert!(markdown.contains(&format!(
+            "# {}",
+            crate::common::i18n::text("domain.doctors.report.export.title")
+        )));
         assert!(markdown.contains("### Storage"));
         assert!(markdown.contains("50 GB remains"));
         assert!(markdown.contains("Clean unused files"));
@@ -858,7 +969,10 @@ mod tests {
             .export(&report(), ExportFormat::Markdown, Some(path.clone()))
             .expect("write report");
         let saved = fs::read_to_string(path).expect("read report file");
-        assert!(saved.contains("# pkmgr System Health Report"));
+        assert!(saved.contains(&format!(
+            "# {}",
+            crate::common::i18n::text("domain.doctors.report.export.title")
+        )));
     }
 
     #[test]

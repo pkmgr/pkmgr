@@ -128,11 +128,19 @@ impl Repository {
 
         let host = url
             .host_str()
-            .ok_or_else(|| anyhow::anyhow!("Repository URL has no host"))?
+            .ok_or_else(|| {
+                anyhow::anyhow!(crate::common::i18n::text(
+                    "domain.binaries.mod.invalid.repository.url"
+                ))
+            })?
             .to_ascii_lowercase();
         let segments = url
             .path_segments()
-            .ok_or_else(|| anyhow::anyhow!("Repository URL has no path"))?
+            .ok_or_else(|| {
+                anyhow::anyhow!(crate::common::i18n::text(
+                    "domain.binaries.mod.repository.path.must.include.an.owner.and.repository.name"
+                ))
+            })?
             .filter(|part| !part.is_empty())
             .map(percent_decode)
             .collect::<Vec<_>>();
@@ -472,9 +480,11 @@ impl ReleaseClient {
 }
 
 pub fn parse_releases(repository: &Repository, value: Value) -> Result<Vec<Release>> {
-    let items = value
-        .as_array()
-        .ok_or_else(|| anyhow::anyhow!("Release service returned an unexpected response"))?;
+    let items = value.as_array().ok_or_else(|| {
+        anyhow::anyhow!(crate::common::i18n::text(
+            "domain.binaries.mod.release.service.request.failed"
+        ))
+    })?;
     items
         .iter()
         .map(|item| parse_release(&repository.provider, item))
@@ -484,7 +494,11 @@ pub fn parse_releases(repository: &Repository, value: Value) -> Result<Vec<Relea
 fn parse_release(provider: &Provider, value: &Value) -> Result<Release> {
     let tag = value["tag_name"]
         .as_str()
-        .ok_or_else(|| anyhow::anyhow!("Release is missing its version tag"))?
+        .ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text(
+                "domain.binaries.mod.release.service.returned.invalid.json"
+            ))
+        })?
         .to_owned();
     let name = value["name"].as_str().unwrap_or(&tag).to_owned();
     let published_at = value["published_at"]
@@ -497,7 +511,11 @@ fn parse_release(provider: &Provider, value: &Value) -> Result<Release> {
         Provider::GitLab => value["assets"]["links"].as_array(),
         Provider::Gitea => value["assets"].as_array(),
     }
-    .ok_or_else(|| anyhow::anyhow!("Release is missing its asset list"))?;
+    .ok_or_else(|| {
+        anyhow::anyhow!(crate::common::i18n::text(
+            "domain.binaries.mod.release.service.returned.invalid.json"
+        ))
+    })?;
 
     let assets = assets_value
         .iter()

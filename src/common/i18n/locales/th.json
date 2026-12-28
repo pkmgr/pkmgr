@@ -9,6 +9,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "ไม่รู้จักรูปแบบการส่งออก: {format}",
+    "usb_mounted_at": "เชื่อมต่อที่: {path}",
+    "back_to_device_selection": "กลับไปเลือกอุปกรณ์",
+    "cancel_action": "ยกเลิก",
+    "select_iso": "เลือก ISO [1-{last}]:",
+    "iso_available_versions": "เวอร์ชันที่มี",
+    "iso_available_flavors": "รูปแบบที่มี",
+    "iso_overview": "ภาพรวม",
+    "iso_current_version": "เวอร์ชันปัจจุบัน",
+    "iso_download_command": "คำสั่งดาวน์โหลด",
+    "iso_codename": "ชื่อรหัส",
+    "iso_release_date": "วันที่เผยแพร่",
+    "iso_type": "ประเภท",
+    "iso_architectures": "สถาปัตยกรรม",
+    "iso_downloaded": "ISO ที่ดาวน์โหลด",
+    "iso_downloading": "กำลังดาวน์โหลด ISO: {distribution}",
+    "iso_removing": "กำลังลบ ISO: {file}",
+    "iso_verifying": "กำลังตรวจสอบ ISO: {file}",
+    "iso_verifying_all": "กำลังตรวจสอบ ISO ทั้งหมด",
+    "iso_details": "รายละเอียด {distribution}",
+    "iso_download_url_missing": "ไม่มี URL ดาวน์โหลดสำหรับสถาปัตยกรรม {architecture}",
+    "iso_version_missing": "ไม่พบเวอร์ชัน {version} ของ {distribution}",
+    "iso_no_versions": "ไม่มีเวอร์ชันสำหรับ {distribution}",
+    "iso_architecture_unavailable": "สถาปัตยกรรมที่ร้องขอไม่พร้อมใช้งาน รองรับ: {available}",
+    "iso_version": "เวอร์ชัน",
+    "iso_size": "ขนาด",
+    "iso_category_linux_desktop": "Linux เดสก์ท็อป",
+    "iso_category_linux_server": "Linux เซิร์ฟเวอร์",
+    "iso_category_linux_security": "Linux ความปลอดภัย",
+    "iso_category_linux_utility": "Linux ยูทิลิตี",
+    "iso_category_linux_minimal": "Linux มินิมอล",
+    "iso_category_linux_specialty": "Linux เฉพาะทาง",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "ระบบปฏิบัติการอื่น",
+    "iso_cleaning": "กำลังล้างไฟล์ ISO เก่า",
+    "iso_supported_distributions": "ดิสทริบิวชัน Linux ที่รองรับ",
+    "iso_invalid_destination_filename": "ชื่อไฟล์ปลายทาง ISO ไม่ถูกต้อง",
+    "iso_invalid_filename": "ชื่อไฟล์ ISO ไม่ถูกต้อง",
+    "iso_checksum_missing": "ไม่พบ checksum สำหรับ {file}",
+    "profile_template_not_found": "ไม่พบเทมเพลต “{name}”"
+  },
   "format": {
     "date": "%d %B %Y",
     "time": "%H:%M:%S %Z",
@@ -66,6 +109,401 @@
       },
       "terabytes": {
         "other": "{count} เทราไบต์"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "other": "❌ ติดตั้ง {count} แพ็กเกจไม่สำเร็จ: {packages}"
+        },
+        "summary_success": {
+          "other": "✅ ติดตั้ง {count} แพ็กเกจแล้ว: {packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "other": "✅ พบแพ็กเกจที่ติดตั้งแล้ว {count} รายการ:"
+        },
+        "more": {
+          "other": "... และอีก {count} แพ็กเกจ"
+        },
+        "total": {
+          "other": "📊 ทั้งหมด: {count} แพ็กเกจ"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "other": "  มี {count} แพ็กเกจ"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "other": "   • {category}: {count} รูปแบบ"
+        },
+        "expired_keys": {
+          "other": "⚠️  พบคีย์ GPG ที่หมดอายุ {count} รายการ"
+        },
+        "pattern_arch": {
+          "other": "   • รูปแบบ Arch: {count}"
+        },
+        "pattern_common": {
+          "other": "   • รูปแบบทั่วไป: {count}"
+        },
+        "pattern_debian": {
+          "other": "   • รูปแบบ Debian: {count}"
+        },
+        "pattern_fedora": {
+          "other": "   • รูปแบบ Fedora: {count}"
+        },
+        "pattern_total": {
+          "other": "   • รูปแบบทั้งหมด: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "other": "❌ ลบ {count} แพ็กเกจไม่สำเร็จ: {packages}"
+        },
+        "summary_success": {
+          "other": "✅ ลบ {count} แพ็กเกจแล้ว: {packages}"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "other": "\nแพ็กเกจ: พร้อมใช้งาน {count} รายการ"
+        }
+      },
+      "search": {
+        "found": {
+          "other": "✅ พบแพ็กเกจ {count} รายการ:"
+        },
+        "more": {
+          "other": "... และอีก {count} แพ็กเกจ"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "other": "✨ สร้าง symlink {count} รายการแล้ว"
+        },
+        "found_count": {
+          "other": "พบ symlink {count} รายการใน {path}:"
+        },
+        "removed_count": {
+          "other": "✨ ลบ symlink {count} รายการแล้ว"
+        },
+        "skipped_count": {
+          "other": "ℹ️  Skipped {count} existing symlinks"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "other": "   • การตรวจสอบทั้งหมด: {count}"
+            }
+          },
+          "passed": {
+            "other": "   {emoji} {count} ผ่าน"
+          },
+          "informational": {
+            "other": "   {emoji} {count} ข้อมูลประกอบ"
+          },
+          "warnings": {
+            "other": "   {emoji} {count} คำเตือน"
+          },
+          "errors": {
+            "other": "   {emoji} {count} ข้อผิดพลาด"
+          },
+          "critical": {
+            "other": "   {emoji} {count} วิกฤต"
+          },
+          "auto": {
+            "fixable": {
+              "other": "   🔧 แก้ไขอัตโนมัติได้ {count} รายการ"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "other": "🧠 CPU: {count} คอร์"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "other": "🔧 กำลังใช้การแก้ไขอัตโนมัติ {count} รายการ"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "other": "กำหนดค่าคลังแพ็กเกจไว้ {count} แห่ง"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "other": "มีรายการแคชหมดอายุ {count} รายการ"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "other": "ตรวจพบอุปกรณ์จัดเก็บข้อมูล USB {count} รายการ"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "other": "มีการอัปเดต {count} รายการจากข้อมูลแพ็กเกจในแคชของ {pm}"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "other": "มีแพ็กเกจถูกพักไว้ {count} รายการ"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "other": "ไดเรกทอรีชั่วคราวมีไฟล์ {count} รายการ"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "other": "คีย์ GPG หมดอายุ {count} รายการ"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "other": "มีคอร์ CPU ใช้งานได้ {count} คอร์"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "other": "📁 จำนวนรายการทั้งหมด: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "other": "⏰ รายการหมดอายุ: {count} ({value1}%)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "other": "📅 รายการเก่า: {count} ({value1}%)"
+              }
+            }
+          },
+          "items": {
+            "other": "{value0} {value1} {value2} ({count} รายการ)"
+          },
+          "entries": {
+            "other": "  {value0}: {count} รายการ ({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "other": "🔥 เข้าถึงบ่อยที่สุด: {value0} ({count} ครั้ง)"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "other": "❄️  เข้าถึงน้อยที่สุด: {value0} ({count} ครั้ง)"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "other": "📊 ขนาดรวม: {value0} ({count} รายการ)"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "other": "⏰ รายการหมดอายุ: {count} (ล้างได้)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "other": "📅 รายการเก่า: {count} (ไม่ได้เข้าถึงมา {value1})"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "other": "  {value0} {value1}: {value2} ({count} รายการ)"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "other": "✅ รีเฟรชแคชแล้ว: {count} รายการ, {value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "other": "📊 ขนาดแคชปัจจุบัน: {value0} ({count} รายการ)"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "other": "🔍 ทดลองทำงาน - จะล้าง: {value0} ({count} รายการ)"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "other": "🔍 ทดลองทำงาน - จะล้างไฟล์ที่ไม่มีเจ้าของ {count} ไฟล์ ({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "other": "✅ ล้างแล้ว: {value0} ({count} รายการ)"
+            },
+            "expired": {
+              "entries": {
+                "other": "✅ ล้างรายการหมดอายุแล้ว: {value0} ({count} รายการ)"
+              }
+            },
+            "stale": {
+              "entries": {
+                "other": "✅ ล้างรายการค้างเก่าแล้ว: {value0} ({count} รายการ)"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "other": "✅ ล้างไฟล์ที่ไม่มีเจ้าของ {count} ไฟล์แล้ว ({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "other": "🗑️  พบรายการหมดอายุ {count} รายการ"
+              }
+            },
+            "stale": {
+              "entries": {
+                "other": "📅 พบรายการเก่า {count} รายการ"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "other": "✅ เพิ่มพื้นที่ว่าง {value0} จากการล้าง {count} รายการ"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "other": "ตรวจสอบอิมเมจ ISO {count} รายการแล้ว"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "other": "พบ ISO เก่าหรือซ้ำ {count} รายการ"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "other": "ตรวจสอบอิมเมจ ISO {count} รายการไม่สำเร็จ"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "other": "พบวิธีแก้ไขที่เป็นไปได้ {count} รายการ"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1576,9 +2014,7 @@
       "progress": "กำลังติดตั้ง {package}",
       "scope": "การติดตั้งแพ็กเกจ",
       "success": "✅ ติดตั้ง {package} แล้ว",
-      "summary_failed": "❌ ติดตั้ง {count} แพ็กเกจไม่สำเร็จ: {packages}",
-      "summary_header": "📊 สรุปการติดตั้ง",
-      "summary_success": "✅ ติดตั้ง {count} แพ็กเกจแล้ว: {packages}"
+      "summary_header": "📊 สรุปการติดตั้ง"
     },
     "list": {
       "available_header": "📋 แพ็กเกจที่พร้อมใช้งาน",
@@ -1588,16 +2024,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 ตัวอย่าง:",
       "failed": "❌ แสดงรายการแพ็กเกจไม่สำเร็จ: {reason}",
-      "found_installed": "✅ พบแพ็กเกจที่ติดตั้งแล้ว {count} รายการ:",
       "installed_from": "🔍 กำลังแสดงแพ็กเกจจาก {manager}...",
       "installed_header": "📦 แพ็กเกจที่ติดตั้งแล้ว",
       "manager": "ตัวจัดการแพ็กเกจ: {manager}",
-      "more": "... และอีก {count} แพ็กเกจ",
       "no_packages": "⚠️  ไม่พบแพ็กเกจ",
       "package": "  📦 {name} (เวอร์ชัน {version})",
       "package_description": "  📦 {name} (เวอร์ชัน {version}) - {description}",
       "search_hint": "💡 ใช้ 'pkmgr search <query>' เพื่อค้นหาแพ็กเกจที่ต้องการ",
-      "total": "📊 ทั้งหมด: {count} แพ็กเกจ",
       "verbose_hint": "💡 ใช้ --verbose เพื่อดูแพ็กเกจทั้งหมด",
       "manager_create_failed": "สร้างตัวจัดการแพ็กเกจไม่สำเร็จ"
     },
@@ -1608,7 +2041,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\nสร้างโปรไฟล์จากแม่แบบด้วยคำสั่ง:",
       "template": "{name} - {description}",
-      "template_package_count": "  มี {count} แพ็กเกจ",
       "templates_title": "แม่แบบโปรไฟล์ที่พร้อมใช้งาน"
     },
     "recovery": {
@@ -1620,7 +2052,6 @@
       "automatic_recovery_hint": "ระบบจะเริ่มกู้คืนข้อผิดพลาดโดยอัตโนมัติเมื่อคำสั่งทำงานล้มเหลว",
       "broken_dependencies": "⚠️  พบการพึ่งพาที่เสียหาย",
       "categories_title": "หมวดหมู่การกู้คืน",
-      "category_count": "   • {category}: {count} รูปแบบ",
       "check_complete": "✅ ตรวจสอบการกู้คืนระบบเสร็จแล้ว",
       "checking_dependencies": "กำลังตรวจสอบการพึ่งพาที่เสียหาย...",
       "checking_disk_space": "กำลังตรวจสอบพื้นที่ดิสก์...",
@@ -1632,7 +2063,6 @@
       "database_title": "🔧 ฐานข้อมูลรูปแบบการกู้คืน:",
       "disk_space_ok": "✓ มีพื้นที่ดิสก์เพียงพอ",
       "error_analysis_title": "การวิเคราะห์ข้อผิดพลาด",
-      "expired_keys": "⚠️  พบคีย์ GPG ที่หมดอายุ {count} รายการ",
       "fix_dependencies_hint": "เรียกใช้ 'pkmgr fix --auto' เพื่อซ่อมแซมการพึ่งพา",
       "lock_found": "⚠️  พบไฟล์ล็อก: {path}",
       "lock_reason_interrupted": "  • การดำเนินการก่อนหน้าถูกขัดจังหวะ",
@@ -1645,11 +2075,6 @@
       "no_locks": "✓ ไม่พบการล็อกของตัวจัดการแพ็กเกจ",
       "no_patterns_matched": "ไม่พบรูปแบบข้อผิดพลาดที่รู้จักซึ่งตรงกัน",
       "no_recent_errors": "ไม่มีข้อผิดพลาดล่าสุดให้วิเคราะห์",
-      "pattern_arch": "   • รูปแบบ Arch: {count}",
-      "pattern_common": "   • รูปแบบทั่วไป: {count}",
-      "pattern_debian": "   • รูปแบบ Debian: {count}",
-      "pattern_fedora": "   • รูปแบบ Fedora: {count}",
-      "pattern_total": "   • รูปแบบทั้งหมด: {count}",
       "recovered_automatically": "✅ กู้คืนจากข้อผิดพลาดโดยอัตโนมัติแล้ว",
       "refresh_keys_hint": "เรียกใช้ 'pkmgr fix --auto' เพื่อรีเฟรชคีย์",
       "success_rate": "   • อัตราสำเร็จ: {:.0}%",
@@ -1659,7 +2084,8 @@
       "would_refresh_keys": "จะรีเฟรชคีย์ที่หมดอายุ",
       "would_remove_locks": "จะลบไฟล์ล็อกที่ค้างอยู่",
       "error_log_read_failed": "อ่านบันทึกข้อผิดพลาดไม่สำเร็จ",
-      "error_path_parent_missing": "เส้นทางข้อผิดพลาดล่าสุดไม่มีไดเรกทอรีแม่"
+      "error_path_parent_missing": "เส้นทางข้อผิดพลาดล่าสุดไม่มีไดเรกทอรีแม่",
+      "failed_to_run_command": "เรียกใช้ {command} ไม่สำเร็จ"
     },
     "remove": {
       "cancelled": "ยกเลิกการลบแพ็กเกจแล้ว",
@@ -1676,9 +2102,7 @@
       "progress": "กำลังลบ {package}",
       "scope": "การลบแพ็กเกจ",
       "success": "✅ ลบ {package} แล้ว",
-      "summary_failed": "❌ ลบ {count} แพ็กเกจไม่สำเร็จ: {packages}",
-      "summary_header": "📊 สรุปการลบ",
-      "summary_success": "✅ ลบ {count} แพ็กเกจแล้ว: {packages}"
+      "summary_header": "📊 สรุปการลบ"
     },
     "repos": {
       "add_title": "กำลังเพิ่ม repository",
@@ -1697,7 +2121,6 @@
       "none_configured": "ไม่ได้กำหนดค่า repository เพิ่มเติม",
       "not_found": "ไม่พบ repository '{name}'",
       "official_title": "Repository อย่างเป็นทางการ:",
-      "package_count": "\nแพ็กเกจ: พร้อมใช้งาน {count} รายการ",
       "remove_title": "กำลังลบ repository",
       "status": "{status}",
       "suites": "ชุด: {suites}",
@@ -1742,12 +2165,10 @@
     "search": {
       "failed": "❌ ค้นหาไม่สำเร็จ: {reason}",
       "failure_hint": "💡 ตรวจสอบการเชื่อมต่อเครือข่ายแล้วลองอีกครั้ง",
-      "found": "✅ พบแพ็กเกจ {count} รายการ:",
       "header": "🔍 กำลังค้นหา: {}",
       "info_hint": "💡 ใช้ 'pkmgr info <package>' เพื่อดูข้อมูลโดยละเอียด",
       "installed_suffix": " [ติดตั้งแล้ว]",
       "manager_create_failed": "สร้างตัวจัดการแพ็กเกจไม่สำเร็จ",
-      "more": "... และอีก {count} แพ็กเกจ",
       "no_results": "⚠️  ไม่พบแพ็กเกจที่ตรงกับ '{query}'",
       "no_results_hint": "💡 ลองใช้คำค้นอื่น หรือตรวจสอบชื่อแพ็กเกจ",
       "repositories": "🔍 กำลังค้นหาใน repository ของ {manager}...",
@@ -1957,6 +2378,7 @@
     },
     "update": {
       "all_header": "🔄 กำลังอัปเดตแพ็กเกจทั้งหมด",
+      "all_updated": "อัปเดตแพ็กเกจทั้งหมดแล้ว",
       "error": "❌ อัปเดตไม่สำเร็จ: {reason}",
       "failed": "❌ {message}",
       "failed_error": "อัปเดตไม่สำเร็จ",
@@ -2140,7 +2562,8 @@
       "table": {
         "key": "คีย์",
         "value": "ค่า"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "ไม่มีการติดตั้งเวอร์ชัน {language} ที่ pkmgr จัดการ",
@@ -2193,10 +2616,8 @@
       "binary_not_found": "ไม่พบไบนารี pkmgr โปรดตรวจสอบว่าติดตั้ง pkmgr แล้วและอยู่ใน PATH",
       "create_hint": "เรียกใช้ 'pkmgr shell setup' เพื่อสร้าง symlink",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ สร้าง symlink {count} รายการแล้ว",
       "directory_missing": "ไม่พบไดเรกทอรี symlink",
       "entry": "  🔗 {name}",
-      "found_count": "พบ symlink {count} รายการใน {path}:",
       "home_not_found": "ระบุไดเรกทอรีโฮมไม่ได้",
       "in_path": "✅ {path} อยู่ใน PATH",
       "list_title": "Symlink คำสั่งภาษา 🔗",
@@ -2205,11 +2626,11 @@
       "not_in_path": "⚠️  {path} ไม่อยู่ใน PATH",
       "remove_title": "กำลังลบ symlink คำสั่งภาษา 🗑️",
       "removed": "  🗑️ Removed {name}",
-      "removed_count": "✨ ลบ symlink {count} รายการแล้ว",
       "replacing_non_link": "  {emoji} {command} (not a symlink, replacing)",
       "replacing_target": "  {emoji} {command} → {path} (different target, replacing)",
       "setup_title": "กำลังตั้งค่า symlink คำสั่งภาษา 🔗",
-      "skipped_count": "ℹ️  Skipped {count} existing symlinks"
+      "create_directory_failed": "สร้างไดเรกทอรีไม่สำเร็จ: {path}",
+      "create_failed": "สร้างลิงก์สัญลักษณ์ {link} → {target} ไม่สำเร็จ"
     },
     "builtin": {
       "invalid_arity": "ต้องใช้ `--shell completions [SHELL]` หรือ `--shell init [SHELL]`",
@@ -2299,7 +2720,7 @@
       "quit_emoji": "Q. ❌ ออกจากตัวช่วย",
       "refresh": "R. รีเฟรชรายการอุปกรณ์",
       "refresh_emoji": "R. 🔄 รีเฟรชรายการอุปกรณ์",
-      "select_device": "เลือกอุปกรณ์ [1-{count}]:",
+      "select_device": "เลือกอุปกรณ์ [1-{last}]:",
       "title": "ตัวช่วยตั้งค่าอุปกรณ์ USB",
       "title_emoji": "💾 ตัวช่วยตั้งค่าอุปกรณ์ USB"
     },
@@ -2579,13 +3000,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 ขนาดแคชปัจจุบัน: {value0} ({value1} รายการ)"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 ประมาณการล้างข้อมูล: {value0}"
         },
@@ -2598,30 +3012,6 @@
         },
         "cleanup": {
           "cancelled": "ยกเลิกการล้างข้อมูลแล้ว"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 ทดลองทำงาน - จะล้าง: {value0} ({value1} รายการ)",
-                "orphaned": {
-                  "files": "🔍 ทดลองทำงาน - จะล้างไฟล์ที่ไม่มีเจ้าของ {value0} ไฟล์ ({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ ล้างแล้ว: {value0} ({value1} รายการ)",
-          "expired": {
-            "entries": "✅ ล้างรายการหมดอายุแล้ว: {value0} ({value1} รายการ)"
-          },
-          "stale": {
-            "entries": "✅ ล้างรายการค้างเก่าแล้ว: {value0} ({value1} รายการ)"
-          },
-          "orphaned": {
-            "files": "✅ ล้างไฟล์ที่ไม่มีเจ้าของ {value0} ไฟล์แล้ว ({value1})"
-          }
         },
         "cleaning_label": "🧹 กำลังล้าง {value0}...",
         "would_remove_label": "  จะลบ: {value0}",
@@ -2659,23 +3049,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  พบรายการหมดอายุ {value0} รายการ"
-          },
-          "stale": {
-            "entries": "📅 พบรายการเก่า {value0} รายการ"
-          }
-        },
         "freeing": {
           "up": "🎯 กำลังเพิ่มพื้นที่ว่าง {value0}..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ เพิ่มพื้นที่ว่าง {value0} จากการล้าง {value1} รายการ"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2706,26 +3081,8 @@
           "directory": "📁 ไดเรกทอรีแคช: {value0}",
           "ttl": {
             "settings": "การตั้งค่า TTL ของแคช"
-          },
-          "refreshed": {
-            "entries": "✅ รีเฟรชแคชแล้ว: {value0} รายการ, {value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 ขนาดรวม: {value0} ({value1} รายการ)"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ รายการหมดอายุ: {value0} (ล้างได้)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2} ({value3} รายการ)",
         "disk": {
           "usage": "การใช้งานดิสก์",
           "free": "💿 พื้นที่ดิสก์ว่าง: {value0}"
@@ -2787,14 +3144,7 @@
         "ttl_item": "   • ประเภทแคช {cache_type}: ระยะเวลา {ttl}",
         "cleanup_priority_item": "   {priority}. ประเภทแคช {cache_type}",
         "stale": {
-          "after": "   • ถือว่าเก่าหลังจาก: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 รายการเก่า: {value0} (ไม่ได้เข้าถึงมา {value1})"
-              }
-            }
-          }
+          "after": "   • ถือว่าเก่าหลังจาก: {value0}"
         }
       },
       "mod": {
@@ -2843,39 +3193,16 @@
         "total": {
           "cache": {
             "size": "📊 ขนาดแคชรวม: {value0}"
-          },
-          "entries": "📁 จำนวนรายการทั้งหมด: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ รายการหมดอายุ: {value0} ({:.1}%)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 รายการเก่า: {value0} ({:.1}%)"
           }
         },
         "disk": {
           "free": "{value0} พื้นที่ดิสก์ว่าง: {value1}"
         },
-        "items": "{value0} {value1} {value2} ({value3} รายการ)",
         "age": {
           "distribution": "การกระจายตามอายุ"
         },
-        "entries": "  {value0}: {value1} รายการ ({value2})",
         "access": {
           "patterns": "รูปแบบการเข้าถึง"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 เข้าถึงบ่อยที่สุด: {value0} ({value1} ครั้ง)"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  เข้าถึงน้อยที่สุด: {value0} ({value1} ครั้ง)"
-          }
         },
         "average": {
           "accesses": {
@@ -3055,11 +3382,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "มีคอร์ CPU ใช้งานได้ {value0} คอร์"
-            }
-          },
           "low": {
             "available": {
               "memory": "หน่วยความจำว่างเหลือน้อย"
@@ -3134,11 +3456,6 @@
             "is": {
               "installed": "ติดตั้ง GPG แล้ว"
             },
-            "keys": {
-              "are": {
-                "expired": "คีย์ GPG หมดอายุ {value0} รายการ"
-              }
-            },
             "not": {
               "installed": "ยังไม่ได้ติดตั้ง GPG"
             }
@@ -3163,9 +3480,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "กำหนดค่าคลังแพ็กเกจไว้ {value0} แห่ง"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3173,11 +3487,6 @@
                   "limit": "แคชใช้ไป {value0} ({:.0}% ของขีดจำกัด)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "มีรายการแคชหมดอายุ {value0} รายการ"
             }
           },
           "configuration": {
@@ -3247,28 +3556,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "ตรวจพบอุปกรณ์จัดเก็บข้อมูล USB {value0} รายการ"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "มีการอัปเดต {value0} รายการจากข้อมูลแพ็กเกจในแคชของ {pm}"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3289,18 +3576,6 @@
           "broken": {
             "packages": {
               "detected": "ตรวจพบแพ็กเกจเสียหาย"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "มีแพ็กเกจถูกพักไว้ {value0} รายการ"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "ไดเรกทอรีชั่วคราวมีไฟล์ {value0} รายการ"
-              }
             }
           },
           "all": {
@@ -3604,11 +3879,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 กำลังใช้การแก้ไขอัตโนมัติ {value0} รายการ"
-          }
-        },
         "fixing": "กำลังแก้ไข: {value0}",
         "skipping": {
           "manual": {
@@ -3745,17 +4015,6 @@
             "summary": "📊 สรุปการตรวจสุขภาพ:"
           }
         },
-        "total": {
-          "checks": "   • การตรวจสอบทั้งหมด: {value0}"
-        },
-        "passed": "   {value0} {value1} ผ่าน",
-        "informational": "   {value0} {value1} ข้อมูลประกอบ",
-        "warnings": "   {value0} {value1} คำเตือน",
-        "errors": "   {value0} {value1} ข้อผิดพลาด",
-        "critical": "   {value0} {value1} วิกฤต",
-        "auto": {
-          "fixable": "   🔧 แก้ไขอัตโนมัติได้ {value0} รายการ"
-        },
         "system": {
           "information": "ข้อมูลระบบ"
         },
@@ -3763,9 +4022,6 @@
         "kernel": "🐧 เคอร์เนล: {value0}",
         "hostname": "🏠 ชื่อโฮสต์: {value0}",
         "uptime": "⏰ เวลาทำงานต่อเนื่อง: {value0}",
-        "cpu": {
-          "cores": "🧠 CPU: {value0} คอร์"
-        },
         "memory": "💾 หน่วยความจำ: {value0} / {value1}",
         "disk": "💿 ดิสก์: {value0} / {value1}",
         "pkmgr": {
@@ -3831,7 +4087,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "รายงานสุขภาพระบบ pkmgr",
+          "generated": "สร้างเมื่อ: {value}",
+          "findings": "ผลการตรวจพบ",
+          "details": "    รายละเอียด: {value}",
+          "fix": "    วิธีแก้ไข: {value}",
+          "property": "คุณสมบัติ",
+          "value": "ค่า",
+          "status": "สถานะ",
+          "count": "จำนวน",
+          "os": "ระบบปฏิบัติการ",
+          "kernel": "เคอร์เนล",
+          "hostname": "ชื่อโฮสต์",
+          "uptime": "เวลาทำงาน",
+          "cpu": "CPU",
+          "memory": "หน่วยความจำ",
+          "disk": "ดิสก์",
+          "health_summary": "สรุปการตรวจสุขภาพ",
+          "passed": "✅ ผ่าน",
+          "info": "ℹ️ ข้อมูล",
+          "warning": "⚠️ คำเตือน",
+          "error": "❌ ข้อผิดพลาด",
+          "critical": "🔴 วิกฤต",
+          "auto_fixable": "🔧 แก้ไขอัตโนมัติได้",
+          "cores": "คอร์"
+        }
       }
     },
     "isos": {
@@ -3986,11 +4268,6 @@
         "found": {
           "iso": {
             "at": "พบ ISO ที่: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "พบ ISO เก่าหรือซ้ำ {value0} รายการ"
-            }
           }
         },
         "delete": {
@@ -4005,13 +4282,6 @@
           "cancelled": "ยกเลิกการลบแล้ว"
         },
         "error": "{value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "ตรวจสอบอิมเมจ ISO {value0} รายการแล้ว"
-            }
-          }
-        },
         "deleting": "กำลังลบ {value0}",
         "remove_obsolete_iso": "กำลังลบ ISO ที่เลิกใช้แล้ว {path}",
         "cleanup": {
@@ -5373,11 +5643,6 @@
         "analyzing": {
           "error": {
             "output": "กำลังวิเคราะห์เอาต์พุตข้อผิดพลาด..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "พบวิธีแก้ไขที่เป็นไปได้ {value0} รายการ"
           }
         },
         "no": {

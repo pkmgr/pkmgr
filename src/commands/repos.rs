@@ -274,8 +274,9 @@ fn show_repository_details(manager: &RepositoryManager, name: &str, output: &Out
         }
 
         if let Some(count) = repo.metadata.package_count {
-            output.info(&crate::common::i18n::text_with(
+            output.info(&crate::common::i18n::plural(
                 "commands.repos.package_count",
+                count as f64,
                 &[("count", &output.format_count(count as u64))],
             ));
         }

@@ -10,6 +10,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "قالب خروج ناشناخته است: {format}",
+    "usb_mounted_at": "در این مسیر متصل شد: {path}",
+    "back_to_device_selection": "بازگشت به انتخاب دستگاه",
+    "cancel_action": "لغو",
+    "select_iso": "انتخاب ISO [1-{last}]:",
+    "iso_available_versions": "نسخه‌های موجود",
+    "iso_available_flavors": "گونه‌های موجود",
+    "iso_overview": "نمای کلی",
+    "iso_current_version": "نسخهٔ فعلی",
+    "iso_download_command": "فرمان دریافت",
+    "iso_codename": "نام رمز",
+    "iso_release_date": "تاریخ انتشار",
+    "iso_type": "نوع",
+    "iso_architectures": "معماری‌ها",
+    "iso_downloaded": "ISOهای دریافت‌شده",
+    "iso_downloading": "در حال دریافت ISO: {distribution}",
+    "iso_removing": "در حال حذف ISO: {file}",
+    "iso_verifying": "در حال بررسی ISO: {file}",
+    "iso_verifying_all": "بررسی همهٔ ISOها",
+    "iso_details": "جزئیات {distribution}",
+    "iso_download_url_missing": "نشانی دریافت برای معماری {architecture} موجود نیست",
+    "iso_version_missing": "نسخهٔ {version} برای {distribution} پیدا نشد",
+    "iso_no_versions": "هیچ نسخه‌ای برای {distribution} موجود نیست",
+    "iso_architecture_unavailable": "معماری درخواستی موجود نیست؛ موارد پشتیبانی‌شده: {available}",
+    "iso_version": "نسخه",
+    "iso_size": "اندازه",
+    "iso_category_linux_desktop": "لینوکس رومیزی",
+    "iso_category_linux_server": "لینوکس سرور",
+    "iso_category_linux_security": "امنیت لینوکس",
+    "iso_category_linux_utility": "ابزار لینوکس",
+    "iso_category_linux_minimal": "لینوکس حداقلی",
+    "iso_category_linux_specialty": "لینوکس تخصصی",
+    "iso_category_windows": "ویندوز",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "سیستم‌عامل‌های دیگر",
+    "iso_cleaning": "در حال پاک‌سازی فایل‌های ISO قدیمی",
+    "iso_supported_distributions": "توزیع‌های لینوکس پشتیبانی‌شده",
+    "iso_invalid_destination_filename": "نام فایل مقصد ISO نامعتبر است",
+    "iso_invalid_filename": "نام فایل ISO نامعتبر است",
+    "iso_checksum_missing": "چک‌سام برای {file} پیدا نشد",
+    "profile_template_not_found": "قالب «{name}» پیدا نشد"
+  },
   "format": {
     "date": "%d %B %Y",
     "time": "%H:%M:%S %Z",
@@ -76,6 +119,466 @@
       "terabytes": {
         "one": "{count} ترابایت",
         "other": "{count} ترابایت"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "one": "❌ نصب {count} بسته ناموفق بود: {packages}",
+          "other": "❌ نصب {count} بسته ناموفق بود: {packages}"
+        },
+        "summary_success": {
+          "one": "✅ {count} بسته نصب شد: {packages}",
+          "other": "✅ {count} بسته نصب شد: {packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "one": "✅ {count} بستهٔ نصب‌شده پیدا شد:",
+          "other": "✅ {count} بستهٔ نصب‌شده پیدا شد:"
+        },
+        "more": {
+          "one": "... و {count} بستهٔ دیگر",
+          "other": "... و {count} بستهٔ دیگر"
+        },
+        "total": {
+          "one": "📊 کل: {count} بسته",
+          "other": "📊 کل: {count} بسته"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "one": "  شامل {count} بسته",
+          "other": "  شامل {count} بسته"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "one": "   • {category}: {count} الگو",
+          "other": "   • {category}: {count} الگو"
+        },
+        "expired_keys": {
+          "one": "⚠️  {count} کلید GPG منقضی‌شده پیدا شد",
+          "other": "⚠️  {count} کلید GPG منقضی‌شده پیدا شد"
+        },
+        "pattern_arch": {
+          "one": "   • الگوهای Arch: {count}",
+          "other": "   • الگوهای Arch: {count}"
+        },
+        "pattern_common": {
+          "one": "   • الگوهای رایج: {count}",
+          "other": "   • الگوهای رایج: {count}"
+        },
+        "pattern_debian": {
+          "one": "   • الگوهای Debian: {count}",
+          "other": "   • الگوهای Debian: {count}"
+        },
+        "pattern_fedora": {
+          "one": "   • الگوهای Fedora: {count}",
+          "other": "   • الگوهای Fedora: {count}"
+        },
+        "pattern_total": {
+          "one": "   • مجموع الگوها: {count}",
+          "other": "   • مجموع الگوها: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "one": "❌ حذف {count} بسته ناموفق بود: {packages}",
+          "other": "❌ حذف {count} بسته ناموفق بود: {packages}"
+        },
+        "summary_success": {
+          "one": "✅ {count} بسته حذف شد: {packages}",
+          "other": "✅ {count} بسته حذف شد: {packages}"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "one": "\nبسته‌های در دسترس: {count}",
+          "other": "\nبسته‌های در دسترس: {count}"
+        }
+      },
+      "search": {
+        "found": {
+          "one": "✅ {count} بسته پیدا شد:",
+          "other": "✅ {count} بسته پیدا شد:"
+        },
+        "more": {
+          "one": "... و {count} بستهٔ دیگر",
+          "other": "... و {count} بستهٔ دیگر"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "one": "✨ {count} پیوند نمادین ساخته شد",
+          "other": "✨ {count} پیوند نمادین ساخته شد"
+        },
+        "found_count": {
+          "one": "{count} پیوند نمادین در {path} پیدا شد:",
+          "other": "{count} پیوند نمادین در {path} پیدا شد:"
+        },
+        "removed_count": {
+          "one": "✨ {count} پیوند نمادین حذف شد",
+          "other": "✨ {count} پیوند نمادین حذف شد"
+        },
+        "skipped_count": {
+          "one": "ℹ️  از {count} پیوند نمادین موجود گذشت",
+          "other": "ℹ️  از {count} پیوند نمادین موجود گذشت"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "one": "   • مجموع بررسی‌ها: {count}",
+              "other": "   • مجموع بررسی‌ها: {count}"
+            }
+          },
+          "passed": {
+            "one": "   {emoji} {count} موفق",
+            "other": "   {emoji} {count} موفق"
+          },
+          "informational": {
+            "one": "   {emoji} {count} اطلاع‌رسانی",
+            "other": "   {emoji} {count} اطلاع‌رسانی"
+          },
+          "warnings": {
+            "one": "   {emoji} {count} هشدار",
+            "other": "   {emoji} {count} هشدار"
+          },
+          "errors": {
+            "one": "   {emoji} {count} خطا",
+            "other": "   {emoji} {count} خطا"
+          },
+          "critical": {
+            "one": "   {emoji} {count} بحرانی",
+            "other": "   {emoji} {count} بحرانی"
+          },
+          "auto": {
+            "fixable": {
+              "one": "   🔧 {count} قابل‌اصلاح خودکار",
+              "other": "   🔧 {count} قابل‌اصلاح خودکار"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "one": "🧠 CPU: {count} هسته",
+              "other": "🧠 CPU: {count} هسته"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "one": "🔧 در حال اعمال {count} اصلاح خودکار",
+                "other": "🔧 در حال اعمال {count} اصلاح خودکار"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "one": "{count} مخزن پیکربندی شده است",
+                "other": "{count} مخزن پیکربندی شده است"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "one": "{count} ورودی حافظهٔ نهان منقضی شده‌اند",
+                  "other": "{count} ورودی حافظهٔ نهان منقضی شده‌اند"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "one": "{count} دستگاه ذخیره‌سازی USB شناسایی شد",
+                    "other": "{count} دستگاه ذخیره‌سازی USB شناسایی شد"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "one": "{count} به‌روزرسانی از داده‌های بستهٔ ذخیره‌شدهٔ {pm} در دسترس است",
+                            "other": "{count} به‌روزرسانی از داده‌های بستهٔ ذخیره‌شدهٔ {pm} در دسترس است"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "one": "{count} بسته نگه داشته شده‌اند",
+                  "other": "{count} بسته نگه داشته شده‌اند"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "one": "شاخهٔ موقت {count} فایل دارد",
+                    "other": "شاخهٔ موقت {count} فایل دارد"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "one": "{count} کلید GPG منقضی شده‌اند",
+                    "other": "{count} کلید GPG منقضی شده‌اند"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "one": "{count} هستهٔ CPU در دسترس است",
+                  "other": "{count} هستهٔ CPU در دسترس است"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "one": "📁 تعداد کل ورودی: {count}",
+              "other": "📁 تعداد کل ورودی‌ها: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "one": "⏰ ورودیی منقضی‌شده: {count} ({value1}٪)",
+                "other": "⏰ ورودی‌های منقضی‌شده: {count} ({value1}٪)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "one": "📅 ورودیی کهنه: {count} ({value1}٪)",
+                "other": "📅 ورودی‌های کهنه: {count} ({value1}٪)"
+              }
+            }
+          },
+          "items": {
+            "one": "{value0} {value1} {value2} ({count} مورد)",
+            "other": "{value0} {value1} {value2} ({count} مورد)"
+          },
+          "entries": {
+            "one": "  {value0}: {count} ورودی ({value2})",
+            "other": "  {value0}: {count} ورودی ({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "one": "🔥 بیشترین دسترسی: {value0} ({count} بار)",
+                "other": "🔥 بیشترین دسترسی: {value0} ({count} بار)"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "one": "❄️  کمترین دسترسی: {value0} ({count} بار)",
+                "other": "❄️  کمترین دسترسی: {value0} ({count} بار)"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "one": "📊 اندازهٔ کل: {value0} ({count} ورودی)",
+                "other": "📊 اندازهٔ کل: {value0} ({count} ورودی)"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "one": "⏰ ورودیی منقضی‌شده: {count} (قابل پاک‌سازی)",
+                    "other": "⏰ ورودی‌های منقضی‌شده: {count} (قابل پاک‌سازی)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "one": "📅 ورودیی کهنه: {count} (بدون دسترسی طی {value1})",
+                    "other": "📅 ورودی‌های کهنه: {count} (بدون دسترسی طی {value1})"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "one": "  {value0} {value1}: {value2} ({count} مورد)",
+            "other": "  {value0} {value1}: {value2} ({count} مورد)"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "one": "✅ حافظهٔ نهان تازه شد: {count} ورودی، {value1}",
+                "other": "✅ حافظهٔ نهان تازه شد: {count} ورودی، {value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "one": "📊 اندازهٔ کنونی حافظهٔ نهان: {value0} ({count} ورودی)",
+                  "other": "📊 اندازهٔ کنونی حافظهٔ نهان: {value0} ({count} ورودی)"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "one": "🔍 اجرای آزمایشی؛ پاک می‌شد: {value0} ({count} ورودی)",
+                    "other": "🔍 اجرای آزمایشی؛ پاک می‌شد: {value0} ({count} ورودی)"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "one": "🔍 اجرای آزمایشی؛ {count} فایل بی‌سرپرست پاک می‌شد ({value1})",
+                      "other": "🔍 اجرای آزمایشی؛ {count} فایل بی‌سرپرست پاک می‌شد ({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "one": "✅ پاک شد: {value0} ({count} ورودی)",
+              "other": "✅ پاک شد: {value0} ({count} ورودی)"
+            },
+            "expired": {
+              "entries": {
+                "one": "✅ منقضی‌شده پاک شد: {value0} ({count} ورودی)",
+                "other": "✅ منقضی‌شده پاک شد: {value0} ({count} ورودی)"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "✅ کهنه پاک شد: {value0} ({count} ورودی)",
+                "other": "✅ کهنه پاک شد: {value0} ({count} ورودی)"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "one": "✅ {count} فایل بی‌سرپرست پاک شد ({value1})",
+                "other": "✅ {count} فایل بی‌سرپرست پاک شد ({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "one": "🗑️  {count} ورودی منقضی‌شده پیدا شد",
+                "other": "🗑️  {count} ورودی منقضی‌شده پیدا شد"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "📅 {count} ورودی کهنه پیدا شد",
+                "other": "📅 {count} ورودی کهنه پیدا شد"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "one": "✅ با پاک‌سازی {count} ورودی، {value0} آزاد شد",
+                  "other": "✅ با پاک‌سازی {count} ورودی، {value0} آزاد شد"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "one": "{count} تصویر ISO تأیید شد",
+                  "other": "{count} تصویر ISO تأیید شد"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "one": "{count} ISO قدیمی/تکراری پیدا شد",
+                  "other": "{count} ISO قدیمی/تکراری پیدا شد"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "one": "تأیید {count} تصویر ISO ناموفق بود",
+              "other": "تأیید {count} تصویر ISO ناموفق بود"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "one": "{count} اصلاح احتمالی پیدا شد",
+                "other": "{count} اصلاح احتمالی پیدا شد"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1586,9 +2089,7 @@
       "progress": "در حال نصب {package}",
       "scope": "نصب بسته",
       "success": "✅ {package} نصب شد",
-      "summary_failed": "❌ نصب {count} بسته ناموفق بود: {packages}",
-      "summary_header": "📊 خلاصهٔ نصب",
-      "summary_success": "✅ {count} بسته نصب شد: {packages}"
+      "summary_header": "📊 خلاصهٔ نصب"
     },
     "list": {
       "available_header": "📋 بسته‌های در دسترس",
@@ -1598,16 +2099,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 نمونه‌ها:",
       "failed": "❌ فهرست‌کردن بسته‌ها ناموفق بود: {reason}",
-      "found_installed": "✅ {count} بستهٔ نصب‌شده پیدا شد:",
       "installed_from": "🔍 در حال فهرست‌کردن بسته‌ها از {manager}...",
       "installed_header": "📦 بسته‌های نصب‌شده",
       "manager": "مدیر بسته: {manager}",
-      "more": "... و {count} بستهٔ دیگر",
       "no_packages": "⚠️  بسته‌ای پیدا نشد",
       "package": "  📦 {name} ({version})",
       "package_description": "  📦 {name} ({version}) - {description}",
       "search_hint": "💡 برای یافتن بسته‌های مشخص، از `pkmgr search <query>` استفاده کنید",
-      "total": "📊 کل: {count} بسته",
       "verbose_hint": "💡 برای دیدن همهٔ بسته‌ها از --verbose استفاده کنید",
       "manager_create_failed": "ایجاد مدیر بسته ناموفق بود"
     },
@@ -1618,7 +2116,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\nساخت نمایه از قالب با فرمان زیر:",
       "template": "{name} - {description}",
-      "template_package_count": "  شامل {count} بسته",
       "templates_title": "قالب‌های نمایهٔ در دسترس"
     },
     "recovery": {
@@ -1630,7 +2127,6 @@
       "automatic_recovery_hint": "بازیابی خطا هنگام شکست فرمان‌ها به‌طور خودکار آغاز می‌شود",
       "broken_dependencies": "⚠️  وابستگی‌های خراب شناسایی شدند",
       "categories_title": "دسته‌های بازیابی",
-      "category_count": "   • {category}: {count} الگو",
       "check_complete": "✅ بررسی بازیابی سیستم کامل شد",
       "checking_dependencies": "در حال بررسی وابستگی‌های خراب...",
       "checking_disk_space": "در حال بررسی فضای دیسک...",
@@ -1642,7 +2138,6 @@
       "database_title": "🔧 پایگاه دادهٔ الگوهای بازیابی:",
       "disk_space_ok": "✓ فضای دیسک کافی است",
       "error_analysis_title": "تحلیل خطا",
-      "expired_keys": "⚠️  {count} کلید GPG منقضی‌شده پیدا شد",
       "fix_dependencies_hint": "برای تعمیر وابستگی‌ها `pkmgr fix --auto` را اجرا کنید",
       "lock_found": "⚠️  فایل قفل پیدا شد: {path}",
       "lock_reason_interrupted": "  • عملیات قبلی متوقف شده بود",
@@ -1655,11 +2150,6 @@
       "no_locks": "✓ قفل مدیر بسته‌ای پیدا نشد",
       "no_patterns_matched": "هیچ الگوی خطای شناخته‌شده‌ای مطابقت نداشت",
       "no_recent_errors": "خطای تازه‌ای برای تحلیل پیدا نشد",
-      "pattern_arch": "   • الگوهای Arch: {count}",
-      "pattern_common": "   • الگوهای رایج: {count}",
-      "pattern_debian": "   • الگوهای Debian: {count}",
-      "pattern_fedora": "   • الگوهای Fedora: {count}",
-      "pattern_total": "   • مجموع الگوها: {count}",
       "recovered_automatically": "✅ خطا به‌طور خودکار بازیابی شد",
       "refresh_keys_hint": "برای تازه‌سازی کلیدها `pkmgr fix --auto` را اجرا کنید",
       "success_rate": "   • نرخ موفقیت: {:.0}%",
@@ -1669,7 +2159,8 @@
       "would_refresh_keys": "کلیدهای منقضی‌شده تازه‌سازی می‌شدند",
       "would_remove_locks": "فایل‌های قفل کهنه حذف می‌شدند",
       "error_log_read_failed": "خواندن گزارش خطا ناموفق بود",
-      "error_path_parent_missing": "مسیر آخرین خطا شاخهٔ والد ندارد"
+      "error_path_parent_missing": "مسیر آخرین خطا شاخهٔ والد ندارد",
+      "failed_to_run_command": "اجرای {command} ناموفق بود"
     },
     "remove": {
       "cancelled": "حذف بسته لغو شد",
@@ -1686,9 +2177,7 @@
       "progress": "در حال حذف {package}",
       "scope": "حذف بسته",
       "success": "✅ {package} حذف شد",
-      "summary_failed": "❌ حذف {count} بسته ناموفق بود: {packages}",
-      "summary_header": "📊 خلاصهٔ حذف",
-      "summary_success": "✅ {count} بسته حذف شد: {packages}"
+      "summary_header": "📊 خلاصهٔ حذف"
     },
     "repos": {
       "add_title": "افزودن مخزن",
@@ -1707,7 +2196,6 @@
       "none_configured": "مخزن اضافه‌ای پیکربندی نشده است",
       "not_found": "مخزن «{name}» پیدا نشد",
       "official_title": "مخازن رسمی:",
-      "package_count": "\nبسته‌های در دسترس: {count}",
       "remove_title": "حذف مخزن",
       "status": "{status}",
       "suites": "مجموعه‌ها: {suites}",
@@ -1752,12 +2240,10 @@
     "search": {
       "failed": "❌ جست‌وجو ناموفق بود: {reason}",
       "failure_hint": "💡 اتصال شبکه را بررسی کنید و دوباره تلاش کنید",
-      "found": "✅ {count} بسته پیدا شد:",
       "header": "🔍 در حال جست‌وجوی: {}",
       "info_hint": "💡 برای اطلاعات جزئی، از `pkmgr info <package>` استفاده کنید",
       "installed_suffix": " [نصب‌شده]",
       "manager_create_failed": "ایجاد مدیر بسته ناموفق بود",
-      "more": "... و {count} بستهٔ دیگر",
       "no_results": "⚠️  بسته‌ای مطابق «{query}» پیدا نشد",
       "no_results_hint": "💡 عبارت دیگری را جست‌وجو کنید یا نام بسته را بررسی کنید",
       "repositories": "🔍 در حال جست‌وجو در مخازن {manager}...",
@@ -1967,6 +2453,7 @@
     },
     "update": {
       "all_header": "🔄 در حال به‌روزرسانی همهٔ بسته‌ها",
+      "all_updated": "همه بسته‌ها با موفقیت به‌روزرسانی شدند",
       "error": "❌ به‌روزرسانی ناموفق بود: {reason}",
       "failed": "❌ {message}",
       "failed_error": "به‌روزرسانی ناموفق بود",
@@ -2150,7 +2637,8 @@
       "table": {
         "key": "کلید",
         "value": "مقدار"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "هیچ نسخهٔ مدیریت‌شدهٔ {language} با pkmgr نصب نشده است",
@@ -2203,10 +2691,8 @@
       "binary_not_found": "باینری pkmgr پیدا نشد. مطمئن شوید pkmgr نصب شده و در PATH قرار دارد.",
       "create_hint": "برای ساخت پیوندهای نمادین، 'pkmgr shell setup' را اجرا کنید",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ {count} پیوند نمادین ساخته شد",
       "directory_missing": "شاخهٔ پیوندهای نمادین پیدا نشد",
       "entry": "  🔗 {name}",
-      "found_count": "{count} پیوند نمادین در {path} پیدا شد:",
       "home_not_found": "تعیین شاخهٔ خانگی ناموفق بود",
       "in_path": "✅ {path} در PATH قرار دارد",
       "list_title": "پیوندهای نمادین فرمان‌های زبان",
@@ -2215,11 +2701,11 @@
       "not_in_path": "⚠️  {path} در PATH نیست",
       "remove_title": "🗑️ در حال حذف پیوندهای نمادین فرمان‌های زبان",
       "removed": "  🗑️ {name} حذف شد",
-      "removed_count": "✨ {count} پیوند نمادین حذف شد",
       "replacing_non_link": "  {emoji} {command} (پیوند نمادین نیست؛ جایگزین می‌شود)",
       "replacing_target": "  {emoji} {command} → {path} (مقصد متفاوت است؛ جایگزین می‌شود)",
       "setup_title": "🔗 در حال راه‌اندازی پیوندهای نمادین فرمان‌های زبان",
-      "skipped_count": "ℹ️  از {count} پیوند نمادین موجود گذشت"
+      "create_directory_failed": "ایجاد پوشه ناموفق بود: {path}",
+      "create_failed": "ایجاد پیوند نمادین {link} → {target} ناموفق بود"
     },
     "builtin": {
       "invalid_arity": "مقدار مورد انتظار `--shell completions [SHELL]` یا `--shell init [SHELL]` است",
@@ -2309,7 +2795,7 @@
       "quit_emoji": "Q. ❌ خروج از راهنما",
       "refresh": "R. تازه‌سازی فهرست دستگاه‌ها",
       "refresh_emoji": "R. 🔄 تازه‌سازی فهرست دستگاه‌ها",
-      "select_device": "دستگاه را انتخاب کنید [1-{count}]:",
+      "select_device": "دستگاه را انتخاب کنید [1-{last}]:",
       "title": "راهنمای راه‌اندازی دستگاه USB",
       "title_emoji": "💾 راهنمای راه‌اندازی دستگاه USB"
     },
@@ -2589,13 +3075,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 اندازهٔ کنونی حافظهٔ نهان: {value0} ({value1} ورودی)"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 برآورد پاک‌سازی: {value0}"
         },
@@ -2608,30 +3087,6 @@
         },
         "cleanup": {
           "cancelled": "پاک‌سازی لغو شد"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 اجرای آزمایشی؛ پاک می‌شد: {value0} ({value1} ورودی)",
-                "orphaned": {
-                  "files": "🔍 اجرای آزمایشی؛ {value0} فایل بی‌سرپرست پاک می‌شد ({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ پاک شد: {value0} ({value1} ورودی)",
-          "expired": {
-            "entries": "✅ منقضی‌شده پاک شد: {value0} ({value1} ورودی)"
-          },
-          "stale": {
-            "entries": "✅ کهنه پاک شد: {value0} ({value1} ورودی)"
-          },
-          "orphaned": {
-            "files": "✅ {value0} فایل بی‌سرپرست پاک شد ({value1})"
-          }
         },
         "cleaning_label": "🧹 در حال پاک‌سازی {value0}...",
         "would_remove_label": "  حذف می‌شد: {value0}",
@@ -2669,23 +3124,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  {value0} ورودی منقضی‌شده پیدا شد"
-          },
-          "stale": {
-            "entries": "📅 {value0} ورودی کهنه پیدا شد"
-          }
-        },
         "freeing": {
           "up": "🎯 در حال آزادکردن {value0}..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ با پاک‌سازی {value1} ورودی، {value0} آزاد شد"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2716,26 +3156,8 @@
           "directory": "📁 شاخهٔ حافظهٔ نهان: {value0}",
           "ttl": {
             "settings": "تنظیمات TTL حافظهٔ نهان"
-          },
-          "refreshed": {
-            "entries": "✅ حافظهٔ نهان تازه شد: {value0} ورودی، {value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 اندازهٔ کل: {value0} ({value1} ورودی)"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ ورودی‌های منقضی‌شده: {value0} (قابل پاک‌سازی)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2} ({value3} مورد)",
         "disk": {
           "usage": "استفاده از دیسک",
           "free": "💿 فضای آزاد دیسک: {value0}"
@@ -2797,14 +3219,7 @@
         "ttl_item": "   • {cache_type}: {ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • منقضی پس از: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 ورودی‌های کهنه: {value0} (بدون دسترسی طی {value1})"
-              }
-            }
-          }
+          "after": "   • منقضی پس از: {value0}"
         }
       },
       "mod": {
@@ -2853,39 +3268,16 @@
         "total": {
           "cache": {
             "size": "📊 اندازهٔ کل حافظهٔ نهان: {value0}"
-          },
-          "entries": "📁 تعداد کل ورودی‌ها: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ ورودی‌های منقضی‌شده: {value0} ({:.1}٪)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 ورودی‌های کهنه: {value0} ({:.1}٪)"
           }
         },
         "disk": {
           "free": "{value0} فضای آزاد دیسک: {value1}"
         },
-        "items": "{value0} {value1} {value2} ({value3} مورد)",
         "age": {
           "distribution": "توزیع سن"
         },
-        "entries": "  {value0}: {value1} ورودی ({value2})",
         "access": {
           "patterns": "الگوهای دسترسی"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 بیشترین دسترسی: {value0} ({value1} بار)"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  کمترین دسترسی: {value0} ({value1} بار)"
-          }
         },
         "average": {
           "accesses": {
@@ -3065,11 +3457,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "{value0} هستهٔ CPU در دسترس است"
-            }
-          },
           "low": {
             "available": {
               "memory": "حافظهٔ در دسترس کم است"
@@ -3144,11 +3531,6 @@
             "is": {
               "installed": "GPG نصب شده است"
             },
-            "keys": {
-              "are": {
-                "expired": "{value0} کلید GPG منقضی شده‌اند"
-              }
-            },
             "not": {
               "installed": "GPG نصب نیست"
             }
@@ -3173,9 +3555,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "{value0} مخزن پیکربندی شده است"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3183,11 +3562,6 @@
                   "limit": "حافظهٔ نهان {value0} را استفاده می‌کند ({:.0}٪ از حد مجاز)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "{value0} ورودی حافظهٔ نهان منقضی شده‌اند"
             }
           },
           "configuration": {
@@ -3257,28 +3631,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "{value0} دستگاه ذخیره‌سازی USB شناسایی شد"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "{value0} به‌روزرسانی از داده‌های بستهٔ ذخیره‌شدهٔ {pm} در دسترس است"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3299,18 +3651,6 @@
           "broken": {
             "packages": {
               "detected": "بسته‌های خراب شناسایی شدند"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "{value0} بسته نگه داشته شده‌اند"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "شاخهٔ موقت {value0} فایل دارد"
-              }
             }
           },
           "all": {
@@ -3614,11 +3954,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 در حال اعمال {value0} اصلاح خودکار"
-          }
-        },
         "fixing": "در حال اصلاح: {value0}",
         "skipping": {
           "manual": {
@@ -3755,17 +4090,6 @@
             "summary": "📊 خلاصهٔ بررسی سلامت:"
           }
         },
-        "total": {
-          "checks": "   • مجموع بررسی‌ها: {value0}"
-        },
-        "passed": "   {value0} {value1} موفق",
-        "informational": "   {value0} {value1} اطلاع‌رسانی",
-        "warnings": "   {value0} {value1} هشدار",
-        "errors": "   {value0} {value1} خطا",
-        "critical": "   {value0} {value1} بحرانی",
-        "auto": {
-          "fixable": "   🔧 {value0} قابل‌اصلاح خودکار"
-        },
         "system": {
           "information": "اطلاعات سیستم"
         },
@@ -3773,9 +4097,6 @@
         "kernel": "🐧 هسته: {value0}",
         "hostname": "🏠 نام میزبان: {value0}",
         "uptime": "⏰ مدت کارکرد: {value0}",
-        "cpu": {
-          "cores": "🧠 CPU: {value0} هسته"
-        },
         "memory": "💾 حافظه: {value0} / {value1}",
         "disk": "💿 دیسک: {value0} / {value1}",
         "pkmgr": {
@@ -3841,7 +4162,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "گزارش سلامت سیستم pkmgr",
+          "generated": "ایجادشده: {value}",
+          "findings": "یافته‌ها",
+          "details": "    جزئیات: {value}",
+          "fix": "    راه‌حل: {value}",
+          "property": "ویژگی",
+          "value": "مقدار",
+          "status": "وضعیت",
+          "count": "تعداد",
+          "os": "سیستم‌عامل",
+          "kernel": "هسته",
+          "hostname": "نام میزبان",
+          "uptime": "زمان کارکرد",
+          "cpu": "پردازنده",
+          "memory": "حافظه",
+          "disk": "دیسک",
+          "health_summary": "خلاصهٔ بررسی سلامت",
+          "passed": "✅ موفق",
+          "info": "ℹ️ اطلاعات",
+          "warning": "⚠️ هشدار",
+          "error": "❌ خطا",
+          "critical": "🔴 بحرانی",
+          "auto_fixable": "🔧 قابل رفع خودکار",
+          "cores": "هسته"
+        }
       }
     },
     "isos": {
@@ -3996,11 +4343,6 @@
         "found": {
           "iso": {
             "at": "ISO در این مسیر پیدا شد: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "{value0} ISO قدیمی/تکراری پیدا شد"
-            }
           }
         },
         "delete": {
@@ -4015,13 +4357,6 @@
           "cancelled": "حذف لغو شد"
         },
         "error": "  {value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "{value0} تصویر ISO تأیید شد"
-            }
-          }
-        },
         "deleting": "در حال حذف {value0}",
         "remove_obsolete_iso": "در حال حذف ISO منسوخ {path}",
         "cleanup": {
@@ -5383,11 +5718,6 @@
         "analyzing": {
           "error": {
             "output": "در حال تحلیل خروجی خطا..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "{value0} اصلاح احتمالی پیدا شد"
           }
         },
         "no": {

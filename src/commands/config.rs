@@ -52,7 +52,10 @@ fn list(config: &Config, output: &Output) -> Result<()> {
         flatten_json(&value, "", &mut rows);
         if output.format == OutputFormat::Plain {
             for (key, value) in rows {
-                output.info(&format!("{key} = {value}"));
+                output.info(&crate::common::i18n::text_with(
+                    "commands.config.plain_entry",
+                    &[("key", &key), ("value", &value)],
+                ));
             }
         } else {
             let rows = rows
@@ -87,7 +90,10 @@ fn get(config: &Config, key: &str, output: &Output) -> Result<()> {
     } else {
         let display_value = json_value_text(&value);
         if output.format == OutputFormat::Plain {
-            output.info(&format!("{key} = {display_value}"));
+            output.info(&crate::common::i18n::text_with(
+                "commands.config.plain_entry",
+                &[("key", key), ("value", &display_value)],
+            ));
         } else {
             let headers = [
                 crate::common::i18n::text("commands.config.table.key"),

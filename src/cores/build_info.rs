@@ -57,6 +57,51 @@ fn timestamp_for_epoch(epoch: i64) -> Option<Timestamp> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use jiff::civil::{Date, DateTime, Time};
+
+    fn utc_datetime_for_epoch(epoch: i64) -> Option<DateTime> {
+        let day = epoch.div_euclid(86_400);
+        let second = epoch.rem_euclid(86_400);
+        let date = Date::new(1970, 1, 1)
+            .ok()?
+            .checked_add(jiff::Span::new().days(day))
+            .ok()?;
+        let time = Time::new(
+            (second / 3_600) as i8,
+            ((second % 3_600) / 60) as i8,
+            (second % 60) as i8,
+            0,
+        )
+        .ok()?;
+        Some(date.to_datetime(time))
+    }
+
+    #[test]
+    fn unix_timestamp_round_trips_required_64_bit_epoch_values() {
+        for (epoch, expected) in [
+            (2_147_483_647_i64, "2038-01-19T03:14:07Z"),
+            (2_147_483_648_i64, "2038-01-19T03:14:08Z"),
+            (2_208_988_800_i64, "2040-01-01T00:00:00Z"),
+            (253_402_300_799_i64, "9999-12-31T23:59:59Z"),
+        ] {
+            let parsed_epoch = parse_epoch(&epoch.to_string()).expect("64-bit epoch parses");
+            assert_eq!(parsed_epoch, epoch);
+
+            let datetime = utc_datetime_for_epoch(parsed_epoch).expect("epoch converts to time");
+            let formatted = datetime.strftime("%Y-%m-%dT%H:%M:%SZ").to_string();
+            assert_eq!(formatted, expected);
+            let parsed_datetime = formatted
+                .trim_end_matches('Z')
+                .parse::<DateTime>()
+                .expect("formatted timestamp parses");
+            assert_eq!(parsed_datetime, datetime);
+
+            let serialized = serde_json::to_string(&parsed_epoch).expect("timestamp serializes");
+            let deserialized = serde_json::from_str::<i64>(&serialized)
+                .expect("serialized timestamp deserializes");
+            assert_eq!(deserialized, epoch);
+        }
+    }
 
     #[test]
     fn build_epoch_parser_rejects_invalid_and_overflowing_values() {

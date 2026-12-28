@@ -9,6 +9,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "未知导出格式：{format}",
+    "usb_mounted_at": "挂载于：{path}",
+    "back_to_device_selection": "返回设备选择",
+    "cancel_action": "取消",
+    "select_iso": "选择 ISO [1-{last}]:",
+    "iso_available_versions": "可用版本",
+    "iso_available_flavors": "可用变体",
+    "iso_overview": "概览",
+    "iso_current_version": "当前版本",
+    "iso_download_command": "下载命令",
+    "iso_codename": "代号",
+    "iso_release_date": "发布日期",
+    "iso_type": "类型",
+    "iso_architectures": "架构",
+    "iso_downloaded": "已下载的 ISO",
+    "iso_downloading": "正在下载 ISO：{distribution}",
+    "iso_removing": "正在移除 ISO：{file}",
+    "iso_verifying": "正在验证 ISO：{file}",
+    "iso_verifying_all": "正在验证所有 ISO",
+    "iso_details": "{distribution} 详细信息",
+    "iso_download_url_missing": "没有适用于 {architecture} 架构的下载 URL",
+    "iso_version_missing": "未找到 {distribution} 的版本 {version}",
+    "iso_no_versions": "{distribution} 没有可用版本",
+    "iso_architecture_unavailable": "请求的架构不可用；支持的架构：{available}",
+    "iso_version": "版本",
+    "iso_size": "大小",
+    "iso_category_linux_desktop": "Linux 桌面",
+    "iso_category_linux_server": "Linux 服务器",
+    "iso_category_linux_security": "Linux 安全",
+    "iso_category_linux_utility": "Linux 工具",
+    "iso_category_linux_minimal": "Linux 精简版",
+    "iso_category_linux_specialty": "Linux 专用",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "其他操作系统",
+    "iso_cleaning": "正在清理旧 ISO 文件",
+    "iso_supported_distributions": "支持的 Linux 发行版",
+    "iso_invalid_destination_filename": "ISO 目标文件名无效",
+    "iso_invalid_filename": "ISO 文件名无效",
+    "iso_checksum_missing": "未找到 {file} 的校验和",
+    "profile_template_not_found": "未找到模板“{name}”"
+  },
   "format": {
     "date": "%Y年%B%d日",
     "time": "%H:%M:%S %Z",
@@ -66,6 +109,401 @@
       },
       "terabytes": {
         "other": "{count} 太字节"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "other": "❌ {count} 个软件包安装失败：{packages}"
+        },
+        "summary_success": {
+          "other": "✅ 已安装 {count} 个软件包：{packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "other": "✅ 找到 {count} 个已安装软件包："
+        },
+        "more": {
+          "other": "... 以及另外 {count} 个软件包"
+        },
+        "total": {
+          "other": "📊 共 {count} 个软件包"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "other": "  包含 {count} 个软件包"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "other": "   • {category}：{count} 种模式"
+        },
+        "expired_keys": {
+          "other": "⚠️  找到 {count} 个过期 GPG 密钥"
+        },
+        "pattern_arch": {
+          "other": "   • Arch 模式：{count}"
+        },
+        "pattern_common": {
+          "other": "   • 常见模式：{count}"
+        },
+        "pattern_debian": {
+          "other": "   • Debian 模式：{count}"
+        },
+        "pattern_fedora": {
+          "other": "   • Fedora 模式：{count}"
+        },
+        "pattern_total": {
+          "other": "   • 模式总数：{count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "other": "❌ {count} 个软件包删除失败：{packages}"
+        },
+        "summary_success": {
+          "other": "✅ 已删除 {count} 个软件包：{packages}"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "other": "\n可用软件包：{count}"
+        }
+      },
+      "search": {
+        "found": {
+          "other": "✅ 找到 {count} 个软件包："
+        },
+        "more": {
+          "other": "... 以及另外 {count} 个软件包"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "other": "✨ 已创建 {count} 个符号链接"
+        },
+        "found_count": {
+          "other": "在 {path} 中找到 {count} 个符号链接："
+        },
+        "removed_count": {
+          "other": "✨ 已删除 {count} 个符号链接"
+        },
+        "skipped_count": {
+          "other": "ℹ️  已跳过 {count} 个现有符号链接"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "other": "   • 检查总数：{count}"
+            }
+          },
+          "passed": {
+            "other": "   {emoji} {count} 项通过"
+          },
+          "informational": {
+            "other": "   {emoji} {count} 项提示"
+          },
+          "warnings": {
+            "other": "   {emoji} {count} 项警告"
+          },
+          "errors": {
+            "other": "   {emoji} {count} 项错误"
+          },
+          "critical": {
+            "other": "   {emoji} {count} 项严重问题"
+          },
+          "auto": {
+            "fixable": {
+              "other": "   🔧 {count} 项可自动修复"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "other": "🧠 CPU：{count} 核心"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "other": "🔧 正在应用 {count} 项自动修复"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "other": "已配置 {count} 个仓库"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "other": "{count} 个过期缓存条目"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "other": "检测到 {count} 个 USB 存储设备"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "other": "{pm} 的缓存软件包数据中有 {count} 项可用更新"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "other": "{count} 个软件包被保留"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "other": "临时目录中有 {count} 个文件"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "other": "{count} 个 GPG 密钥已过期"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "other": "有 {count} 个可用 CPU 核心"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "other": "📁 条目总数：{count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "other": "⏰ 过期条目：{count}（{value1}%）"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "other": "📅 陈旧条目：{count}（{value1}%）"
+              }
+            }
+          },
+          "items": {
+            "other": "{value0} {value1} {value2}（{count} 项）"
+          },
+          "entries": {
+            "other": "  {value0}：{count} 个条目（{value2}）"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "other": "🔥 访问最多：{value0}（{count} 次）"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "other": "❄️  访问最少：{value0}（{count} 次）"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "other": "📊 总大小：{value0}（{count} 个条目）"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "other": "⏰ 过期条目：{count}（可清理）"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "other": "📅 陈旧条目：{count}（{value1} 未访问）"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "other": "  {value0} {value1}：{value2}（{count} 项）"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "other": "✅ 缓存已刷新：{count} 个条目，{value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "other": "📊 当前缓存大小：{value0}（{count} 个条目）"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "other": "🔍 演练模式 - 将清理：{value0}（{count} 个条目）"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "other": "🔍 演练模式 - 将清理 {count} 个孤立文件（{value1}）"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "other": "✅ 已清理：{value0}（{count} 个条目）"
+            },
+            "expired": {
+              "entries": {
+                "other": "✅ 已清理过期项：{value0}（{count} 个条目）"
+              }
+            },
+            "stale": {
+              "entries": {
+                "other": "✅ 已清理陈旧项：{value0}（{count} 个条目）"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "other": "✅ 已清理 {count} 个孤立文件（{value1}）"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "other": "🗑️  找到 {count} 个过期条目"
+              }
+            },
+            "stale": {
+              "entries": {
+                "other": "📅 找到 {count} 个陈旧条目"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "other": "✅ 清理 {count} 个条目后释放了 {value0}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "other": "已验证 {count} 个 ISO 映像"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "other": "找到 {count} 个旧版/重复 ISO"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "other": "验证 {count} 个 ISO 映像失败"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "other": "找到 {count} 个可能的修复方案"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1576,9 +2014,7 @@
       "progress": "正在安装 {package}",
       "scope": "软件包安装",
       "success": "✅ 已安装 {package}",
-      "summary_failed": "❌ {count} 个软件包安装失败：{packages}",
-      "summary_header": "📊 安装摘要",
-      "summary_success": "✅ 已安装 {count} 个软件包：{packages}"
+      "summary_header": "📊 安装摘要"
     },
     "list": {
       "available_header": "📋 可用软件包",
@@ -1588,16 +2024,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 示例：",
       "failed": "❌ 列出软件包失败：{reason}",
-      "found_installed": "✅ 找到 {count} 个已安装软件包：",
       "installed_from": "🔍 正在列出 {manager} 中的软件包...",
       "installed_header": "📦 已安装软件包",
       "manager": "软件包管理器：{manager}",
-      "more": "... 以及另外 {count} 个软件包",
       "no_packages": "⚠️  未找到软件包",
       "package": "  📦 {name}（{version}）",
       "package_description": "  📦 {name}（{version}）- {description}",
       "search_hint": "💡 使用 'pkmgr search <query>' 查找指定软件包",
-      "total": "📊 共 {count} 个软件包",
       "verbose_hint": "💡 使用 --verbose 查看全部软件包",
       "manager_create_failed": "创建软件包管理器失败"
     },
@@ -1608,7 +2041,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\n使用以下命令从模板创建配置档：",
       "template": "{name} - {description}",
-      "template_package_count": "  包含 {count} 个软件包",
       "templates_title": "可用配置档模板"
     },
     "recovery": {
@@ -1620,7 +2052,6 @@
       "automatic_recovery_hint": "命令失败时将自动触发错误恢复",
       "broken_dependencies": "⚠️  检测到损坏的依赖",
       "categories_title": "恢复类别",
-      "category_count": "   • {category}：{count} 种模式",
       "check_complete": "✅ 系统恢复检查完成",
       "checking_dependencies": "正在检查损坏的依赖...",
       "checking_disk_space": "正在检查磁盘空间...",
@@ -1632,7 +2063,6 @@
       "database_title": "🔧 恢复模式数据库：",
       "disk_space_ok": "✓ 磁盘空间充足",
       "error_analysis_title": "错误分析",
-      "expired_keys": "⚠️  找到 {count} 个过期 GPG 密钥",
       "fix_dependencies_hint": "运行 'pkmgr fix --auto' 修复依赖",
       "lock_found": "⚠️  找到锁文件：{path}",
       "lock_reason_interrupted": "  • 先前的操作被中断",
@@ -1645,11 +2075,6 @@
       "no_locks": "✓ 未发现软件包管理器锁",
       "no_patterns_matched": "没有匹配的已知错误模式",
       "no_recent_errors": "未找到可供分析的近期错误",
-      "pattern_arch": "   • Arch 模式：{count}",
-      "pattern_common": "   • 常见模式：{count}",
-      "pattern_debian": "   • Debian 模式：{count}",
-      "pattern_fedora": "   • Fedora 模式：{count}",
-      "pattern_total": "   • 模式总数：{count}",
       "recovered_automatically": "✅ 已自动恢复错误",
       "refresh_keys_hint": "运行 'pkmgr fix --auto' 刷新密钥",
       "success_rate": "   • 成功率：{:.0}%",
@@ -1659,7 +2084,8 @@
       "would_refresh_keys": "将刷新过期密钥",
       "would_remove_locks": "将删除陈旧锁文件",
       "error_log_read_failed": "读取错误日志失败",
-      "error_path_parent_missing": "最近错误的路径没有父目录"
+      "error_path_parent_missing": "最近错误的路径没有父目录",
+      "failed_to_run_command": "运行 {command} 失败"
     },
     "remove": {
       "cancelled": "已取消删除软件包",
@@ -1676,9 +2102,7 @@
       "progress": "正在删除 {package}",
       "scope": "软件包删除",
       "success": "✅ 已删除 {package}",
-      "summary_failed": "❌ {count} 个软件包删除失败：{packages}",
-      "summary_header": "📊 删除摘要",
-      "summary_success": "✅ 已删除 {count} 个软件包：{packages}"
+      "summary_header": "📊 删除摘要"
     },
     "repos": {
       "add_title": "正在添加仓库",
@@ -1697,7 +2121,6 @@
       "none_configured": "未配置其他仓库",
       "not_found": "未找到仓库“{name}”",
       "official_title": "官方仓库：",
-      "package_count": "\n可用软件包：{count}",
       "remove_title": "正在删除仓库",
       "status": "{status}",
       "suites": "发行套件：{suites}",
@@ -1742,12 +2165,10 @@
     "search": {
       "failed": "❌ 搜索失败：{reason}",
       "failure_hint": "💡 请检查网络连接后重试",
-      "found": "✅ 找到 {count} 个软件包：",
       "header": "🔍 正在搜索：{}",
       "info_hint": "💡 使用 'pkmgr info <package>' 查看详细信息",
       "installed_suffix": " [已安装]",
       "manager_create_failed": "创建软件包管理器失败",
-      "more": "... 以及另外 {count} 个软件包",
       "no_results": "⚠️  未找到与“{query}”匹配的软件包",
       "no_results_hint": "💡 请尝试其他搜索词或检查软件包名称",
       "repositories": "🔍 正在 {manager} 仓库中搜索...",
@@ -1957,6 +2378,7 @@
     },
     "update": {
       "all_header": "🔄 正在更新所有软件包",
+      "all_updated": "所有软件包已更新",
       "error": "❌ 更新失败：{reason}",
       "failed": "❌ {message}",
       "failed_error": "更新失败",
@@ -2140,7 +2562,8 @@
       "table": {
         "key": "键",
         "value": "值"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "未安装由 pkmgr 管理的 {language} 版本",
@@ -2193,10 +2616,8 @@
       "binary_not_found": "无法找到 pkmgr 二进制程序。请确认 pkmgr 已安装且位于 PATH 中。",
       "create_hint": "运行 'pkmgr shell setup' 创建符号链接",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ 已创建 {count} 个符号链接",
       "directory_missing": "未找到符号链接目录",
       "entry": "  🔗 {name}",
-      "found_count": "在 {path} 中找到 {count} 个符号链接：",
       "home_not_found": "无法确定主目录",
       "in_path": "✅ {path} 位于 PATH 中",
       "list_title": "🔗 语言命令符号链接",
@@ -2205,11 +2626,11 @@
       "not_in_path": "⚠️  {path} 不在 PATH 中",
       "remove_title": "🗑️ 正在删除语言命令符号链接",
       "removed": "  🗑️ 已删除 {name}",
-      "removed_count": "✨ 已删除 {count} 个符号链接",
       "replacing_non_link": "  {emoji} {command}（不是符号链接，正在替换）",
       "replacing_target": "  {emoji} {command} → {path}（目标不同，正在替换）",
       "setup_title": "🔗 正在设置语言命令符号链接",
-      "skipped_count": "ℹ️  已跳过 {count} 个现有符号链接"
+      "create_directory_failed": "创建目录失败：{path}",
+      "create_failed": "创建符号链接失败：{link} → {target}"
     },
     "builtin": {
       "invalid_arity": "应为 `--shell completions [SHELL]` 或 `--shell init [SHELL]`",
@@ -2299,7 +2720,7 @@
       "quit_emoji": "Q. ❌ 退出向导",
       "refresh": "R. 刷新设备列表",
       "refresh_emoji": "R. 🔄 刷新设备列表",
-      "select_device": "选择设备 [1-{count}]：",
+      "select_device": "选择设备 [1-{last}]：",
       "title": "USB 设备设置向导",
       "title_emoji": "💾 USB 设备设置向导"
     },
@@ -2579,13 +3000,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 当前缓存大小：{value0}（{value1} 个条目）"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 预计清理：{value0}"
         },
@@ -2598,30 +3012,6 @@
         },
         "cleanup": {
           "cancelled": "已取消清理"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 演练模式 - 将清理：{value0}（{value1} 个条目）",
-                "orphaned": {
-                  "files": "🔍 演练模式 - 将清理 {value0} 个孤立文件（{value1}）"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ 已清理：{value0}（{value1} 个条目）",
-          "expired": {
-            "entries": "✅ 已清理过期项：{value0}（{value1} 个条目）"
-          },
-          "stale": {
-            "entries": "✅ 已清理陈旧项：{value0}（{value1} 个条目）"
-          },
-          "orphaned": {
-            "files": "✅ 已清理 {value0} 个孤立文件（{value1}）"
-          }
         },
         "cleaning_label": "🧹 正在清理 {value0}...",
         "would_remove_label": "  将删除：{value0}",
@@ -2659,23 +3049,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  找到 {value0} 个过期条目"
-          },
-          "stale": {
-            "entries": "📅 找到 {value0} 个陈旧条目"
-          }
-        },
         "freeing": {
           "up": "🎯 正在释放 {value0}..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ 清理 {value1} 个条目后释放了 {value0}"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2706,26 +3081,8 @@
           "directory": "📁 缓存目录：{value0}",
           "ttl": {
             "settings": "缓存 TTL 设置"
-          },
-          "refreshed": {
-            "entries": "✅ 缓存已刷新：{value0} 个条目，{value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 总大小：{value0}（{value1} 个条目）"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ 过期条目：{value0}（可清理）"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}：{value2}（{value3} 项）",
         "disk": {
           "usage": "磁盘用量",
           "free": "💿 磁盘可用空间：{value0}"
@@ -2787,14 +3144,7 @@
         "ttl_item": "   • {cache_type}：{ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • 陈旧时间：{value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 陈旧条目：{value0}（{value1} 未访问）"
-              }
-            }
-          }
+          "after": "   • 陈旧时间：{value0}"
         }
       },
       "mod": {
@@ -2843,39 +3193,16 @@
         "total": {
           "cache": {
             "size": "📊 缓存总大小：{value0}"
-          },
-          "entries": "📁 条目总数：{value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ 过期条目：{value0}（{:.1}%）"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 陈旧条目：{value0}（{:.1}%）"
           }
         },
         "disk": {
           "free": "{value0} 磁盘可用空间：{value1}"
         },
-        "items": "{value0} {value1} {value2}（{value3} 项）",
         "age": {
           "distribution": "时间分布"
         },
-        "entries": "  {value0}：{value1} 个条目（{value2}）",
         "access": {
           "patterns": "访问模式"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 访问最多：{value0}（{value1} 次）"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  访问最少：{value0}（{value1} 次）"
-          }
         },
         "average": {
           "accesses": {
@@ -3055,11 +3382,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "有 {value0} 个可用 CPU 核心"
-            }
-          },
           "low": {
             "available": {
               "memory": "可用内存不足"
@@ -3134,11 +3456,6 @@
             "is": {
               "installed": "已安装 GPG"
             },
-            "keys": {
-              "are": {
-                "expired": "{value0} 个 GPG 密钥已过期"
-              }
-            },
             "not": {
               "installed": "未安装 GPG"
             }
@@ -3163,9 +3480,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "已配置 {value0} 个仓库"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3173,11 +3487,6 @@
                   "limit": "缓存占用 {value0}（上限的 {:.0}%）"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "{value0} 个过期缓存条目"
             }
           },
           "configuration": {
@@ -3247,28 +3556,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "检测到 {value0} 个 USB 存储设备"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "{pm} 的缓存软件包数据中有 {value0} 项可用更新"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3289,18 +3576,6 @@
           "broken": {
             "packages": {
               "detected": "检测到损坏的软件包"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "{value0} 个软件包被保留"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "临时目录中有 {value0} 个文件"
-              }
             }
           },
           "all": {
@@ -3604,11 +3879,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 正在应用 {value0} 项自动修复"
-          }
-        },
         "fixing": "正在修复：{value0}",
         "skipping": {
           "manual": {
@@ -3745,17 +4015,6 @@
             "summary": "📊 健康检查摘要："
           }
         },
-        "total": {
-          "checks": "   • 检查总数：{value0}"
-        },
-        "passed": "   {value0} {value1} 项通过",
-        "informational": "   {value0} {value1} 项提示",
-        "warnings": "   {value0} {value1} 项警告",
-        "errors": "   {value0} {value1} 项错误",
-        "critical": "   {value0} {value1} 项严重问题",
-        "auto": {
-          "fixable": "   🔧 {value0} 项可自动修复"
-        },
         "system": {
           "information": "系统信息"
         },
@@ -3763,9 +4022,6 @@
         "kernel": "🐧 内核：{value0}",
         "hostname": "🏠 主机名：{value0}",
         "uptime": "⏰ 运行时间：{value0}",
-        "cpu": {
-          "cores": "🧠 CPU：{value0} 核心"
-        },
         "memory": "💾 内存：{value0} / {value1}",
         "disk": "💿 磁盘：{value0} / {value1}",
         "pkmgr": {
@@ -3831,7 +4087,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "pkmgr 系统健康报告",
+          "generated": "生成时间：{value}",
+          "findings": "发现",
+          "details": "    详情：{value}",
+          "fix": "    修复：{value}",
+          "property": "属性",
+          "value": "值",
+          "status": "状态",
+          "count": "数量",
+          "os": "操作系统",
+          "kernel": "内核",
+          "hostname": "主机名",
+          "uptime": "运行时间",
+          "cpu": "CPU",
+          "memory": "内存",
+          "disk": "磁盘",
+          "health_summary": "健康检查摘要",
+          "passed": "✅ 通过",
+          "info": "ℹ️ 信息",
+          "warning": "⚠️ 警告",
+          "error": "❌ 错误",
+          "critical": "🔴 严重",
+          "auto_fixable": "🔧 可自动修复",
+          "cores": "核"
+        }
       }
     },
     "isos": {
@@ -3986,11 +4268,6 @@
         "found": {
           "iso": {
             "at": "在此处找到 ISO：{value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "找到 {value0} 个旧版/重复 ISO"
-            }
           }
         },
         "delete": {
@@ -4005,13 +4282,6 @@
           "cancelled": "已取消删除"
         },
         "error": "{value0}：{error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "已验证 {value0} 个 ISO 映像"
-            }
-          }
-        },
         "deleting": "正在删除 {value0}",
         "remove_obsolete_iso": "正在删除过时的 ISO {path}",
         "cleanup": {
@@ -5373,11 +5643,6 @@
         "analyzing": {
           "error": {
             "output": "正在分析错误输出..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "找到 {value0} 个可能的修复方案"
           }
         },
         "no": {

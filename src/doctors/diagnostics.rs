@@ -58,10 +58,11 @@ impl Diagnostics {
             return Ok(());
         }
 
-        self.output.section(&crate::common::i18n::text_with(
+        self.output.section(&crate::common::i18n::plural(
             "domain.doctors.diagnostics.applying.automatic.fixes",
+            fixable.len() as f64,
             &[(
-                "value0",
+                "count",
                 &self.output.format_count(fixable.len() as u64).to_string(),
             )],
         ));
@@ -405,7 +406,9 @@ fn create_diagnostic_temp_file() -> Result<tempfile::NamedTempFile> {
         .or_else(|| {
             std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join(".local/tmp"))
         })
-        .ok_or_else(|| anyhow::anyhow!("TMPDIR or HOME must be set"))?;
+        .ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text("errors.config.user_directory"))
+        })?;
     let runs = root
         .join(crate::core::build_info::INTERNAL_ORG)
         .join(crate::core::build_info::INTERNAL_NAME)

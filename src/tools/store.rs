@@ -58,9 +58,12 @@ impl ManagedToolStore {
     pub fn forget_after_removal(&self, name: &str, removed_paths: &[PathBuf]) -> Result<()> {
         let name = safe_binary_name(name)?;
         let mut records = self.load()?;
-        let record = records
-            .get(&name)
-            .ok_or_else(|| anyhow::anyhow!("Tool is not recorded as managed by pkmgr"))?;
+        let record = records.get(&name).ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text_with(
+                "commands.tools.not_installed",
+                &[("name", &name)],
+            ))
+        })?;
         if removed_paths.is_empty()
             || removed_paths
                 .iter()
@@ -87,7 +90,12 @@ impl ManagedToolStore {
         } else {
             records
                 .get_mut(&name)
-                .ok_or_else(|| anyhow::anyhow!("Managed tool record disappeared during removal"))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!(crate::common::i18n::text_with(
+                        "commands.tools.not_installed",
+                        &[("name", &name)],
+                    ))
+                })?
                 .paths = remaining;
         }
         self.save(&records)
@@ -121,10 +129,11 @@ impl ManagedToolStore {
     }
 
     fn save(&self, records: &BTreeMap<String, ManagedTool>) -> Result<()> {
-        let parent = self
-            .path
-            .parent()
-            .ok_or_else(|| anyhow::anyhow!("Managed tool data path has no parent"))?;
+        let parent = self.path.parent().ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text(
+                "commands.tools.executable_parent_missing"
+            ))
+        })?;
         fs::create_dir_all(parent).with_context(|| {
             crate::common::i18n::text_with(
                 "domain.tools.store.create_directory",
@@ -160,6 +169,10 @@ impl ManagedToolStore {
                     &[("path", &self.path.display().to_string())],
                 )
             })?;
+            log::info!(
+                target: crate::core::logging::event_ids::TOOL_STORE_SAVED,
+                "Managed tool records saved"
+            );
             Ok(())
         })();
         if result.is_err() {

@@ -459,7 +459,12 @@ impl PackageManager for NativeManager {
         self.ensure_success(self.run(&self.plan(Operation::Install, packages)?).await?)?;
         Ok(InstallResult {
             success: true,
-            message: format!("{} installed packages", self.manager),
+            message: super::package_result_message(
+                crate::common::i18n::current_language(),
+                true,
+                packages,
+                &[],
+            ),
             packages_installed: packages.to_vec(),
         })
     }
@@ -468,7 +473,12 @@ impl PackageManager for NativeManager {
         self.ensure_success(self.run(&self.plan(Operation::Remove, packages)?).await?)?;
         Ok(InstallResult {
             success: true,
-            message: format!("{} removed packages", self.manager),
+            message: super::package_result_message(
+                crate::common::i18n::current_language(),
+                false,
+                packages,
+                &[],
+            ),
             packages_installed: packages.to_vec(),
         })
     }
@@ -485,7 +495,11 @@ impl PackageManager for NativeManager {
         self.ensure_success(self.run(&self.plan(Operation::Upgrade, packages)?).await?)?;
         Ok(InstallResult {
             success: true,
-            message: format!("{} upgraded packages", self.manager),
+            message: super::package_upgrade_message(
+                crate::common::i18n::current_language(),
+                Some(packages),
+                None,
+            ),
             packages_installed: packages.to_vec(),
         })
     }

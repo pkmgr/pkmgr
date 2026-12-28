@@ -370,9 +370,9 @@ impl ErrorFixer {
         let selected = self
             .prompt
             .select("Select the package to install", &labels)?;
-        let package = packages
-            .get(selected)
-            .ok_or_else(|| anyhow::anyhow!("No package was selected"))?;
+        let package = packages.get(selected).ok_or_else(|| {
+            anyhow::anyhow!(crate::common::i18n::text("commands.install.no_packages"))
+        })?;
         if !self.prompt.confirm(&format!(
             "Install {} using {}?",
             package.name,

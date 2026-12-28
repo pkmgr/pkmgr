@@ -12,6 +12,49 @@
       "other"
     ]
   },
+  "messages": {
+    "unknown_export_format": "Невідомий формат експорту: {format}",
+    "usb_mounted_at": "Підключено до: {path}",
+    "back_to_device_selection": "Назад до вибору пристрою",
+    "cancel_action": "Скасувати",
+    "select_iso": "Виберіть ISO [1-{last}]:",
+    "iso_available_versions": "Доступні версії",
+    "iso_available_flavors": "Доступні варіанти",
+    "iso_overview": "Огляд",
+    "iso_current_version": "Поточна версія",
+    "iso_download_command": "Команда завантаження",
+    "iso_codename": "Кодова назва",
+    "iso_release_date": "Дата випуску",
+    "iso_type": "Тип",
+    "iso_architectures": "Архітектури",
+    "iso_downloaded": "Завантажені ISO",
+    "iso_downloading": "Завантаження ISO: {distribution}",
+    "iso_removing": "Видалення ISO: {file}",
+    "iso_verifying": "Перевірка ISO: {file}",
+    "iso_verifying_all": "Перевірка всіх ISO",
+    "iso_details": "Подробиці: {distribution}",
+    "iso_download_url_missing": "Немає URL для завантаження архітектури {architecture}",
+    "iso_version_missing": "Не знайдено версію {version} для {distribution}",
+    "iso_no_versions": "Для {distribution} немає доступних версій",
+    "iso_architecture_unavailable": "Запитана архітектура недоступна; підтримуються: {available}",
+    "iso_version": "Версія",
+    "iso_size": "Розмір",
+    "iso_category_linux_desktop": "Linux для робочого столу",
+    "iso_category_linux_server": "Linux-сервер",
+    "iso_category_linux_security": "Безпека Linux",
+    "iso_category_linux_utility": "Утиліти Linux",
+    "iso_category_linux_minimal": "Мінімальний Linux",
+    "iso_category_linux_specialty": "Спеціалізований Linux",
+    "iso_category_windows": "Windows",
+    "iso_category_bsd": "BSD",
+    "iso_category_other": "Інші ОС",
+    "iso_cleaning": "Очищення старих файлів ISO",
+    "iso_supported_distributions": "Підтримувані дистрибутиви Linux",
+    "iso_invalid_destination_filename": "Некоректна назва цільового файлу ISO",
+    "iso_invalid_filename": "Некоректна назва файлу ISO",
+    "iso_checksum_missing": "Не знайдено контрольну суму для {file}",
+    "profile_template_not_found": "Шаблон «{name}» не знайдено"
+  },
   "format": {
     "date": "%d %B %Y",
     "time": "%H:%M:%S %Z",
@@ -96,6 +139,596 @@
         "few": "{count} терабайти",
         "many": "{count} терабайтів",
         "other": "{count} терабайтів"
+      }
+    },
+    "commands": {
+      "install": {
+        "summary_failed": {
+          "one": "❌ Не вдалося встановити {count} пакунків: {packages}",
+          "few": "❌ Не вдалося встановити {count} пакунків: {packages}",
+          "many": "❌ Не вдалося встановити {count} пакунків: {packages}",
+          "other": "❌ Не вдалося встановити {count} пакунків: {packages}"
+        },
+        "summary_success": {
+          "one": "✅ Встановлено {count} пакунків: {packages}",
+          "few": "✅ Встановлено {count} пакунків: {packages}",
+          "many": "✅ Встановлено {count} пакунків: {packages}",
+          "other": "✅ Встановлено {count} пакунків: {packages}"
+        }
+      },
+      "list": {
+        "found_installed": {
+          "one": "✅ Знайдено встановлені пакунки: {count}",
+          "few": "✅ Знайдено встановлені пакунки: {count}",
+          "many": "✅ Знайдено встановлені пакунки: {count}",
+          "other": "✅ Знайдено встановлені пакунки: {count}"
+        },
+        "more": {
+          "one": "... і ще {count} пакунків",
+          "few": "... і ще {count} пакунків",
+          "many": "... і ще {count} пакунків",
+          "other": "... і ще {count} пакунків"
+        },
+        "total": {
+          "one": "📊 Загалом пакунків: {count}",
+          "few": "📊 Загалом пакунків: {count}",
+          "many": "📊 Загалом пакунків: {count}",
+          "other": "📊 Загалом пакунків: {count}"
+        }
+      },
+      "profile": {
+        "template_package_count": {
+          "one": "  Містить пакунків: {count}",
+          "few": "  Містить пакунків: {count}",
+          "many": "  Містить пакунків: {count}",
+          "other": "  Містить пакунків: {count}"
+        }
+      },
+      "recovery": {
+        "category_count": {
+          "one": "   • {category}: шаблонів {count}",
+          "few": "   • {category}: шаблонів {count}",
+          "many": "   • {category}: шаблонів {count}",
+          "other": "   • {category}: шаблонів {count}"
+        },
+        "expired_keys": {
+          "one": "⚠️  Знайдено прострочених ключів GPG: {count}",
+          "few": "⚠️  Знайдено прострочених ключів GPG: {count}",
+          "many": "⚠️  Знайдено прострочених ключів GPG: {count}",
+          "other": "⚠️  Знайдено прострочених ключів GPG: {count}"
+        },
+        "pattern_arch": {
+          "one": "   • Шаблонів Arch: {count}",
+          "few": "   • Шаблонів Arch: {count}",
+          "many": "   • Шаблонів Arch: {count}",
+          "other": "   • Шаблонів Arch: {count}"
+        },
+        "pattern_common": {
+          "one": "   • Поширених шаблонів: {count}",
+          "few": "   • Поширених шаблонів: {count}",
+          "many": "   • Поширених шаблонів: {count}",
+          "other": "   • Поширених шаблонів: {count}"
+        },
+        "pattern_debian": {
+          "one": "   • Шаблонів Debian: {count}",
+          "few": "   • Шаблонів Debian: {count}",
+          "many": "   • Шаблонів Debian: {count}",
+          "other": "   • Шаблонів Debian: {count}"
+        },
+        "pattern_fedora": {
+          "one": "   • Шаблонів Fedora: {count}",
+          "few": "   • Шаблонів Fedora: {count}",
+          "many": "   • Шаблонів Fedora: {count}",
+          "other": "   • Шаблонів Fedora: {count}"
+        },
+        "pattern_total": {
+          "one": "   • Усього шаблонів: {count}",
+          "few": "   • Усього шаблонів: {count}",
+          "many": "   • Усього шаблонів: {count}",
+          "other": "   • Усього шаблонів: {count}"
+        }
+      },
+      "remove": {
+        "summary_failed": {
+          "one": "❌ Не вдалося видалити пакунків: {count} ({packages})",
+          "few": "❌ Не вдалося видалити пакунків: {count} ({packages})",
+          "many": "❌ Не вдалося видалити пакунків: {count} ({packages})",
+          "other": "❌ Не вдалося видалити пакунків: {count} ({packages})"
+        },
+        "summary_success": {
+          "one": "✅ Видалено пакунків: {count} ({packages})",
+          "few": "✅ Видалено пакунків: {count} ({packages})",
+          "many": "✅ Видалено пакунків: {count} ({packages})",
+          "other": "✅ Видалено пакунків: {count} ({packages})"
+        }
+      },
+      "repos": {
+        "package_count": {
+          "one": "\nДоступно пакунків: {count}",
+          "few": "\nДоступно пакунків: {count}",
+          "many": "\nДоступно пакунків: {count}",
+          "other": "\nДоступно пакунків: {count}"
+        }
+      },
+      "search": {
+        "found": {
+          "one": "✅ Знайдено пакунків: {count}",
+          "few": "✅ Знайдено пакунків: {count}",
+          "many": "✅ Знайдено пакунків: {count}",
+          "other": "✅ Знайдено пакунків: {count}"
+        },
+        "more": {
+          "one": "... і ще {count} пакунків",
+          "few": "... і ще {count} пакунків",
+          "many": "... і ще {count} пакунків",
+          "other": "... і ще {count} пакунків"
+        }
+      }
+    },
+    "shell": {
+      "symlinks": {
+        "created_count": {
+          "one": "✨ Створено символічних посилань: {count}",
+          "few": "✨ Створено символічних посилань: {count}",
+          "many": "✨ Створено символічних посилань: {count}",
+          "other": "✨ Створено символічних посилань: {count}"
+        },
+        "found_count": {
+          "one": "У {path} знайдено символічних посилань: {count}",
+          "few": "У {path} знайдено символічних посилань: {count}",
+          "many": "У {path} знайдено символічних посилань: {count}",
+          "other": "У {path} знайдено символічних посилань: {count}"
+        },
+        "removed_count": {
+          "one": "✨ Видалено символічних посилань: {count}",
+          "few": "✨ Видалено символічних посилань: {count}",
+          "many": "✨ Видалено символічних посилань: {count}",
+          "other": "✨ Видалено символічних посилань: {count}"
+        },
+        "skipped_count": {
+          "one": "ℹ️  Пропущено наявних символічних посилань: {count}",
+          "few": "ℹ️  Пропущено наявних символічних посилань: {count}",
+          "many": "ℹ️  Пропущено наявних символічних посилань: {count}",
+          "other": "ℹ️  Пропущено наявних символічних посилань: {count}"
+        }
+      }
+    },
+    "domain": {
+      "doctors": {
+        "report": {
+          "total": {
+            "checks": {
+              "one": "   • Усього перевірок: {count}",
+              "few": "   • Усього перевірок: {count}",
+              "many": "   • Усього перевірок: {count}",
+              "other": "   • Усього перевірок: {count}"
+            }
+          },
+          "passed": {
+            "one": "   Пройдено: {emoji} {count}",
+            "few": "   Пройдено: {emoji} {count}",
+            "many": "   Пройдено: {emoji} {count}",
+            "other": "   Пройдено: {emoji} {count}"
+          },
+          "informational": {
+            "one": "   Інформаційних: {emoji} {count}",
+            "few": "   Інформаційних: {emoji} {count}",
+            "many": "   Інформаційних: {emoji} {count}",
+            "other": "   Інформаційних: {emoji} {count}"
+          },
+          "warnings": {
+            "one": "   Попереджень: {emoji} {count}",
+            "few": "   Попереджень: {emoji} {count}",
+            "many": "   Попереджень: {emoji} {count}",
+            "other": "   Попереджень: {emoji} {count}"
+          },
+          "errors": {
+            "one": "   Помилок: {emoji} {count}",
+            "few": "   Помилок: {emoji} {count}",
+            "many": "   Помилок: {emoji} {count}",
+            "other": "   Помилок: {emoji} {count}"
+          },
+          "critical": {
+            "one": "   Критичних: {emoji} {count}",
+            "few": "   Критичних: {emoji} {count}",
+            "many": "   Критичних: {emoji} {count}",
+            "other": "   Критичних: {emoji} {count}"
+          },
+          "auto": {
+            "fixable": {
+              "one": "   🔧 Можна виправити автоматично: {count}",
+              "few": "   🔧 Можна виправити автоматично: {count}",
+              "many": "   🔧 Можна виправити автоматично: {count}",
+              "other": "   🔧 Можна виправити автоматично: {count}"
+            }
+          },
+          "cpu": {
+            "cores": {
+              "one": "🧠 Ядра CPU: {count}",
+              "few": "🧠 Ядра CPU: {count}",
+              "many": "🧠 Ядра CPU: {count}",
+              "other": "🧠 Ядра CPU: {count}"
+            }
+          }
+        },
+        "diagnostics": {
+          "applying": {
+            "automatic": {
+              "fixes": {
+                "one": "🔧 Застосування автоматичних виправлень: {count}",
+                "few": "🔧 Застосування автоматичних виправлень: {count}",
+                "many": "🔧 Застосування автоматичних виправлень: {count}",
+                "other": "🔧 Застосування автоматичних виправлень: {count}"
+              }
+            }
+          }
+        },
+        "checker": {
+          "message": {
+            "repositories": {
+              "configured": {
+                "one": "Налаштовано сховищ: {count}",
+                "few": "Налаштовано сховищ: {count}",
+                "many": "Налаштовано сховищ: {count}",
+                "other": "Налаштовано сховищ: {count}"
+              }
+            },
+            "expired": {
+              "cache": {
+                "entries": {
+                  "one": "Прострочених записів кешу: {count}",
+                  "few": "Прострочених записів кешу: {count}",
+                  "many": "Прострочених записів кешу: {count}",
+                  "other": "Прострочених записів кешу: {count}"
+                }
+              }
+            },
+            "usb": {
+              "storage": {
+                "devices": {
+                  "detected": {
+                    "one": "Виявлено пристроїв зберігання USB: {count}",
+                    "few": "Виявлено пристроїв зберігання USB: {count}",
+                    "many": "Виявлено пристроїв зберігання USB: {count}",
+                    "other": "Виявлено пристроїв зберігання USB: {count}"
+                  }
+                }
+              }
+            },
+            "updates": {
+              "available": {
+                "from": {
+                  "pm": {
+                    "s": {
+                      "cached": {
+                        "package": {
+                          "data": {
+                            "one": "У кешованих даних пакунків {pm} доступні оновлення: {count}",
+                            "few": "У кешованих даних пакунків {pm} доступні оновлення: {count}",
+                            "many": "У кешованих даних пакунків {pm} доступні оновлення: {count}",
+                            "other": "У кешованих даних пакунків {pm} доступні оновлення: {count}"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "packages": {
+              "are": {
+                "held": {
+                  "one": "Утримуваних пакунків: {count}",
+                  "few": "Утримуваних пакунків: {count}",
+                  "many": "Утримуваних пакунків: {count}",
+                  "other": "Утримуваних пакунків: {count}"
+                }
+              }
+            },
+            "temp": {
+              "directory": {
+                "has": {
+                  "files": {
+                    "one": "У тимчасовому каталозі файлів: {count}",
+                    "few": "У тимчасовому каталозі файлів: {count}",
+                    "many": "У тимчасовому каталозі файлів: {count}",
+                    "other": "У тимчасовому каталозі файлів: {count}"
+                  }
+                }
+              }
+            },
+            "gpg": {
+              "keys": {
+                "are": {
+                  "expired": {
+                    "one": "Прострочено ключів GPG: {count}",
+                    "few": "Прострочено ключів GPG: {count}",
+                    "many": "Прострочено ключів GPG: {count}",
+                    "other": "Прострочено ключів GPG: {count}"
+                  }
+                }
+              }
+            },
+            "cpu": {
+              "cores": {
+                "available": {
+                  "one": "Доступне ядро CPU: {count}",
+                  "few": "Доступно ядер CPU: {count}",
+                  "many": "Доступно ядер CPU: {count}",
+                  "other": "Доступно ядер CPU: {count}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "caches": {
+        "stats": {
+          "total": {
+            "entries": {
+              "one": "📁 Усього записів: {count}",
+              "few": "📁 Усього записів: {count}",
+              "many": "📁 Усього записів: {count}",
+              "other": "📁 Усього записів: {count}"
+            }
+          },
+          "expired": {
+            "entries": {
+              "1": {
+                "one": "⏰ Прострочені записи: {count} ({value1}%)",
+                "few": "⏰ Прострочені записи: {count} ({value1}%)",
+                "many": "⏰ Прострочені записи: {count} ({value1}%)",
+                "other": "⏰ Прострочені записи: {count} ({value1}%)"
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "1": {
+                "one": "📅 Застарілі записи: {count} ({value1}%)",
+                "few": "📅 Застарілі записи: {count} ({value1}%)",
+                "many": "📅 Застарілі записи: {count} ({value1}%)",
+                "other": "📅 Застарілі записи: {count} ({value1}%)"
+              }
+            }
+          },
+          "items": {
+            "one": "{value0} {value1} {value2} (елементів: {count})",
+            "few": "{value0} {value1} {value2} (елементів: {count})",
+            "many": "{value0} {value1} {value2} (елементів: {count})",
+            "other": "{value0} {value1} {value2} (елементів: {count})"
+          },
+          "entries": {
+            "one": "  {value0}: записів {count} ({value2})",
+            "few": "  {value0}: записів {count} ({value2})",
+            "many": "  {value0}: записів {count} ({value2})",
+            "other": "  {value0}: записів {count} ({value2})"
+          },
+          "most": {
+            "accessed": {
+              "times": {
+                "one": "🔥 Найчастіше використовували: {value0} ({count} разів)",
+                "few": "🔥 Найчастіше використовували: {value0} ({count} разів)",
+                "many": "🔥 Найчастіше використовували: {value0} ({count} разів)",
+                "other": "🔥 Найчастіше використовували: {value0} ({count} разів)"
+              }
+            }
+          },
+          "least": {
+            "accessed": {
+              "times": {
+                "one": "❄️  Найрідше використовували: {value0} ({count} разів)",
+                "few": "❄️  Найрідше використовували: {value0} ({count} разів)",
+                "many": "❄️  Найрідше використовували: {value0} ({count} разів)",
+                "other": "❄️  Найрідше використовували: {value0} ({count} разів)"
+              }
+            }
+          }
+        },
+        "manager": {
+          "total": {
+            "size": {
+              "entries": {
+                "one": "📊 Загальний розмір: {value0} ({count} записів)",
+                "few": "📊 Загальний розмір: {value0} ({count} записів)",
+                "many": "📊 Загальний розмір: {value0} ({count} записів)",
+                "other": "📊 Загальний розмір: {value0} ({count} записів)"
+              }
+            }
+          },
+          "expired": {
+            "entries": {
+              "can": {
+                "be": {
+                  "cleaned": {
+                    "one": "⏰ Прострочені записи: {count} (можна очистити)",
+                    "few": "⏰ Прострочені записи: {count} (можна очистити)",
+                    "many": "⏰ Прострочені записи: {count} (можна очистити)",
+                    "other": "⏰ Прострочені записи: {count} (можна очистити)"
+                  }
+                }
+              }
+            }
+          },
+          "stale": {
+            "entries": {
+              "not": {
+                "accessed": {
+                  "in": {
+                    "one": "📅 Застарілі записи: {count} (без доступу протягом {value1})",
+                    "few": "📅 Застарілі записи: {count} (без доступу протягом {value1})",
+                    "many": "📅 Застарілі записи: {count} (без доступу протягом {value1})",
+                    "other": "📅 Застарілі записи: {count} (без доступу протягом {value1})"
+                  }
+                }
+              }
+            }
+          },
+          "items_label": {
+            "one": "  {value0} {value1}: {value2} (елементів: {count})",
+            "few": "  {value0} {value1}: {value2} (елементів: {count})",
+            "many": "  {value0} {value1}: {value2} (елементів: {count})",
+            "other": "  {value0} {value1}: {value2} (елементів: {count})"
+          },
+          "cache": {
+            "refreshed": {
+              "entries": {
+                "one": "✅ Кеш оновлено: записів {count}, {value1}",
+                "few": "✅ Кеш оновлено: записів {count}, {value1}",
+                "many": "✅ Кеш оновлено: записів {count}, {value1}",
+                "other": "✅ Кеш оновлено: записів {count}, {value1}"
+              }
+            }
+          }
+        },
+        "cleaner": {
+          "current": {
+            "cache": {
+              "size": {
+                "entries": {
+                  "one": "📊 Поточний розмір кешу: {value0} ({count} записів)",
+                  "few": "📊 Поточний розмір кешу: {value0} ({count} записів)",
+                  "many": "📊 Поточний розмір кешу: {value0} ({count} записів)",
+                  "other": "📊 Поточний розмір кешу: {value0} ({count} записів)"
+                }
+              }
+            }
+          },
+          "dry": {
+            "run": {
+              "would": {
+                "clean": {
+                  "entries": {
+                    "one": "🔍 Тестовий запуск — буде очищено: {value0} ({count} записів)",
+                    "few": "🔍 Тестовий запуск — буде очищено: {value0} ({count} записів)",
+                    "many": "🔍 Тестовий запуск — буде очищено: {value0} ({count} записів)",
+                    "other": "🔍 Тестовий запуск — буде очищено: {value0} ({count} записів)"
+                  },
+                  "orphaned": {
+                    "files": {
+                      "one": "🔍 Тестовий запуск — буде очищено осиротілих файлів: {count} ({value1})",
+                      "few": "🔍 Тестовий запуск — буде очищено осиротілих файлів: {count} ({value1})",
+                      "many": "🔍 Тестовий запуск — буде очищено осиротілих файлів: {count} ({value1})",
+                      "other": "🔍 Тестовий запуск — буде очищено осиротілих файлів: {count} ({value1})"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cleaned": {
+            "entries": {
+              "one": "✅ Очищено: {value0} ({count} записів)",
+              "few": "✅ Очищено: {value0} ({count} записів)",
+              "many": "✅ Очищено: {value0} ({count} записів)",
+              "other": "✅ Очищено: {value0} ({count} записів)"
+            },
+            "expired": {
+              "entries": {
+                "one": "✅ Очищено прострочених: {value0} ({count} записів)",
+                "few": "✅ Очищено прострочених: {value0} ({count} записів)",
+                "many": "✅ Очищено прострочених: {value0} ({count} записів)",
+                "other": "✅ Очищено прострочених: {value0} ({count} записів)"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "✅ Очищено застарілих: {value0} ({count} записів)",
+                "few": "✅ Очищено застарілих: {value0} ({count} записів)",
+                "many": "✅ Очищено застарілих: {value0} ({count} записів)",
+                "other": "✅ Очищено застарілих: {value0} ({count} записів)"
+              }
+            },
+            "orphaned": {
+              "files": {
+                "one": "✅ Очищено осиротілих файлів: {count} ({value1})",
+                "few": "✅ Очищено осиротілих файлів: {count} ({value1})",
+                "many": "✅ Очищено осиротілих файлів: {count} ({value1})",
+                "other": "✅ Очищено осиротілих файлів: {count} ({value1})"
+              }
+            }
+          },
+          "found": {
+            "expired": {
+              "entries": {
+                "one": "🗑️  Знайдено прострочених записів: {count}",
+                "few": "🗑️  Знайдено прострочених записів: {count}",
+                "many": "🗑️  Знайдено прострочених записів: {count}",
+                "other": "🗑️  Знайдено прострочених записів: {count}"
+              }
+            },
+            "stale": {
+              "entries": {
+                "one": "📅 Знайдено застарілих записів: {count}",
+                "few": "📅 Знайдено застарілих записів: {count}",
+                "many": "📅 Знайдено застарілих записів: {count}",
+                "other": "📅 Знайдено застарілих записів: {count}"
+              }
+            }
+          },
+          "freed": {
+            "by": {
+              "cleaning": {
+                "entries": {
+                  "one": "✅ Звільнено {value0}, очищено записів: {count}",
+                  "few": "✅ Звільнено {value0}, очищено записів: {count}",
+                  "many": "✅ Звільнено {value0}, очищено записів: {count}",
+                  "other": "✅ Звільнено {value0}, очищено записів: {count}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "isos": {
+        "manager": {
+          "verified": {
+            "iso": {
+              "image": {
+                "s": {
+                  "one": "Перевірено образів ISO: {count}",
+                  "few": "Перевірено образів ISO: {count}",
+                  "many": "Перевірено образів ISO: {count}",
+                  "other": "Перевірено образів ISO: {count}"
+                }
+              }
+            }
+          },
+          "found": {
+            "old": {
+              "duplicate": {
+                "isos": {
+                  "one": "Знайдено старих/дублікатних ISO: {count}",
+                  "few": "Знайдено старих/дублікатних ISO: {count}",
+                  "many": "Знайдено старих/дублікатних ISO: {count}",
+                  "other": "Знайдено старих/дублікатних ISO: {count}"
+                }
+              }
+            }
+          },
+          "verification": {
+            "failed": {
+              "one": "Не вдалося перевірити образи ISO: {count}",
+              "few": "Не вдалося перевірити образи ISO: {count}",
+              "many": "Не вдалося перевірити образи ISO: {count}",
+              "other": "Не вдалося перевірити образи ISO: {count}"
+            }
+          }
+        }
+      },
+      "recoveries": {
+        "analyzer": {
+          "found": {
+            "potential": {
+              "fixes": {
+                "one": "Знайдено можливих виправлень: {count}",
+                "few": "Знайдено можливих виправлень: {count}",
+                "many": "Знайдено можливих виправлень: {count}",
+                "other": "Знайдено можливих виправлень: {count}"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1606,9 +2239,7 @@
       "progress": "Встановлення {package}",
       "scope": "Встановлення пакунків",
       "success": "✅ Встановлено {package}",
-      "summary_failed": "❌ Не вдалося встановити {count} пакунків: {packages}",
-      "summary_header": "📊 Підсумок встановлення",
-      "summary_success": "✅ Встановлено {count} пакунків: {packages}"
+      "summary_header": "📊 Підсумок встановлення"
     },
     "list": {
       "available_header": "📋 Доступні пакунки",
@@ -1618,16 +2249,13 @@
       "example_web": "     pkmgr search web",
       "examples": "💡 Приклади:",
       "failed": "❌ Не вдалося отримати список пакунків: {reason}",
-      "found_installed": "✅ Знайдено встановлені пакунки: {count}",
       "installed_from": "🔍 Отримання списку пакунків із {manager}...",
       "installed_header": "📦 Встановлені пакунки",
       "manager": "Менеджер пакунків: {manager}",
-      "more": "... і ще {count} пакунків",
       "no_packages": "⚠️  Пакунків не знайдено",
       "package": "  📦 {name} ({version})",
       "package_description": "  📦 {name} ({version}) — {description}",
       "search_hint": "💡 Використовуйте 'pkmgr search <query>', щоб знайти потрібні пакунки",
-      "total": "📊 Загалом пакунків: {count}",
       "verbose_hint": "💡 Використовуйте --verbose, щоб побачити всі пакунки",
       "manager_create_failed": "Не вдалося створити менеджер пакунків"
     },
@@ -1638,7 +2266,6 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\nСтворіть профіль із шаблону командою:",
       "template": "{name} — {description}",
-      "template_package_count": "  Містить пакунків: {count}",
       "templates_title": "Доступні шаблони профілів"
     },
     "recovery": {
@@ -1650,7 +2277,6 @@
       "automatic_recovery_hint": "Відновлення після помилок запускається автоматично в разі збою команди",
       "broken_dependencies": "⚠️  Виявлено пошкоджені залежності",
       "categories_title": "Категорії відновлення",
-      "category_count": "   • {category}: шаблонів {count}",
       "check_complete": "✅ Перевірку відновлення системи завершено",
       "checking_dependencies": "Пошук пошкоджених залежностей...",
       "checking_disk_space": "Перевірка місця на диску...",
@@ -1662,7 +2288,6 @@
       "database_title": "🔧 База шаблонів відновлення:",
       "disk_space_ok": "✓ Місця на диску достатньо",
       "error_analysis_title": "Аналіз помилок",
-      "expired_keys": "⚠️  Знайдено прострочених ключів GPG: {count}",
       "fix_dependencies_hint": "Виконайте 'pkmgr fix --auto', щоб відновити залежності",
       "lock_found": "⚠️  Знайдено файл блокування: {path}",
       "lock_reason_interrupted": "  • Попередню операцію перервано",
@@ -1675,11 +2300,6 @@
       "no_locks": "✓ Блокувань менеджера пакунків не знайдено",
       "no_patterns_matched": "Відомих шаблонів помилок не знайдено",
       "no_recent_errors": "Нещодавніх помилок для аналізу не знайдено",
-      "pattern_arch": "   • Шаблонів Arch: {count}",
-      "pattern_common": "   • Поширених шаблонів: {count}",
-      "pattern_debian": "   • Шаблонів Debian: {count}",
-      "pattern_fedora": "   • Шаблонів Fedora: {count}",
-      "pattern_total": "   • Усього шаблонів: {count}",
       "recovered_automatically": "✅ Помилку автоматично усунуто",
       "refresh_keys_hint": "Виконайте 'pkmgr fix --auto', щоб оновити ключі",
       "success_rate": "   • Частка успіху: {:.0}%",
@@ -1689,7 +2309,8 @@
       "would_refresh_keys": "Буде оновлено прострочені ключі",
       "would_remove_locks": "Буде видалено застарілі файли блокування",
       "error_log_read_failed": "Не вдалося прочитати журнал помилок",
-      "error_path_parent_missing": "Шлях останньої помилки не має батьківського каталогу"
+      "error_path_parent_missing": "Шлях останньої помилки не має батьківського каталогу",
+      "failed_to_run_command": "Не вдалося виконати {command}"
     },
     "remove": {
       "cancelled": "Видалення пакунків скасовано",
@@ -1706,9 +2327,7 @@
       "progress": "Видалення {package}",
       "scope": "Видалення пакунків",
       "success": "✅ Видалено {package}",
-      "summary_failed": "❌ Не вдалося видалити пакунків: {count} ({packages})",
-      "summary_header": "📊 Підсумок видалення",
-      "summary_success": "✅ Видалено пакунків: {count} ({packages})"
+      "summary_header": "📊 Підсумок видалення"
     },
     "repos": {
       "add_title": "Додавання сховища",
@@ -1727,7 +2346,6 @@
       "none_configured": "Додаткових сховищ не налаштовано",
       "not_found": "Сховище «{name}» не знайдено",
       "official_title": "Офіційні сховища:",
-      "package_count": "\nДоступно пакунків: {count}",
       "remove_title": "Видалення сховища",
       "status": "{status}",
       "suites": "Серії: {suites}",
@@ -1772,12 +2390,10 @@
     "search": {
       "failed": "❌ Помилка пошуку: {reason}",
       "failure_hint": "💡 Перевірте мережеве підключення та повторіть спробу",
-      "found": "✅ Знайдено пакунків: {count}",
       "header": "🔍 Пошук: {}",
       "info_hint": "💡 Виконайте 'pkmgr info <package>', щоб переглянути докладні відомості",
       "installed_suffix": " [встановлено]",
       "manager_create_failed": "Не вдалося створити менеджер пакунків",
-      "more": "... і ще {count} пакунків",
       "no_results": "⚠️  Пакунків, що відповідають «{query}», не знайдено",
       "no_results_hint": "💡 Спробуйте інший пошуковий запит або перевірте назву пакунка",
       "repositories": "🔍 Пошук у сховищах {manager}...",
@@ -1987,6 +2603,7 @@
     },
     "update": {
       "all_header": "🔄 Оновлення всіх пакунків",
+      "all_updated": "Усі пакунки оновлено",
       "error": "❌ Не вдалося оновити: {reason}",
       "failed": "❌ {message}",
       "failed_error": "Оновлення не вдалося",
@@ -2170,7 +2787,8 @@
       "table": {
         "key": "Ключ",
         "value": "Значення"
-      }
+      },
+      "plain_entry": "{key} = {value}"
     },
     "language": {
       "no_versions": "Керованих pkmgr версій {language} не встановлено",
@@ -2223,10 +2841,8 @@
       "binary_not_found": "Не вдалося знайти бінарний файл pkmgr. Переконайтеся, що pkmgr встановлено та він є в PATH.",
       "create_hint": "Виконайте 'pkmgr shell setup', щоб створити символічні посилання",
       "created": "  {emoji} {command} → {path}",
-      "created_count": "✨ Створено символічних посилань: {count}",
       "directory_missing": "Каталог символічних посилань не знайдено",
       "entry": "  🔗 {name}",
-      "found_count": "У {path} знайдено символічних посилань: {count}",
       "home_not_found": "Не вдалося визначити домашній каталог",
       "in_path": "✅ {path} є в PATH",
       "list_title": "🔗 Символічні посилання команд мов",
@@ -2235,11 +2851,11 @@
       "not_in_path": "⚠️  {path} немає в PATH",
       "remove_title": "🗑️ Видалення символічних посилань команд мов",
       "removed": "  🗑️ Видалено {name}",
-      "removed_count": "✨ Видалено символічних посилань: {count}",
       "replacing_non_link": "  {emoji} {command} (не є символічним посиланням, заміна)",
       "replacing_target": "  {emoji} {command} → {path} (інша ціль, заміна)",
       "setup_title": "🔗 Налаштування символічних посилань команд мов",
-      "skipped_count": "ℹ️  Пропущено наявних символічних посилань: {count}"
+      "create_directory_failed": "Не вдалося створити каталог: {path}",
+      "create_failed": "Не вдалося створити символічне посилання {link} → {target}"
     },
     "builtin": {
       "invalid_arity": "очікується `--shell completions [SHELL]` або `--shell init [SHELL]`",
@@ -2329,7 +2945,7 @@
       "quit_emoji": "Q. ❌ Вийти з майстра",
       "refresh": "R. Оновити список пристроїв",
       "refresh_emoji": "R. 🔄 Оновити список пристроїв",
-      "select_device": "Select device [1-{count}]:",
+      "select_device": "Select device [1-{last}]:",
       "title": "Майстер налаштування пристрою USB",
       "title_emoji": "💾 Майстер налаштування пристрою USB"
     },
@@ -2609,13 +3225,6 @@
             }
           }
         },
-        "current": {
-          "cache": {
-            "size": {
-              "entries": "📊 Поточний розмір кешу: {value0} ({value1} записів)"
-            }
-          }
-        },
         "estimated": {
           "cleanup": "🧹 Орієнтовне очищення: {value0}"
         },
@@ -2628,30 +3237,6 @@
         },
         "cleanup": {
           "cancelled": "Очищення скасовано"
-        },
-        "dry": {
-          "run": {
-            "would": {
-              "clean": {
-                "entries": "🔍 Тестовий запуск — буде очищено: {value0} ({value1} записів)",
-                "orphaned": {
-                  "files": "🔍 Тестовий запуск — буде очищено осиротілих файлів: {value0} ({value1})"
-                }
-              }
-            }
-          }
-        },
-        "cleaned": {
-          "entries": "✅ Очищено: {value0} ({value1} записів)",
-          "expired": {
-            "entries": "✅ Очищено прострочених: {value0} ({value1} записів)"
-          },
-          "stale": {
-            "entries": "✅ Очищено застарілих: {value0} ({value1} записів)"
-          },
-          "orphaned": {
-            "files": "✅ Очищено осиротілих файлів: {value0} ({value1})"
-          }
         },
         "cleaning_label": "🧹 Очищення {value0}...",
         "would_remove_label": "  Буде видалено: {value0}",
@@ -2689,23 +3274,8 @@
             }
           }
         },
-        "found": {
-          "expired": {
-            "entries": "🗑️  Знайдено прострочених записів: {value0}"
-          },
-          "stale": {
-            "entries": "📅 Знайдено застарілих записів: {value0}"
-          }
-        },
         "freeing": {
           "up": "🎯 Звільнення місця: {value0}..."
-        },
-        "freed": {
-          "by": {
-            "cleaning": {
-              "entries": "✅ Звільнено {value0}, очищено записів: {value1}"
-            }
-          }
         },
         "could": {
           "only": {
@@ -2736,26 +3306,8 @@
           "directory": "📁 Каталог кешу: {value0}",
           "ttl": {
             "settings": "Параметри TTL кешу"
-          },
-          "refreshed": {
-            "entries": "✅ Кеш оновлено: записів {value0}, {value1}"
           }
         },
-        "total": {
-          "size": {
-            "entries": "📊 Загальний розмір: {value0} ({value1} записів)"
-          }
-        },
-        "expired": {
-          "entries": {
-            "can": {
-              "be": {
-                "cleaned": "⏰ Прострочені записи: {value0} (можна очистити)"
-              }
-            }
-          }
-        },
-        "items_label": "  {value0} {value1}: {value2} (елементів: {value3})",
         "disk": {
           "usage": "Використання диска",
           "free": "💿 Вільне місце на диску: {value0}"
@@ -2817,14 +3369,7 @@
         "ttl_item": "   • {cache_type}: {ttl}",
         "cleanup_priority_item": "   {priority}. {cache_type}",
         "stale": {
-          "after": "   • Застаріває через: {value0}",
-          "entries": {
-            "not": {
-              "accessed": {
-                "in": "📅 Застарілі записи: {value0} (без доступу протягом {value1})"
-              }
-            }
-          }
+          "after": "   • Застаріває через: {value0}"
         }
       },
       "mod": {
@@ -2873,39 +3418,16 @@
         "total": {
           "cache": {
             "size": "📊 Загальний розмір кешу: {value0}"
-          },
-          "entries": "📁 Усього записів: {value0}"
-        },
-        "expired": {
-          "entries": {
-            "1": "⏰ Прострочені записи: {value0} ({:.1}%)"
-          }
-        },
-        "stale": {
-          "entries": {
-            "1": "📅 Застарілі записи: {value0} ({:.1}%)"
           }
         },
         "disk": {
           "free": "{value0} Вільне місце на диску: {value1}"
         },
-        "items": "{value0} {value1} {value2} (елементів: {value3})",
         "age": {
           "distribution": "Розподіл за віком"
         },
-        "entries": "  {value0}: записів {value1} ({value2})",
         "access": {
           "patterns": "Схеми доступу"
-        },
-        "most": {
-          "accessed": {
-            "times": "🔥 Найчастіше використовували: {value0} ({value1} разів)"
-          }
-        },
-        "least": {
-          "accessed": {
-            "times": "❄️  Найрідше використовували: {value0} ({value1} разів)"
-          }
         },
         "average": {
           "accesses": {
@@ -3085,11 +3607,6 @@
               }
             }
           },
-          "cpu": {
-            "cores": {
-              "available": "Доступно ядер CPU: {value0}"
-            }
-          },
           "low": {
             "available": {
               "memory": "Мало вільної пам’яті"
@@ -3164,11 +3681,6 @@
             "is": {
               "installed": "GPG встановлено"
             },
-            "keys": {
-              "are": {
-                "expired": "Прострочено ключів GPG: {value0}"
-              }
-            },
             "not": {
               "installed": "GPG не встановлено"
             }
@@ -3193,9 +3705,6 @@
               }
             }
           },
-          "repositories": {
-            "configured": "Налаштовано сховищ: {value0}"
-          },
           "cache": {
             "using": {
               "0": {
@@ -3203,11 +3712,6 @@
                   "limit": "Кеш використовує {value0} ({:.0}% обмеження)"
                 }
               }
-            }
-          },
-          "expired": {
-            "cache": {
-              "entries": "Прострочених записів кешу: {value0}"
             }
           },
           "configuration": {
@@ -3277,28 +3781,6 @@
               }
             }
           },
-          "usb": {
-            "storage": {
-              "devices": {
-                "detected": "Виявлено пристроїв зберігання USB: {value0}"
-              }
-            }
-          },
-          "updates": {
-            "available": {
-              "from": {
-                "pm": {
-                  "s": {
-                    "cached": {
-                      "package": {
-                        "data": "У кешованих даних пакунків {pm} доступні оновлення: {value0}"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
           "read": {
             "only": {
               "update": {
@@ -3319,18 +3801,6 @@
           "broken": {
             "packages": {
               "detected": "Виявлено пошкоджені пакунки"
-            }
-          },
-          "packages": {
-            "are": {
-              "held": "Утримуваних пакунків: {value0}"
-            }
-          },
-          "temp": {
-            "directory": {
-              "has": {
-                "files": "У тимчасовому каталозі файлів: {value0}"
-              }
             }
           },
           "all": {
@@ -3634,11 +4104,6 @@
             }
           }
         },
-        "applying": {
-          "automatic": {
-            "fixes": "🔧 Застосування автоматичних виправлень: {value0}"
-          }
-        },
         "fixing": "Виправлення: {value0}",
         "skipping": {
           "manual": {
@@ -3775,17 +4240,6 @@
             "summary": "📊 Підсумок перевірки стану:"
           }
         },
-        "total": {
-          "checks": "   • Усього перевірок: {value0}"
-        },
-        "passed": "   Пройдено: {value0} {value1}",
-        "informational": "   Інформаційних: {value0} {value1}",
-        "warnings": "   Попереджень: {value0} {value1}",
-        "errors": "   Помилок: {value0} {value1}",
-        "critical": "   Критичних: {value0} {value1}",
-        "auto": {
-          "fixable": "   🔧 Можна виправити автоматично: {value0}"
-        },
         "system": {
           "information": "Відомості про систему"
         },
@@ -3793,9 +4247,6 @@
         "kernel": "🐧 Ядро: {value0}",
         "hostname": "🏠 Ім’я хоста: {value0}",
         "uptime": "⏰ Час роботи: {value0}",
-        "cpu": {
-          "cores": "🧠 Ядра CPU: {value0}"
-        },
         "memory": "💾 Пам’ять: {value0} / {value1}",
         "disk": "💿 Диск: {value0} / {value1}",
         "pkmgr": {
@@ -3861,7 +4312,33 @@
         "category_heading": "{emoji} {category}",
         "finding_details": "     {details}",
         "finding_fix": "     {emoji} {fix}",
-        "recommendation": "• {recommendation}"
+        "recommendation": "• {recommendation}",
+        "export": {
+          "title": "Звіт про стан системи pkmgr",
+          "generated": "Створено: {value}",
+          "findings": "ЗНАХІДКИ",
+          "details": "    Подробиці: {value}",
+          "fix": "    Виправлення: {value}",
+          "property": "Властивість",
+          "value": "Значення",
+          "status": "Стан",
+          "count": "Кількість",
+          "os": "ОС",
+          "kernel": "Ядро",
+          "hostname": "Ім’я вузла",
+          "uptime": "Час роботи",
+          "cpu": "ЦП",
+          "memory": "Пам’ять",
+          "disk": "Диск",
+          "health_summary": "Підсумок перевірки стану",
+          "passed": "✅ Успішно",
+          "info": "ℹ️ Інформація",
+          "warning": "⚠️ Попередження",
+          "error": "❌ Помилка",
+          "critical": "🔴 Критично",
+          "auto_fixable": "🔧 Можна виправити автоматично",
+          "cores": "ядер"
+        }
       }
     },
     "isos": {
@@ -4016,11 +4493,6 @@
         "found": {
           "iso": {
             "at": "ISO знайдено тут: {value0}"
-          },
-          "old": {
-            "duplicate": {
-              "isos": "Знайдено старих/дублікатних ISO: {value0}"
-            }
           }
         },
         "delete": {
@@ -4035,13 +4507,6 @@
           "cancelled": "Видалення скасовано"
         },
         "error": "{value0}: {error:#}",
-        "verified": {
-          "iso": {
-            "image": {
-              "s": "Перевірено образів ISO: {value0}"
-            }
-          }
-        },
         "deleting": "Видалення {value0}",
         "remove_obsolete_iso": "видалення застарілого ISO {path}",
         "cleanup": {
@@ -5403,11 +5868,6 @@
         "analyzing": {
           "error": {
             "output": "Аналіз виводу помилки..."
-          }
-        },
-        "found": {
-          "potential": {
-            "fixes": "Знайдено можливих виправлень: {value0}"
           }
         },
         "no": {
