@@ -53,9 +53,115 @@ pipeline {
                     steps {
                         sh '''set -eu
                         test -f .github/trufflehog-exclude.txt
-                        if grep -RhnE -- '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*[^./][^[:space:]]*@' .github/workflows .gitea/workflows .forgejo/workflows 2>/dev/null; then echo 'ERROR: GitHub-family actions must use full SHAs'; exit 1; fi
-                        if grep -RhnE -- '^[[:space:]]*pull_request_target:' .github/workflows .gitea/workflows .forgejo/workflows 2>/dev/null; then echo 'ERROR: pull_request_target is forbidden'; exit 1; fi
-                        if grep -E 'trufflesecurity/trufflehog:latest|aquasec/trivy:0\\.70\\.0' Jenkinsfile | grep -v '@sha256:'; then echo 'ERROR: third-party Jenkins images must be pinned by digest'; exit 1; fi'''
+                        bad=$(grep -RnE '^[[:space:]]*uses:' .github/ .gitea/ .forgejo/ 2>/dev/null | grep -v 'docker://' | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' || true)
+                        if [ -n "$bad" ]; then echo 'ERROR: unpinned actions found (must be 40-character SHAs)'; echo "$bad"; exit 1; fi
+                        if grep -RhnE -- '^[[:space:]]*pull_request_target:' .github/workflows/ .gitea/workflows/ .forgejo/workflows/ 2>/dev/null; then echo 'ERROR: pull_request_target is forbidden'; exit 1; fi
+                        python3 - <<'PY'
+import pathlib
+import re
+import json
+import os
+import subprocess
+import sys
+
+roots = [pathlib.Path(path) for path in (
+    ".github", ".gitea", ".forgejo", ".gitlab-ci.yml",
+    "Jenkinsfile", "docker",
+)]
+files = sorted({
+    file for root in roots
+    if root.exists()
+    for file in ([root] if root.is_file() else root.rglob("*"))
+    if file.is_file()
+})
+refs = []
+compose_files = {
+    file for file in files
+    if re.fullmatch(r"(?:docker-)?compose(?:[-.][^/]+)?\\.ya?ml", file.name)
+}
+for file in compose_files:
+    compose_env = os.environ.copy()
+    if not compose_env.get("PROJECT_TMP_DIR"):
+        temp_root = compose_env.get("TMPDIR") or str(pathlib.Path.home() / ".local" / "tmp")
+        compose_env["PROJECT_TMP_DIR"] = str(pathlib.Path(temp_root) / "pkmgr" / "pkmgr")
+    compose_env.setdefault("PROJECT_IMAGE", "casjaysdev/rust:latest")
+    result = subprocess.run(
+        ["docker", "compose", "--file", str(file), "config", "--format", "json"],
+        capture_output=True, text=True, check=False, env=compose_env,
+    )
+    if result.returncode != 0:
+        print(f"ERROR: cannot normalize Compose file {file}: {result.stderr}")
+        sys.exit(1)
+    config = json.loads(result.stdout)
+    for service in config.get("services", {}).values():
+        if "build" not in service and service.get("image"):
+            refs.append((file, 1, service["image"]))
+for file in files:
+    if file in compose_files:
+        continue
+    if file.name.lower() == "jenkinsfile":
+        for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+            match = re.search(r"docker\\.image\\(['\\\"]([^'\\\"]+)['\\\"]\\)", line)
+            if match:
+                refs.append((file, number, match.group(1)))
+        continue
+    if file.suffix.lower() in {".yml", ".yaml"}:
+        in_gitlab_services = False
+        services_indent = -1
+        for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+            stripped = line.strip()
+            indentation = len(line) - len(line.lstrip())
+            if file.name == ".gitlab-ci.yml":
+                if re.match(r"^\\s*services:\\s*(?:#.*)?$", line):
+                    in_gitlab_services = True
+                    services_indent = indentation
+                    continue
+                if in_gitlab_services and stripped and indentation <= services_indent:
+                    in_gitlab_services = False
+            match = re.match(r"^\\s*image:\\s*([^\\s,#]+)", line)
+            if match:
+                refs.append((file, number, match.group(1).strip("'\\\"")))
+            if file.name == ".gitlab-ci.yml" and in_gitlab_services:
+                match = re.match(r"^\\s*-\\s*name:\\s*([^\\s,#]+)", line)
+                if match:
+                    refs.append((file, number, match.group(1).strip("'\\\"")))
+            match = re.match(r"^\\s*-\\s*uses:\\s*docker://([^\\s#]+)", line)
+            if match:
+                refs.append((file, number, match.group(1).strip("'\\\"")))
+        continue
+    if not (
+        file.name.lower() == "dockerfile"
+        or file.name.lower().startswith("dockerfile.")
+        or file.name.lower().endswith(".dockerfile")
+    ):
+        continue
+    stage_names = set()
+    for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+        stripped = line.strip()
+        if not re.match(r"(?i)^FROM\\s", stripped):
+            continue
+        parts = stripped.split()
+        parts = [part for part in parts[1:] if not part.startswith("--")]
+        if not parts:
+            continue
+        ref = parts[0].strip("'\\\"")
+        if ref.lower() != "scratch" and ref.lower() not in stage_names:
+            refs.append((file, number, ref))
+        if "as" in [part.lower() for part in parts]:
+            index = [part.lower() for part in parts].index("as")
+            if index + 1 < len(parts):
+                stage_names.add(parts[index + 1].lower())
+
+bad = []
+for file, number, ref in refs:
+    allowed = ref == "casjaysdev/rust:latest"
+    if not allowed and not re.search(r"@sha256:[0-9a-fA-F]{64}$", ref):
+        bad.append(f"{file}:{number}: {ref}")
+if bad:
+    print("ERROR: pulled container images must use immutable sha256 digests:")
+    print("\\n".join(bad))
+    sys.exit(1)
+PY'''
                     }
                 }
                 stage('Rust Dependency Audit') {
@@ -74,7 +180,7 @@ pipeline {
                         run_dir="$(mktemp -d "$project_tmp_root/runs/license-XXXXXX")"
                         trap 'rm -r -- "$run_dir"' EXIT
                         "$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo deny check licenses advisories bans sources
-                        "$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -v "$run_dir:/ci-tmp" -w /work "$TOOLCHAIN_IMAGE" cargo about generate --locked about.hbs --output-file /ci-tmp/licenses.generated.md
+                        "$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -v "$run_dir:/ci-tmp" -w /work "$TOOLCHAIN_IMAGE" cargo about generate --locked --all-features about.hbs --output-file /ci-tmp/licenses.generated.md
                         cr="$(printf '\\r')"
                         tr -d "$cr" < "$run_dir/licenses.generated.md" > "$run_dir/licenses.normalized.md"
                         mv "$run_dir/licenses.normalized.md" "$run_dir/licenses.generated.md"
@@ -211,14 +317,16 @@ pipeline {
                 RUST_TOOLCHAIN="$(awk -F '"' '/^channel = / { print $2; exit }' rust-toolchain.toml)"
                 export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
                 export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
-                for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
+                for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd aarch64-unknown-freebsd x86_64-unknown-netbsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
                   case "$TARGET" in
-                    *-unknown-freebsd) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e RUSTUP_TOOLCHAIN="$RUST_TOOLCHAIN" -e TARGET="$TARGET" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'set -eu; SYSROOT="/tmp/pkmgr/pkmgr/freebsd/14.5"; ARCHIVE="$SYSROOT/base.txz"; mkdir -p "$SYSROOT"; curl -fL --retry 3 https://download.freebsd.org/releases/amd64/14.5-RELEASE/base.txz -o "$ARCHIVE"; printf "%s  %s\n" d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a "$ARCHIVE" | sha256sum -c -; tar -xJf "$ARCHIVE" -C "$SYSROOT" ./lib ./usr/include ./usr/lib ./usr/libdata; rustup target add --toolchain "$RUSTUP_TOOLCHAIN" "$TARGET"; rustup component add --toolchain "$RUSTUP_TOOLCHAIN" llvm-tools-preview; CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$SYSROOT" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$SYSROOT\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target "$TARGET"' ;;
+                    *-unknown-freebsd|*-unknown-netbsd) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" bash scripts/build-bsd-release.sh "$TARGET" "$VERSION" "$COMMIT_ID" "$BUILD_EPOCH" ;;
                     *-unknown-linux-musl|*-pc-windows-*) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e "CFLAGS_aarch64_pc_windows_gnullvm=-target aarch64-windows-gnu" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
                     *) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e "CFLAGS_aarch64_pc_windows_gnullvm=-target aarch64-windows-gnu" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
                   esac
                   case "$TARGET" in
                     x86_64-unknown-freebsd) ARTIFACT="$PROJECT_NAME-freebsd-amd64"; BIN=pkmgr ;;
+                    aarch64-unknown-freebsd) ARTIFACT="$PROJECT_NAME-freebsd-arm64"; BIN=pkmgr ;;
+                    x86_64-unknown-netbsd) ARTIFACT="$PROJECT_NAME-netbsd-amd64"; BIN=pkmgr ;;
                     x86_64-unknown-linux-musl) ARTIFACT="$PROJECT_NAME-linux-amd64"; BIN=pkmgr ;;
                     aarch64-unknown-linux-musl) ARTIFACT="$PROJECT_NAME-linux-arm64"; BIN=pkmgr ;;
                     x86_64-pc-windows-gnu) ARTIFACT="$PROJECT_NAME-windows-amd64.exe"; BIN=pkmgr.exe ;;

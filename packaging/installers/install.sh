@@ -44,6 +44,7 @@ case "$(uname -s)" in
   Linux*) platform=linux ;;
   Darwin*) platform=darwin ;;
   FreeBSD*) platform=freebsd ;;
+  NetBSD*) platform=netbsd ;;
   *) __fail "unsupported operating system: $(uname -s)" ;;
 esac
 
@@ -53,7 +54,7 @@ case "$(uname -m)" in
   *) __fail "unsupported architecture: $(uname -m)" ;;
 esac
 
-if [[ "$platform" == freebsd && "$arch" != amd64 ]]; then
+if [[ "$platform" == netbsd && "$arch" != amd64 ]]; then
   __fail "unsupported release artifact: ${platform}-${arch}"
 fi
 
@@ -99,7 +100,9 @@ __download() {
 __download "$release_url/sha256.txt" "$manifest" || __fail 'could not download release SHA-256 manifest'
 __download "$release_url/$artifact" "$binary" || __fail "could not download release artifact $artifact"
 
-expected_hash=$(awk -v name="$artifact" '$2 == name { print $1; count++ } END { if (count != 1) exit 1 }' "$manifest") || __fail "SHA-256 manifest has no unique entry for $artifact"
+expected_hash=$(awk -v name="$artifact" \
+  '$2 == name { print $1; count++ } END { if (count != 1) exit 1 }' \
+  "$manifest") || __fail "SHA-256 manifest has no unique entry for $artifact"
 [[ "$expected_hash" =~ ^[[:xdigit:]]{64}$ ]] || __fail "invalid SHA-256 entry for $artifact"
 if command -v sha256sum >/dev/null 2>&1; then
   actual_hash=$(sha256sum "$binary" | awk '{print $1}')

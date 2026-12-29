@@ -23,7 +23,7 @@ BINDIR ?= $(PROJECT_TMP_DIR)/rust/bin
 RELDIR ?= $(PROJECT_TMP_DIR)/rust/release
 
 TARGET ?= x86_64-unknown-linux-musl
-TARGETS ?= x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin
+TARGETS ?= x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd aarch64-unknown-freebsd x86_64-unknown-netbsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin
 MACOS_SDKROOT ?= $(shell xcrun --sdk macosx --show-sdk-path 2>/dev/null)
 MACOS_SDK_DOCKER_ARGS = $(if $(strip $(MACOS_SDKROOT)),-v "$(MACOS_SDKROOT)":/opt/MacOSX.sdk:ro -e SDKROOT=/opt/MacOSX.sdk)
 DOCKER_MEM ?= 8g
@@ -121,7 +121,7 @@ test:
 	cargo clippy --workspace --all-targets --all-features -- -D warnings; \
 	cargo audit; \
 	cargo deny check licenses advisories bans sources; \
-	cargo about generate --locked about.hbs --output-file "$$run_dir/licenses.generated.md"; \
+	cargo about generate --locked --all-features about.hbs --output-file "$$run_dir/licenses.generated.md"; \
 	cr=$$(printf "\\r"); \
 	tr -d "$$cr" < "$$run_dir/licenses.generated.md" > "$$run_dir/licenses.normalized.md"; \
 	mv "$$run_dir/licenses.normalized.md" "$$run_dir/licenses.generated.md"; \
@@ -140,9 +140,11 @@ release:
 	@mkdir -p "$(RELDIR)"
 	$(CARGO_DOCKER) sh -c 'set -eu; \
 	case " $(TARGETS) " in *-apple-darwin*) if [ ! -d "$${SDKROOT:-}" ]; then echo "macOS release targets need an Apple SDK; set MACOS_SDKROOT to a mounted MacOSX.sdk directory" >&2; exit 1; fi ;; esac; \
-	case " $(TARGETS) " in *-unknown-freebsd*) rustup target add --toolchain "$(RUST_TOOLCHAIN)" x86_64-unknown-freebsd; rustup component add --toolchain "$(RUST_TOOLCHAIN)" llvm-tools-preview ;; esac; \
-	freebsd_sysroot="$(PROJECT_TMP_DIR)/freebsd/14.5"; freebsd_archive="$(PROJECT_TMP_DIR)/freebsd/14.5/base.txz"; \
-	case " $(TARGETS) " in *-unknown-freebsd*) mkdir -p "$$freebsd_sysroot"; if [ ! -s "$$freebsd_archive" ]; then curl -fL --retry 3 https://download.freebsd.org/releases/amd64/14.5-RELEASE/base.txz -o "$$freebsd_archive"; fi; printf "%s  %s\\n" d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a4 "$$freebsd_archive" | sha256sum -c -; tar -xJf "$$freebsd_archive" -C "$$freebsd_sysroot" ./lib ./usr/include ./usr/lib ./usr/libdata ;; esac; \
+	case " $(TARGETS) " in *-unknown-freebsd*|*-unknown-netbsd*) rustup target add --toolchain "$(RUST_TOOLCHAIN)" x86_64-unknown-freebsd aarch64-unknown-freebsd x86_64-unknown-netbsd; rustup component add --toolchain "$(RUST_TOOLCHAIN)" llvm-tools-preview ;; esac; \
+	freebsd_amd64_sysroot="$(PROJECT_TMP_DIR)/freebsd/amd64/14.5"; freebsd_arm64_sysroot="$(PROJECT_TMP_DIR)/freebsd/arm64/14.5"; netbsd_sysroot="$(PROJECT_TMP_DIR)/netbsd/amd64/10.2"; \
+	case " $(TARGETS) " in *x86_64-unknown-freebsd*) mkdir -p "$$freebsd_amd64_sysroot"; archive="$$freebsd_amd64_sysroot/base.txz"; if [ ! -s "$$archive" ]; then curl -fL --retry 3 https://download.freebsd.org/releases/amd64/14.5-RELEASE/base.txz -o "$$archive"; fi; printf "%s  %s\\n" d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a4 "$$archive" | sha256sum -c -; tar -xJf "$$archive" -C "$$freebsd_amd64_sysroot" ./lib ./usr/include ./usr/lib ./usr/libdata ;; esac; \
+	case " $(TARGETS) " in *aarch64-unknown-freebsd*) mkdir -p "$$freebsd_arm64_sysroot"; archive="$$freebsd_arm64_sysroot/base.txz"; if [ ! -s "$$archive" ]; then curl -fL --retry 3 https://download.freebsd.org/releases/arm64/aarch64/14.5-RELEASE/base.txz -o "$$archive"; fi; printf "%s  %s\\n" 4b7a61ed4ddbd598b5048d5800898ba0d43dcba4cdb12ba58302e0202eaa26aa "$$archive" | sha256sum -c -; tar -xJf "$$archive" -C "$$freebsd_arm64_sysroot" ./lib ./usr/include ./usr/lib ./usr/libdata ;; esac; \
+	case " $(TARGETS) " in *-unknown-netbsd*) mkdir -p "$$netbsd_sysroot"; archive="$$netbsd_sysroot/base.tar.xz"; comp_archive="$$netbsd_sysroot/comp.tar.xz"; if [ ! -s "$$archive" ]; then curl -fL --retry 3 https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/amd64/binary/sets/base.tar.xz -o "$$archive"; fi; if [ ! -s "$$comp_archive" ]; then curl -fL --retry 3 https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/amd64/binary/sets/comp.tar.xz -o "$$comp_archive"; fi; printf "%s  %s\\n" 03e0876550f050776349cf487f73f313c9bad634bec1bcbf22ef0b297d1af61db587a3f08693adad2936adfa3663c6510e7d12a46fb806652cf904eb33c490be "$$archive" | sha512sum -c -; printf "%s  %s\\n" 9163f96f57e98e8de219034a5c74f5e3502385a8168f4da667408f98921f8bf4e4919775ccd06e3ea33ed93149c62b01f724f2d81bcf7e057ac0d8bfc5a4d51b "$$comp_archive" | sha512sum -c -; tar -xJf "$$archive" -C "$$netbsd_sysroot" ./lib ./usr/lib; tar -xJf "$$comp_archive" -C "$$netbsd_sysroot" ;; esac; \
 	export CC_aarch64_pc_windows_gnullvm="/app/packaging/toolchains/zig-clang.sh"; \
 	export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"; \
 	for target in $(TARGETS); do \
@@ -150,13 +152,18 @@ release:
 	    *-unknown-linux-musl|*-pc-windows-gnu|aarch64-pc-windows-gnullvm) \
 	      cargo --config .cargo/release-paths.toml zigbuild --release --target "$$target" ;; \
 	    *-unknown-freebsd) \
-	      CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$$freebsd_sysroot" VERSION="$(VERSION)" COMMIT_ID="$(COMMIT_ID)" BUILD_EPOCH="$(BUILD_EPOCH)" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$$freebsd_sysroot\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target "$$target" ;; \
+	      case "$$target" in x86_64-*) arch=amd64; triple=x86_64; rust_target=x86_64 ;; aarch64-*) arch=arm64; triple=aarch64; rust_target=aarch64 ;; esac; sysroot="$(PROJECT_TMP_DIR)/freebsd/$$arch/14.5"; \
+	      env "CC_$${rust_target}_unknown_freebsd=clang" "CFLAGS_$${rust_target}_unknown_freebsd=--target=$${triple}-unknown-freebsd14.5 --sysroot=$$sysroot" VERSION="$(VERSION)" COMMIT_ID="$(COMMIT_ID)" BUILD_EPOCH="$(BUILD_EPOCH)" cargo --config .cargo/release-paths.toml --config "target.$$target.linker=\"clang\"" --config "target.$$target.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=$${triple}-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$$sysroot\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target "$$target" ;; \
+	    x86_64-unknown-netbsd) \
+	      CC_x86_64_unknown_netbsd=clang CFLAGS_x86_64_unknown_netbsd="--target=x86_64-unknown-netbsd --sysroot=$$netbsd_sysroot" VERSION="$(VERSION)" COMMIT_ID="$(COMMIT_ID)" BUILD_EPOCH="$(BUILD_EPOCH)" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-netbsd.linker=\"clang\"" --config "target.x86_64-unknown-netbsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-netbsd\",\"-C\",\"link-arg=--sysroot=$$netbsd_sysroot\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target "$$target" ;; \
 	    *) cargo --config .cargo/release-paths.toml zigbuild --release --target "$$target" ;; \
 	  esac; \
 	  case "$$target" in \
 	    x86_64-unknown-linux-musl) artifact="$(PROJECT_NAME)-linux-amd64" ;; \
 	    aarch64-unknown-linux-musl) artifact="$(PROJECT_NAME)-linux-arm64" ;; \
 	    x86_64-unknown-freebsd) artifact="$(PROJECT_NAME)-freebsd-amd64" ;; \
+	    aarch64-unknown-freebsd) artifact="$(PROJECT_NAME)-freebsd-arm64" ;; \
+	    x86_64-unknown-netbsd) artifact="$(PROJECT_NAME)-netbsd-amd64" ;; \
 	    x86_64-pc-windows-gnu) artifact="$(PROJECT_NAME)-windows-amd64.exe" ;; \
 	    aarch64-pc-windows-gnullvm) artifact="$(PROJECT_NAME)-windows-arm64.exe" ;; \
 	    x86_64-apple-darwin) artifact="$(PROJECT_NAME)-darwin-amd64" ;; \
@@ -170,10 +177,8 @@ release:
 	    *-unknown-linux-musl) \
 	      linkage=$$(ldd "$$binary_path" 2>&1) || true; printf '%s\n' "$$linkage"; \
 	      printf '%s\n' "$$linkage" | grep -qiE "not a dynamic executable|statically linked|not a valid dynamic program" ;; \
-	    *-unknown-freebsd) \
-	      llvm_objdump="$$(rustc --print sysroot)/lib/rustlib/$$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; \
-	      test -x "$$llvm_objdump"; freebsd_headers=$$("$$llvm_objdump" -p "$$binary_path" | grep -E "^[[:space:]]*(NEEDED|INTERP)([[:space:]]|$$)" || true); \
-	      if [ -n "$$freebsd_headers" ]; then echo "Unexpected dynamic ELF metadata in FreeBSD binary: $$freebsd_headers" >&2; exit 1; fi ;; \
+	    *-unknown-freebsd|*-unknown-netbsd) \
+	      bash scripts/check-bsd-linkage.sh "$$target" "$$binary_path" ;; \
 	    *-apple-darwin) \
 	      llvm_objdump="$$(rustc --print sysroot)/lib/rustlib/$$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; \
 	      test -x "$$llvm_objdump"; linkage=$$("$$llvm_objdump" --macho --dylibs-used "$$binary_path"); \

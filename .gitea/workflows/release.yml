@@ -31,6 +31,10 @@ jobs:
             artifact: linux-arm64
           - target: x86_64-unknown-freebsd
             artifact: freebsd-amd64
+          - target: aarch64-unknown-freebsd
+            artifact: freebsd-arm64
+          - target: x86_64-unknown-netbsd
+            artifact: netbsd-amd64
           - target: x86_64-pc-windows-gnu
             artifact: windows-amd64.exe
           - target: aarch64-pc-windows-gnullvm
@@ -64,7 +68,7 @@ jobs:
           if [ '${{ matrix.target }}' = x86_64-unknown-freebsd ]; then prepare_freebsd_sysroot; fi
           case "${{ matrix.target }}" in
             *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target '${{ matrix.target }}' ;;
-            *-unknown-freebsd) CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$FREEBSD_SYSROOT" VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$FREEBSD_SYSROOT\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target x86_64-unknown-freebsd ;;
+            *-unknown-freebsd|*-unknown-netbsd) bash scripts/build-bsd-release.sh '${{ matrix.target }}' "$VERSION" "${COMMIT_ID:-}" "$BUILD_EPOCH" ;;
             *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target '${{ matrix.target }}' ;;
           esac
           mkdir -p binaries
@@ -149,11 +153,11 @@ jobs:
             rustup target add --toolchain "$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" x86_64-unknown-freebsd
             rustup component add --toolchain "$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" llvm-tools-preview
           }
-          for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
+          for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd aarch64-unknown-freebsd x86_64-unknown-netbsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
             if [ "$TARGET" = x86_64-unknown-freebsd ]; then prepare_freebsd_sysroot; fi
             case "$TARGET" in
               *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
-              *-unknown-freebsd) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config 'target.x86_64-unknown-freebsd.linker="clang"' --config "target.x86_64-unknown-freebsd.rustflags=['-C','target-feature=+crt-static','-C','link-arg=--target=x86_64-unknown-freebsd14.5','-C','link-arg=--sysroot=$FREEBSD_SYSROOT','-C','link-arg=-fuse-ld=lld','-C','link-arg=-static']" build --release --target x86_64-unknown-freebsd ;;
+              *-unknown-freebsd|*-unknown-netbsd) bash scripts/build-bsd-release.sh "$TARGET" "$VERSION" "${COMMIT_ID:-}" "$BUILD_EPOCH" ;;
               *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
             esac
           done

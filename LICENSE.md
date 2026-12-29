@@ -1507,7 +1507,6 @@ THE SOFTWARE.
 
 ### Used by
 
-- mio 0.8.11 (https://github.com/tokio-rs/mio)
 - mio 1.2.6 (https://github.com/tokio-rs/mio)
 ## MIT License
 
@@ -1767,6 +1766,7 @@ DEALINGS IN THE SOFTWARE.
 - fs2 0.4.3 (https://github.com/danburkert/fs2-rs)
 - heck 0.5.0 (https://github.com/withoutboats/heck)
 - is_executable 1.0.6 (https://github.com/fitzgen/is_executable)
+- unicode-segmentation 1.14.0 (https://github.com/unicode-rs/unicode-segmentation)
 - unicode-width 0.2.3 (https://github.com/unicode-rs/unicode-width)
 ## MIT License
 
@@ -2050,6 +2050,7 @@ DEALINGS IN THE SOFTWARE.
 - lock_api 0.4.14 (https://github.com/Amanieu/parking_lot)
 - parking_lot 0.12.5 (https://github.com/Amanieu/parking_lot)
 - parking_lot_core 0.9.12 (https://github.com/Amanieu/parking_lot)
+- rustc_version 0.4.1 (https://github.com/djc/rustc-version-rs)
 ## MIT License
 
 Copyright (c) 2016 Tomasz Miąsko
@@ -2960,6 +2961,64 @@ DEALINGS IN THE SOFTWARE.
 - zeroize_derive 1.5.0 (https://github.com/RustCrypto/utils)
 ## MIT License
 
+Copyright (c) 2020 Olivier Goffart <ogoffart@sixtyfps.io>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+### Used by
+
+- document-features 0.2.12 (https://github.com/slint-ui/document-features)
+## MIT License
+
+Copyright (c) 2020 Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+### Used by
+
+- litrs 1.1.0 (https://github.com/LukasKalbertodt/litrs)
+## MIT License
+
 Copyright (c) 2020-2025 The RustCrypto Project Developers
 
 Permission is hereby granted, free of charge, to any
@@ -3739,6 +3798,33 @@ SOFTWARE.
 
 MIT License
 
+Copyright (c) 2025 rutrum
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+### Used by
+
+- convert_case 0.10.0 (https://github.com/rutrum/convert-case)
+## MIT License
+
+MIT License
+
 Copyright (c) <year> <copyright holders>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
@@ -3935,7 +4021,7 @@ SOFTWARE.
 
 ### Used by
 
-- crossterm 0.27.0 (https://github.com/crossterm-rs/crossterm)
+- crossterm 0.29.0 (https://github.com/crossterm-rs/crossterm)
 - crossterm_winapi 0.9.1 (https://github.com/crossterm-rs/crossterm-winapi)
 ## MIT License
 
@@ -3988,6 +4074,7 @@ DEALINGS IN THE SOFTWARE.
 - rustix 0.38.44 (https://github.com/bytecodealliance/rustix)
 - rustix 1.1.7 (https://github.com/bytecodealliance/rustix)
 - rustversion 1.0.23 (https://github.com/dtolnay/rustversion)
+- semver 1.0.28 (https://github.com/dtolnay/semver)
 - serde 1.0.230 (https://github.com/serde-rs/serde)
 - serde_core 1.0.230 (https://github.com/serde-rs/serde)
 - serde_derive 1.0.230 (https://github.com/serde-rs/serde)
@@ -4327,6 +4414,35 @@ SOFTWARE.
 ### Used by
 
 - aws-lc-sys 0.48.0 (https://github.com/aws/aws-lc-rs)
+## MIT License
+
+The MIT License (MIT)
+
+Copyright (c) 2016 Jelte Fennema
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+### Used by
+
+- derive_more-impl 2.1.1 (https://github.com/JelteF/derive_more)
+- derive_more 2.1.1 (https://github.com/JelteF/derive_more)
 ## MIT License
 
 The MIT License (MIT)

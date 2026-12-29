@@ -1,6 +1,15 @@
 use serde_json::Value;
 
 #[test]
+fn cargo_metadata_keeps_the_unspecified_official_site_empty() {
+    let manifest = include_str!("../Cargo.toml");
+    assert!(
+        manifest.contains("homepage = \"\""),
+        "Cargo homepage must remain empty when no official site is declared"
+    );
+}
+
+#[test]
 fn official_site_uses_only_the_first_site_file_line() {
     let build_script = include_str!("../build.rs");
     assert!(
@@ -18,6 +27,41 @@ fn macos_release_uses_the_project_toolchain_container() {
 }
 
 #[test]
+fn every_release_provider_builds_the_pinned_toolchains_bsd_targets() {
+    let targets = [
+        "x86_64-unknown-freebsd",
+        "aarch64-unknown-freebsd",
+        "x86_64-unknown-netbsd",
+    ];
+    let toolchain = include_str!("../rust-toolchain.toml");
+    let installer = include_str!("../packaging/installers/install.sh");
+
+    for target in targets {
+        assert!(
+            toolchain.contains(target),
+            "pinned toolchain must include {target}"
+        );
+        for (provider, workflow) in [
+            ("GitHub", include_str!("../.github/workflows/release.yml")),
+            ("Gitea", include_str!("../.gitea/workflows/release.yml")),
+            ("Forgejo", include_str!("../.forgejo/workflows/release.yml")),
+            ("GitLab", include_str!("../.gitlab-ci.yml")),
+            ("Jenkins", include_str!("../Jenkinsfile")),
+        ] {
+            assert!(workflow.contains(target), "{provider} must build {target}");
+            assert!(
+                workflow.contains("scripts/build-bsd-release.sh"),
+                "{provider} must use the checksummed BSD build procedure"
+            );
+        }
+    }
+
+    assert!(installer.contains("NetBSD*) platform=netbsd"));
+    assert!(installer.contains("\"$platform\" == netbsd && \"$arch\" != amd64"));
+    assert!(include_str!("../Cargo.toml").contains("crossterm = \"0.29\""));
+}
+
+#[test]
 fn runtime_images_upgrade_vulnerable_busybox_packages() {
     for file in ["Dockerfile", "Dockerfile.dev"] {
         let dockerfile = match file {
@@ -26,7 +70,7 @@ fn runtime_images_upgrade_vulnerable_busybox_packages() {
             _ => unreachable!(),
         };
         let runtime = dockerfile
-            .split_once("FROM alpine:latest")
+            .split_once("FROM alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e")
             .map(|(_, runtime)| runtime)
             .unwrap_or_else(|| panic!("{file} must have an Alpine runtime stage"));
 
@@ -343,6 +387,10 @@ fn every_provider_runs_the_complete_test_suite_without_fail_fast() {
             config.contains("cargo test --workspace --all-features --no-fail-fast"),
             "{provider} must run all workspace tests without fail-fast"
         );
+        assert!(
+            config.contains("cargo about generate --locked --all-features"),
+            "{provider} must check license attribution with all features"
+        );
     }
 }
 
@@ -385,7 +433,7 @@ fn release_path_config_sets_static_link_flags_for_every_static_target() {
 }
 
 #[test]
-fn outbound_tls_uses_only_aws_lc_with_post_quantum_preference() {
+fn outbound_tls_uses_only_aws_lc_and_default_hybrid_preference() {
     let manifest = include_str!("../Cargo.toml");
     let main = include_str!("../src/main.rs");
     let client = include_str!("../src/utils/http_client.rs");
@@ -402,7 +450,7 @@ fn outbound_tls_uses_only_aws_lc_with_post_quantum_preference() {
     }
     assert!(!manifest.contains("rustls-tls-native-roots"));
     assert!(manifest.contains("aws_lc_rs"));
-    assert!(manifest.contains("prefer-post-quantum"));
+    assert!(!manifest.contains("prefer-post-quantum"));
     assert!(!manifest.contains("ring"));
     assert!(main.contains("aws_lc_rs::default_provider()"));
     assert!(main.contains("install_default()"));

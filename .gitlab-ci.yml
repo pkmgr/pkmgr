@@ -35,7 +35,7 @@ lint:
       mkdir -p "$project_tmp_root/runs"
       run_dir="$(mktemp -d "$project_tmp_root/runs/license-XXXXXX")"
       trap 'rm -r -- "$run_dir"' EXIT
-      cargo about generate --locked about.hbs --output-file "$run_dir/licenses.generated.md"
+      cargo about generate --locked --all-features about.hbs --output-file "$run_dir/licenses.generated.md"
       cr=$(printf '\r')
       tr -d "$cr" < "$run_dir/licenses.generated.md" > "$run_dir/licenses.normalized.md"
       mv "$run_dir/licenses.normalized.md" "$run_dir/licenses.generated.md"
@@ -85,22 +85,129 @@ secret-scan:
 
 workflow-policy:
   stage: security
-  image: casjaysdev/rust:latest
+  image: docker:27.5.1-cli@sha256:851f91d241214e7c6db86513b270d58776379aacc5eb9c4a87e5b47115e3065c
+  before_script:
+    - apk add --no-cache bash python3
   script:
     - |
-      if grep -RhnE -- '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*[^./][^[:space:]]*@' .github/workflows .gitea/workflows .forgejo/workflows 2>/dev/null; then
-        echo 'ERROR: GitHub-family actions must use full 40-character SHAs'
+      set -euo pipefail
+      bad=$(grep -RnE '^[[:space:]]*uses:' .github/ .gitea/ .forgejo/ 2>/dev/null | grep -vE 'uses:[[:space:]]*(\./|docker://)' | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' || true)
+      if [[ -n "$bad" ]]; then
+        echo 'ERROR: unpinned actions found (must be 40-character SHAs)'
+        echo "$bad"
         exit 1
       fi
-      if grep -RhnE -- '^[[:space:]]*pull_request_target:' .github/workflows .gitea/workflows .forgejo/workflows 2>/dev/null; then
+      if grep -RhnE -- '^[[:space:]]*pull_request_target:' .github/workflows/ .gitea/workflows/ .forgejo/workflows/ 2>/dev/null; then
         echo 'ERROR: pull_request_target is forbidden'
         exit 1
       fi
-      if grep -E '^[[:space:]]*(image:|-[[:space:]]*name:)' .gitlab-ci.yml | grep -vE '@sha256:[0-9a-f]{64}|casjaysdev/rust:latest'; then
-        echo 'ERROR: third-party GitLab images and services must be pinned by digest'
-        exit 1
-      fi
       if ! test -f .github/trufflehog-exclude.txt; then echo 'ERROR: required truffleHog exclusion file is missing'; exit 1; fi
+      python3 - <<'PY'
+      import pathlib
+      import re
+      import json
+      import os
+      import subprocess
+      import sys
+
+      roots = [pathlib.Path(path) for path in (
+          ".github", ".gitea", ".forgejo", ".gitlab-ci.yml",
+          "Jenkinsfile", "docker",
+      )]
+      files = sorted({
+          file for root in roots
+          if root.exists()
+          for file in ([root] if root.is_file() else root.rglob("*"))
+          if file.is_file()
+      })
+      refs = []
+      compose_files = {
+          file for file in files
+          if re.fullmatch(r"(?:docker-)?compose(?:[-.][^/]+)?\.ya?ml", file.name)
+      }
+      for file in compose_files:
+          compose_env = os.environ.copy()
+          if not compose_env.get("PROJECT_TMP_DIR"):
+              temp_root = compose_env.get("TMPDIR") or str(pathlib.Path.home() / ".local" / "tmp")
+              compose_env["PROJECT_TMP_DIR"] = str(pathlib.Path(temp_root) / "pkmgr" / "pkmgr")
+          compose_env.setdefault("PROJECT_IMAGE", "casjaysdev/rust:latest")
+          result = subprocess.run(
+              ["docker", "compose", "--file", str(file), "config", "--format", "json"],
+              capture_output=True, text=True, check=False, env=compose_env,
+          )
+          if result.returncode != 0:
+              print(f"ERROR: cannot normalize Compose file {file}: {result.stderr}")
+              sys.exit(1)
+          config = json.loads(result.stdout)
+          for service in config.get("services", {}).values():
+              if "build" not in service and service.get("image"):
+                  refs.append((file, 1, service["image"]))
+      for file in files:
+          if file in compose_files:
+              continue
+          if file.name.lower() == "jenkinsfile":
+              for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+                  match = re.search(r"\bdocker\.image\(\s*(['\"])([^'\"]+)\1\s*\)", line)
+                  if match:
+                      refs.append((file, number, match.group(2)))
+              continue
+          if file.suffix.lower() in {".yml", ".yaml"}:
+              in_gitlab_services = False
+              services_indent = -1
+              for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+                  stripped = line.strip()
+                  indentation = len(line) - len(line.lstrip())
+                  if file.name == ".gitlab-ci.yml":
+                      if re.match(r"^\s*services:\s*(?:#.*)?$", line):
+                          in_gitlab_services = True
+                          services_indent = indentation
+                          continue
+                      if in_gitlab_services and stripped and indentation <= services_indent:
+                          in_gitlab_services = False
+                  match = re.match(r"^\s*image:\s*([^\s,#]+)", line)
+                  if match:
+                      refs.append((file, number, match.group(1).strip("'\"")))
+                  if file.name == ".gitlab-ci.yml" and in_gitlab_services:
+                      match = re.match(r"^\s*-\s*name:\s*([^\s,#]+)", line)
+                      if match:
+                          refs.append((file, number, match.group(1).strip("'\"")))
+                  match = re.match(r"^\s*-\s*uses:\s*docker://([^\s#]+)", line)
+                  if match:
+                      refs.append((file, number, match.group(1).strip("'\"")))
+              continue
+          if not (
+              file.name.lower() == "dockerfile"
+              or file.name.lower().startswith("dockerfile.")
+              or file.name.lower().endswith(".dockerfile")
+          ):
+              continue
+          stage_names = set()
+          for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+              stripped = line.strip()
+              if not re.match(r"(?i)^FROM\s", stripped):
+                  continue
+              parts = stripped.split()
+              parts = [part for part in parts[1:] if not part.startswith("--")]
+              if not parts:
+                  continue
+              ref = parts[0].strip("'\"")
+              if ref.lower() != "scratch" and ref.lower() not in stage_names:
+                  refs.append((file, number, ref))
+              if "as" in [part.lower() for part in parts]:
+                  index = [part.lower() for part in parts].index("as")
+                  if index + 1 < len(parts):
+                      stage_names.add(parts[index + 1].lower())
+
+      bad = []
+      for file, number, ref in refs:
+          allowed = ref == "casjaysdev/rust:latest"
+          if not allowed and not re.search(r"@sha256:[0-9a-fA-F]{64}$", ref):
+              bad.append(f"{file}:{number}: {ref}")
+      if bad:
+          print("ERROR: pulled container images must use immutable sha256 digests:")
+          print("\n".join(bad))
+          sys.exit(1)
+      PY
 
 vuln-scan:
   stage: security
@@ -243,16 +350,18 @@ release:
         rustup component add --toolchain "$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" llvm-tools-preview
       }
       prepare_freebsd_sysroot
-      for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
+      for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd aarch64-unknown-freebsd x86_64-unknown-netbsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
         case "$TARGET" in
           *-unknown-linux-musl|*-pc-windows-*) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
-          *-unknown-freebsd) CC_x86_64_unknown_freebsd=clang CFLAGS_x86_64_unknown_freebsd="--target=x86_64-unknown-freebsd14.5 --sysroot=$FREEBSD_SYSROOT" VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml --config "target.x86_64-unknown-freebsd.linker=\"clang\"" --config "target.x86_64-unknown-freebsd.rustflags=[\"-C\",\"target-feature=+crt-static\",\"-C\",\"link-arg=--target=x86_64-unknown-freebsd14.5\",\"-C\",\"link-arg=--sysroot=$FREEBSD_SYSROOT\",\"-C\",\"link-arg=-fuse-ld=lld\",\"-C\",\"link-arg=-static\"]" build --release --target x86_64-unknown-freebsd ;;
+          *-unknown-freebsd|*-unknown-netbsd) bash scripts/build-bsd-release.sh "$TARGET" "$VERSION" "${COMMIT_ID:-}" "$BUILD_EPOCH" ;;
           *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
         esac
         case "$TARGET" in
         x86_64-unknown-linux-musl) ARTIFACT="$CI_PROJECT_NAME-linux-amd64"; BIN=pkmgr ;;
         aarch64-unknown-linux-musl) ARTIFACT="$CI_PROJECT_NAME-linux-arm64"; BIN=pkmgr ;;
         x86_64-unknown-freebsd) ARTIFACT="$CI_PROJECT_NAME-freebsd-amd64"; BIN=pkmgr ;;
+        aarch64-unknown-freebsd) ARTIFACT="$CI_PROJECT_NAME-freebsd-arm64"; BIN=pkmgr ;;
+        x86_64-unknown-netbsd) ARTIFACT="$CI_PROJECT_NAME-netbsd-amd64"; BIN=pkmgr ;;
         x86_64-pc-windows-gnu) ARTIFACT="$CI_PROJECT_NAME-windows-amd64.exe"; BIN=pkmgr.exe ;;
         aarch64-pc-windows-gnullvm) ARTIFACT="$CI_PROJECT_NAME-windows-arm64.exe"; BIN=pkmgr.exe ;;
         x86_64-apple-darwin) ARTIFACT="$CI_PROJECT_NAME-darwin-amd64"; BIN=pkmgr ;;
@@ -309,6 +418,10 @@ release:
           url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-linux-arm64
         - name: FreeBSD amd64
           url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-freebsd-amd64
+        - name: FreeBSD arm64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-freebsd-arm64
+        - name: NetBSD amd64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-netbsd-amd64
         - name: Windows amd64
           url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME/$CI_COMMIT_TAG/$CI_PROJECT_NAME-windows-amd64.exe
         - name: Windows arm64

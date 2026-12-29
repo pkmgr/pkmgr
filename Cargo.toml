@@ -7,6 +7,7 @@ authors = ["Jason Hempstead <jason@casjaysdev.pro>"]
 description = "CasjaysDev Package Manager - Universal package manager with one consistent interface"
 license = "MIT"
 repository = "https://github.com/pkmgr/pkmgr"
+homepage = ""
 readme = "README.md"
 keywords = ["package-manager", "universal", "cli"]
 categories = ["command-line-utilities", "development-tools"]
@@ -40,14 +41,14 @@ tempfile = "3.8"
 indicatif = "0.18.6"
 dialoguer = "0.11"
 reqwest = { version = "0.12", features = ["json", "stream", "rustls-tls-webpki-roots-no-provider", "blocking"], default-features = false }
-rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 sha2 = "0.10"
 futures-util = "0.3"
 tar = "0.4"
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 bzip2-rs = "0.1.2"
-crossterm = "0.27"
+crossterm = "0.29"
 libc = "0.2"
 fs2 = "0.4"
 hostname = "0.3"

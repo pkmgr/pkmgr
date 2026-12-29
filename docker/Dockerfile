@@ -23,7 +23,7 @@ RUN test -n "$PROJECT_ORG" && test -n "$PROJECT_NAME" && \
     mkdir -p /out && \
     cp "target/$TARGET/release/$PROJECT_NAME" "/out/$PROJECT_NAME"
 
-FROM alpine:latest
+FROM alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 ARG PROJECT_ORG
 ARG PROJECT_NAME

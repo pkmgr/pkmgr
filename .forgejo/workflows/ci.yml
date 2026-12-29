@@ -39,7 +39,7 @@ jobs:
           mkdir -p "$project_tmp_root/runs"
           run_dir="$(mktemp -d "$project_tmp_root/runs/license-XXXXXX")"
           trap 'rm -r -- "$run_dir"' EXIT
-          cargo about generate --locked about.hbs --output-file "$run_dir/licenses.generated.md"
+          cargo about generate --locked --all-features about.hbs --output-file "$run_dir/licenses.generated.md"
           cr=$(printf '\r')
           tr -d "$cr" < "$run_dir/licenses.generated.md" > "$run_dir/licenses.normalized.md"
           mv "$run_dir/licenses.normalized.md" "$run_dir/licenses.generated.md"
@@ -106,16 +106,127 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Verify action pins and safe triggers
+      - name: Verify all third-party actions are pinned to a 40-char SHA
         run: |
-          set -euo pipefail
-          bad=0
-          while IFS= read -r line; do
-            ref=$(printf '%s' "$line" | sed -E 's/.*uses:[[:space:]]*([^[:space:]#]+).*/\1/')
-            case "$ref" in ./*) continue ;; */*@*) sha=${ref#*@}; if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::UNPINNED: $line"; bad=1; fi ;; esac
-          done < <(grep -rhnE -- '^[[:space:]]*-?[[:space:]]*uses:' .github/workflows/ .gitea/workflows/ .forgejo/workflows/ 2>/dev/null || true)
-          if grep -RhnE -- '^[[:space:]]*pull_request_target:' .github/workflows/ .gitea/workflows/ .forgejo/workflows/ 2>/dev/null; then echo '::error::pull_request_target is forbidden'; bad=1; fi
-          if (( bad )); then exit 1; fi
+          set -eo pipefail
+          bad=$(grep -RnE '^[[:space:]]*uses:' .github/ .gitea/ .forgejo/ 2>/dev/null | grep -vE 'uses:[[:space:]]*(\./|docker://)' | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' || true)
+          if grep -RhnE -- '^[[:space:]]*pull_request_target:' .github/workflows/ .gitea/workflows/ .forgejo/workflows/ 2>/dev/null; then
+            echo '::error::pull_request_target is forbidden'
+            exit 1
+          fi
+          if [[ -n "$bad" ]]; then
+            echo "::error::Unpinned actions found (must be 40-char SHAs):"
+            echo "$bad"
+            exit 1
+          fi
+      - name: Verify pulled container images are digest-pinned
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import json
+          import os
+          import subprocess
+          import sys
+
+          roots = [pathlib.Path(path) for path in (
+              ".github", ".gitea", ".forgejo", ".gitlab-ci.yml",
+              "Jenkinsfile", "docker",
+          )]
+          files = sorted({
+              file for root in roots
+              if root.exists()
+              for file in ([root] if root.is_file() else root.rglob("*"))
+              if file.is_file()
+          })
+          refs = []
+          compose_files = {
+              file for file in files
+              if re.fullmatch(r"(?:docker-)?compose(?:[-.][^/]+)?\.ya?ml", file.name)
+          }
+          for file in compose_files:
+              compose_env = os.environ.copy()
+              if not compose_env.get("PROJECT_TMP_DIR"):
+                  temp_root = compose_env.get("TMPDIR") or str(pathlib.Path.home() / ".local" / "tmp")
+                  compose_env["PROJECT_TMP_DIR"] = str(pathlib.Path(temp_root) / "pkmgr" / "pkmgr")
+              compose_env.setdefault("PROJECT_IMAGE", "casjaysdev/rust:latest")
+              result = subprocess.run(
+                  ["docker", "compose", "--file", str(file), "config", "--format", "json"],
+                  capture_output=True, text=True, check=False, env=compose_env,
+              )
+              if result.returncode != 0:
+                  print(f"::error::Cannot normalize Compose file {file}: {result.stderr}")
+                  sys.exit(1)
+              config = json.loads(result.stdout)
+              for service in config.get("services", {}).values():
+                  if "build" not in service and service.get("image"):
+                      refs.append((file, 1, service["image"]))
+          for file in files:
+              if file in compose_files:
+                  continue
+              if file.name.lower() == "jenkinsfile":
+                  for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+                      match = re.search(r"\bdocker\.image\(\s*(['\"])([^'\"]+)\1\s*\)", line)
+                      if match:
+                          refs.append((file, number, match.group(2)))
+                  continue
+              if file.suffix.lower() in {".yml", ".yaml"}:
+                  in_gitlab_services = False
+                  services_indent = -1
+                  for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+                      stripped = line.strip()
+                      indentation = len(line) - len(line.lstrip())
+                      if file.name == ".gitlab-ci.yml":
+                          if re.match(r"^\s*services:\s*(?:#.*)?$", line):
+                              in_gitlab_services = True
+                              services_indent = indentation
+                              continue
+                          if in_gitlab_services and stripped and indentation <= services_indent:
+                              in_gitlab_services = False
+                      match = re.match(r"^\s*image:\s*([^\s,#]+)", line)
+                      if match:
+                          refs.append((file, number, match.group(1).strip("'\"")))
+                      if file.name == ".gitlab-ci.yml" and in_gitlab_services:
+                          match = re.match(r"^\s*-\s*name:\s*([^\s,#]+)", line)
+                          if match:
+                              refs.append((file, number, match.group(1).strip("'\"")))
+                      match = re.match(r"^\s*-\s*uses:\s*docker://([^\s#]+)", line)
+                      if match:
+                          refs.append((file, number, match.group(1).strip("'\"")))
+                  continue
+              if not (
+                  file.name.lower() == "dockerfile"
+                  or file.name.lower().startswith("dockerfile.")
+                  or file.name.lower().endswith(".dockerfile")
+              ):
+                  continue
+              stage_names = set()
+              for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+                  stripped = line.strip()
+                  if not re.match(r"(?i)^FROM\s", stripped):
+                      continue
+                  parts = stripped.split()
+                  parts = [part for part in parts[1:] if not part.startswith("--")]
+                  if not parts:
+                      continue
+                  ref = parts[0].strip("'\"")
+                  if ref.lower() != "scratch" and ref.lower() not in stage_names:
+                      refs.append((file, number, ref))
+                  if "as" in [part.lower() for part in parts]:
+                      index = [part.lower() for part in parts].index("as")
+                      if index + 1 < len(parts):
+                          stage_names.add(parts[index + 1].lower())
+
+          bad = []
+          for file, number, ref in refs:
+              allowed = ref == "casjaysdev/rust:latest"
+              if not allowed and not re.search(r"@sha256:[0-9a-fA-F]{64}$", ref):
+                  bad.append(f"{file}:{number}: {ref}")
+          if bad:
+              print("::error::Pulled container images must use immutable sha256 digests:")
+              print("\n".join(bad))
+              sys.exit(1)
+          PY
       - name: Verify truffleHog exclusion file
         run: test -f .github/trufflehog-exclude.txt
 
