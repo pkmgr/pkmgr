@@ -613,6 +613,21 @@ fn toolchain_docker_commands_preserve_requested_build_metadata() {
 }
 
 #[test]
+fn docker_runner_toolchain_bootstrap_bypasses_image_entrypoint() {
+    let docker_runner = include_str!("../scripts/docker-run.sh");
+    let bootstrap = docker_runner
+        .split_once("if [[ -z \"$toolchain_path\" ]]; then")
+        .and_then(|(_, rest)| rest.split_once("\ndocker_args=()"))
+        .map(|(bootstrap, _)| bootstrap)
+        .expect("docker-run must have an explicit toolchain bootstrap block");
+
+    assert!(
+        bootstrap.contains("--entrypoint \"\""),
+        "toolchain bootstrap must bypass the image entrypoint for non-root execution"
+    );
+}
+
+#[test]
 fn every_provider_names_the_static_target_for_release_path_remapping() {
     for (provider, config) in [
         ("GitHub", include_str!("../.github/workflows/ci.yml")),

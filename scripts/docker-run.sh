@@ -30,6 +30,7 @@ if [[ -z "$toolchain_path" ]]; then
     --user "$(id -u):$(id -g)" \
     -v "$rustup_home:/tmp/rustup-cache" \
     -e HOME=/tmp \
+    --entrypoint "" \
     "$PROJECT_IMAGE" sh -c 'cp -R /usr/local/share/rustup/. /tmp/rustup-cache/'
 fi
 
