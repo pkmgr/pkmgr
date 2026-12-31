@@ -13,6 +13,18 @@ pipeline {
         JENKINS_RELEASE_CREDENTIAL_ID = 'github-release-token'
     }
     stages {
+        stage('Prepare project temp paths') {
+            steps {
+                script {
+                    def projectOrg = sh(script: "sed -n 's/^project_org:[[:space:]]*//p' IDEA.md | head -n 1", returnStdout: true).trim()
+                    def internalName = sh(script: "sed -n 's/^internal_name:[[:space:]]*//p' IDEA.md | head -n 1", returnStdout: true).trim()
+                    def tempRoot = env.TMPDIR?.trim() ?: "${env.HOME}/.local/tmp"
+                    env.PROJECT_TMP_DIR = "${tempRoot}/${projectOrg}/${internalName}"
+                    env.CARGO_TARGET_DIR = "${env.PROJECT_TMP_DIR}/rust/target"
+                    sh 'mkdir -p "$PROJECT_TMP_DIR/rust/cargo/registry" "$PROJECT_TMP_DIR/rust/cargo/git" "$PROJECT_TMP_DIR/rust/rustup" "$PROJECT_TMP_DIR/rust/sccache" "$CARGO_TARGET_DIR"'
+                }
+            }
+        }
         stage('Lint') {
             when { not { triggeredBy 'TimerTrigger' } }
             steps {
@@ -35,6 +47,28 @@ pipeline {
                 COMMIT_ID="$(git rev-parse --short=7 HEAD)"
                 if [ -n "$TAG_NAME" ]; then VERSION="${TAG_NAME#[vV]}"; fi
                 "$PWD/scripts/docker-run.sh" --rm -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl'''
+            }
+        }
+        stage('Build BSD targets') {
+            when { not { triggeredBy 'TimerTrigger' } }
+            matrix {
+                axes {
+                    axis {
+                        name 'BSD_TARGET'
+                        values 'x86_64-unknown-freebsd', 'aarch64-unknown-freebsd', 'x86_64-unknown-netbsd'
+                    }
+                }
+                stages {
+                    stage('Build BSD release target and verify linkage') {
+                        steps {
+                            sh '''BUILD_EPOCH="$(date -u +%s)"
+                            VERSION="$(git rev-parse --short=7 HEAD)"
+                            COMMIT_ID="$(git rev-parse --short=7 HEAD)"
+                            if [ -n "$TAG_NAME" ]; then VERSION="${TAG_NAME#[vV]}"; fi
+                            "$PWD/scripts/docker-run.sh" --rm -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" bash scripts/build-bsd-release.sh "$BSD_TARGET" "$VERSION" "$COMMIT_ID" "$BUILD_EPOCH"'''
+                        }
+                    }
+                }
             }
         }
         stage('Security') {
@@ -205,7 +239,7 @@ PY'''
                         VERSION="$(git rev-parse --short=7 HEAD)"
                         DISTRIBUTION_LICENSE="$(sed -n 's/^distribution_license:[[:space:]]*//p' IDEA.md | head -n 1)"
                         if [ -z "$DISTRIBUTION_LICENSE" ]; then DISTRIBUTION_LICENSE=GPL-3.0-or-later; fi
-                        docker buildx build --load --platform linux/amd64 \
+                        docker buildx build --pull --no-cache --load --platform linux/amd64 \
                           --annotation "manifest:maintainer=$PROJECT_ORG" \
                           --annotation "manifest:org.opencontainers.image.vendor=$PROJECT_ORG" \
                           --annotation "manifest:org.opencontainers.image.authors=$PROJECT_ORG" \
@@ -322,12 +356,12 @@ PY'''
                 VERSION="${TAG_NAME#[vV]}"
                 RUST_TOOLCHAIN="$(awk -F '"' '/^channel = / { print $2; exit }' rust-toolchain.toml)"
                 export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
-                export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+                export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu -fno-sanitize=undefined"
                 for TARGET in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-unknown-freebsd aarch64-unknown-freebsd x86_64-unknown-netbsd x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin; do
                   case "$TARGET" in
                     *-unknown-freebsd|*-unknown-netbsd) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" bash scripts/build-bsd-release.sh "$TARGET" "$VERSION" "$COMMIT_ID" "$BUILD_EPOCH" ;;
-                    *-unknown-linux-musl|*-pc-windows-*) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e "CFLAGS_aarch64_pc_windows_gnullvm=-target aarch64-windows-gnu" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
-                    *) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e "CFLAGS_aarch64_pc_windows_gnullvm=-target aarch64-windows-gnu" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+                    *-unknown-linux-musl|*-pc-windows-*) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e "CFLAGS_aarch64_pc_windows_gnullvm=-target aarch64-windows-gnu -fno-sanitize=undefined" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
+                    *) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -e VERSION="$VERSION" -e COMMIT_ID="$COMMIT_ID" -e BUILD_EPOCH="$BUILD_EPOCH" -e CC_aarch64_pc_windows_gnullvm=/work/packaging/toolchains/zig-clang.sh -e "CFLAGS_aarch64_pc_windows_gnullvm=-target aarch64-windows-gnu -fno-sanitize=undefined" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" cargo --config .cargo/release-paths.toml zigbuild --release --target "$TARGET" ;;
                   esac
                   case "$TARGET" in
                     x86_64-unknown-freebsd) ARTIFACT="$PROJECT_NAME-freebsd-amd64"; BIN=pkmgr ;;
@@ -340,12 +374,12 @@ PY'''
                     x86_64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-amd64"; BIN=pkmgr ;;
                     aarch64-apple-darwin) ARTIFACT="$PROJECT_NAME-darwin-arm64"; BIN=pkmgr ;;
                   esac
-                  cp "target/$TARGET/release/$BIN" "binaries/$ARTIFACT"
+                  cp "$CARGO_TARGET_DIR/$TARGET/release/$BIN" "binaries/$ARTIFACT"
                   case "$TARGET" in
-                    *-unknown-linux-musl) LINKAGE="$("$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" ldd "target/$TARGET/release/$BIN" 2>&1 || true)"; printf '%s\n' "$LINKAGE"; printf '%s\n' "$LINKAGE" | grep -qiE 'not a dynamic executable|statically linked|not a valid dynamic program' ;;
-                    *-unknown-freebsd) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" -p "$1"' sh "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; if grep -Eq '^[[:space:]]*(NEEDED|INTERP)([[:space:]]|$)' binaries/linkage.txt; then echo 'ERROR: Unexpected dynamic ELF metadata in FreeBSD binary'; exit 1; fi; rm -- binaries/linkage.txt ;;
-                    *-apple-darwin) LINKAGE="$("$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" --macho --dylibs-used "$1"' sh "target/$TARGET/release/$BIN")"; printf '%s\n' "$LINKAGE"; if printf '%s\n' "$LINKAGE" | sed -n '2,$p' | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem[.]B[.]dylib|libSystem[.]B[.]dylib([[:space:]]|$))'; then echo 'ERROR: Unexpected non-Apple dynamic library dependency'; exit 1; fi ;;
-                    *-pc-windows-*) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" sh -c 'tool="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; test -x "$tool"; "$tool" --private-headers "$1"' sh "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"; test -n "$dependencies"; if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)[.]dll$' <<< "$dependencies"; then echo 'ERROR: Unexpected non-Windows system DLL dependency'; exit 1; fi; rm -- binaries/linkage.txt ;;
+                    *-unknown-linux-musl) LINKAGE="$("$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" ldd "$CARGO_TARGET_DIR/$TARGET/release/$BIN" 2>&1 || true)"; printf '%s\n' "$LINKAGE"; printf '%s\n' "$LINKAGE" | grep -qiE 'not a dynamic executable|statically linked|not a valid dynamic program' ;;
+                    *-unknown-freebsd|*-unknown-netbsd) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" bash scripts/check-bsd-linkage.sh "$TARGET" "$CARGO_TARGET_DIR/$TARGET/release/$BIN" ;;
+                    *-apple-darwin) LINKAGE="$("$PWD/scripts/docker-run.sh" --rm -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" llvm23-otool -L "$CARGO_TARGET_DIR/$TARGET/release/$BIN")"; printf '%s\n' "$LINKAGE"; if printf '%s\n' "$LINKAGE" | sed -n '2,$p' | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem[.]B[.]dylib|libSystem[.]B[.]dylib([[:space:]]|$))'; then echo 'ERROR: Unexpected non-Apple dynamic library dependency'; exit 1; fi ;;
+                    *-pc-windows-*) "$PWD/scripts/docker-run.sh" --rm --name "$PROJECT_NAME-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \\n' | cut -c1-8)" -v "$PWD:/work" -w /work "$TOOLCHAIN_IMAGE" bash scripts/check-windows-linkage.sh "$CARGO_TARGET_DIR/$TARGET/release/$BIN" ;;
                   esac
                 done
                 cp Cargo.toml Cargo.lock binaries/

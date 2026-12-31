@@ -3222,9 +3222,9 @@ DEALINGS IN THE SOFTWARE.
 
 ### Used by
 
-- zbus 6.9.0 (https://github.com/z-galaxy/zbus/)
-- zbus_macros 6.9.0 (https://github.com/z-galaxy/zbus/)
-- zbus_utils 6.2.0 (https://github.com/z-galaxy/zbus/)
+- zbus 6.11.1 (https://github.com/z-galaxy/zbus/)
+- zbus_macros 6.11.1 (https://github.com/z-galaxy/zbus/)
+- zbus_utils 6.2.2 (https://github.com/z-galaxy/zbus/)
 ## MIT License
 
 Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
@@ -3288,7 +3288,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### Used by
 
-- zocket 0.2.2 (https://github.com/z-galaxy/zocket)
+- zocket 0.3.0 (https://github.com/z-galaxy/zocket)
 ## MIT License
 
 Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
@@ -3317,16 +3317,17 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-The broadcast channel (`src/broadcast.rs`), its tests (`src/tests/broadcast.rs`) and its
-benchmark (`benches/broadcast.rs`) come from the async-broadcast crate
-(https://github.com/smol-rs/async-broadcast), under the license above and this notice:
+The broadcast channel (`src/broadcast/` and `src/sync/broadcast.rs`), its tests
+(`src/tests/broadcast.rs`) and its benchmark (`benches/broadcast.rs`) come from the
+async-broadcast crate (https://github.com/smol-rs/async-broadcast), under the license above and
+this notice:
 
 Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
 
 
 ### Used by
 
-- zruntime 0.2.5 (https://github.com/z-galaxy/zruntime)
+- zruntime 0.3.1 (https://github.com/z-galaxy/zruntime)
 ## MIT License
 
 Copyright (c) Individual contributors
@@ -3846,6 +3847,8 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 ### Used by
 
 - pkmgr 1.0.0 (https://github.com/pkmgr/pkmgr)
+- include_dir 0.7.4 (https://github.com/Michael-F-Bryan/include_dir)
+- include_dir_macros 0.7.4 (https://github.com/Michael-F-Bryan/include_dir)
 - r-efi 7.2.0 (https://github.com/r-efi/r-efi)
 - rcgen 0.13.2 (https://github.com/rustls/rcgen)
 - winapi-i686-pc-windows-gnu 0.4.0 (https://github.com/retep998/winapi-rs)

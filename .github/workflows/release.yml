@@ -26,6 +26,10 @@ jobs:
     steps:
       - name: Capture shared build metadata
         id: build-metadata
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
         run: |
           BUILD_EPOCH="$(date -u +%s)"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
@@ -37,13 +41,14 @@ jobs:
           echo "build_epoch=$BUILD_EPOCH" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "commit_id=$COMMIT_ID" >> "$GITHUB_OUTPUT"
-
   build:
     needs: metadata
     runs-on: ubuntu-26.04
     container:
       image: casjaysdev/rust:latest
       options: "--user 0:0"
+    env:
+      CARGO_TARGET_DIR: /tmp/pkmgr-cargo-target
     strategy:
       fail-fast: false
       matrix:
@@ -72,12 +77,21 @@ jobs:
           fetch-depth: 0
       - name: Build release binary
         run: |
+          workspace_owner="$(stat -c '%u:%g' "$PWD")"
+          mkdir -p binaries
+          cleanup_container_outputs() {
+            chown -R "$workspace_owner" "$PWD/binaries"
+            if [ -n "${FREEBSD_SYSROOT:-}" ] && [ -d "$FREEBSD_SYSROOT" ]; then
+              chown -R "$workspace_owner" "$FREEBSD_SYSROOT"
+            fi
+          }
+          trap cleanup_container_outputs EXIT
           unset RUSTUP_TOOLCHAIN
           BUILD_EPOCH="${{ needs.metadata.outputs.build_epoch }}"
           VERSION="${{ needs.metadata.outputs.version }}"
           COMMIT_ID="${{ needs.metadata.outputs.commit_id }}"
           export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
-          export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+          export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu -fno-sanitize=undefined"
           FREEBSD_SYSROOT="$RUNNER_TEMP/freebsd/14.5"
           prepare_freebsd_sysroot() {
             mkdir -p "$FREEBSD_SYSROOT"
@@ -94,28 +108,24 @@ jobs:
             *-unknown-freebsd|*-unknown-netbsd) bash scripts/build-bsd-release.sh '${{ matrix.target }}' "$VERSION" "${COMMIT_ID:-}" "$BUILD_EPOCH" ;;
             *) VERSION="$VERSION" COMMIT_ID="$COMMIT_ID" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml zigbuild --release --target '${{ matrix.target }}' ;;
           esac
-          mkdir -p binaries
           case '${{ matrix.target }}' in *-pc-windows-*) BIN=pkmgr.exe ;; *) BIN=pkmgr ;; esac
-          cp "target/${{ matrix.target }}/release/$BIN" "binaries/${PROJECT_NAME}-${{ matrix.artifact }}"
+          cp "$CARGO_TARGET_DIR/${{ matrix.target }}/release/$BIN" "binaries/${PROJECT_NAME}-${{ matrix.artifact }}"
           case '${{ matrix.target }}' in
             *-unknown-linux-musl)
-              LINKAGE="$(ldd "target/${{ matrix.target }}/release/$BIN" 2>&1 || true)"
+              LINKAGE="$(ldd "$CARGO_TARGET_DIR/${{ matrix.target }}/release/$BIN" 2>&1 || true)"
               printf '%s\n' "$LINKAGE"
               grep -qiE 'not a dynamic executable|statically linked|not a valid dynamic program' <<< "$LINKAGE"
               ;;
-            *-unknown-freebsd)
-              LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"
-              test -x "$LLVM_OBJDUMP"
-              "$LLVM_OBJDUMP" -p "target/${{ matrix.target }}/release/$BIN" | tee binaries/linkage.txt
-              if grep -Eq '^[[:space:]]*(NEEDED|INTERP)([[:space:]]|$)' binaries/linkage.txt; then echo '::error::Unexpected dynamic ELF metadata in FreeBSD binary'; exit 1; fi
-              rm -- binaries/linkage.txt
+            *-unknown-freebsd|*-unknown-netbsd)
+              bash scripts/check-bsd-linkage.sh '${{ matrix.target }}' "$CARGO_TARGET_DIR/${{ matrix.target }}/release/$BIN"
+              ;;
+            *-apple-darwin)
+              LINKAGE="$(llvm23-otool -L "$CARGO_TARGET_DIR/${{ matrix.target }}/release/$BIN")"
+              printf '%s\n' "$LINKAGE"
+              if sed -n '2,$p' <<< "$LINKAGE" | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\.B\.dylib|libSystem\.B\.dylib([[:space:]]|$))'; then echo '::error::Unexpected non-Apple dynamic library dependency'; exit 1; fi
               ;;
             *-pc-windows-*)
-              llvm23-objdump -p "target/${{ matrix.target }}/release/$BIN" | tee binaries/linkage.txt
-              dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"
-              test -n "$dependencies"
-              if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\.dll$' <<< "$dependencies"; then echo '::error::Unexpected non-Windows system DLL dependency'; exit 1; fi
-              rm -- binaries/linkage.txt
+              bash scripts/check-windows-linkage.sh "$CARGO_TARGET_DIR/${{ matrix.target }}/release/$BIN"
               ;;
           esac
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
@@ -169,6 +179,8 @@ jobs:
           path: binaries
           merge-multiple: true
       - name: Validate release tag
+        env:
+          GITHUB_REF: ${{ github.ref }}
         run: |
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then
             echo "::error::Release requires a pushed stable version tag; received $GITHUB_REF."
@@ -187,7 +199,7 @@ jobs:
         run: |
           unset RUSTUP_TOOLCHAIN
           export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
-          export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+          export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu -fno-sanitize=undefined"
           FREEBSD_SYSROOT="$RUNNER_TEMP/freebsd/14.5"
           mkdir -p "$FREEBSD_SYSROOT"
           FREEBSD_ARCHIVE="$FREEBSD_SYSROOT/base.txz"
@@ -222,6 +234,9 @@ jobs:
           subject-path: binaries/*
       - name: Publish release through the GitHub API
         env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
           RELEASE_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -266,3 +281,8 @@ jobs:
               --data-binary "@$file" \
               "$(jq -er '.upload_url | sub("\\{.*$"; "")' <<< "$release_json")?name=$asset" >/dev/null
           done
+      - name: Restore downloaded artifact ownership
+        if: always()
+        run: |
+          workspace_owner="$(stat -c '%u:%g' "$PWD")"
+          if [ -d "$PWD/binaries" ]; then chown -R "$workspace_owner" "$PWD/binaries"; fi

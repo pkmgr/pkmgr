@@ -57,6 +57,8 @@ PROJECT_IMAGE ?= casjaysdev/rust:latest
 RUST_TOOLCHAIN ?= $(shell sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)
 
 CARGO_DOCKER = timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthcheck \
+	--entrypoint "" \
+	--user "$$(id -u):$$(id -g)" \
 	--name $(PROJECT_NAME)-$$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8) \
 	--memory=$(DOCKER_MEM) --cpus=$(DOCKER_CPUS) --cpu-shares=$(DOCKER_CPU_SHARES) \
 	$(MACOS_SDK_DOCKER_ARGS) \
@@ -65,10 +67,12 @@ CARGO_DOCKER = timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthcheck 
 	-v "$(CARGO_CACHE)/registry":/usr/local/share/cargo/registry \
 	-v "$(CARGO_CACHE)/git":/usr/local/share/cargo/git \
 	-v "$(RUSTUP_CACHE)":/usr/local/share/rustup \
-	-v "$(SCCACHE_CACHE)":/root/.cache/sccache \
+	-v "$(SCCACHE_CACHE)":/sccache \
 	-v "$(CARGO_TARGET)":/app/target \
 	$(INCUS_DOCKER_ARGS) \
 	-w /app \
+	-e HOME=/tmp \
+	-e SCCACHE_DIR=/sccache \
 	-e CARGO_HOME=/usr/local/share/cargo \
 	-e RUSTUP_HOME=/usr/local/share/rustup \
 	-e RUSTUP_TOOLCHAIN=$(RUST_TOOLCHAIN) \
@@ -83,18 +87,19 @@ CARGO_DOCKER = timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthcheck 
 	$(PROJECT_IMAGE)
 
 RUSTUP_SEED_DOCKER = timeout -k 30 $(DOCKER_TIMEOUT) docker run --rm --no-healthcheck \
+	--user "$$(id -u):$$(id -g)" \
 	--name $(PROJECT_NAME)-$$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8) \
 	--memory=$(DOCKER_MEM) --cpus=$(DOCKER_CPUS) --cpu-shares=$(DOCKER_CPU_SHARES) \
 	-v "$(CARGO_CACHE)":/tmp/cargo-cache \
 	-v "$(RUSTUP_CACHE)":/tmp/rustup-cache \
-	-v "$(SCCACHE_CACHE)":/root/.cache/sccache \
+	-e HOME=/tmp \
 	$(PROJECT_IMAGE)
 
 .DEFAULT_GOAL := help
 define PREPARE_CACHES
 	@mkdir -p "$(CARGO_CACHE)" "$(RUSTUP_CACHE)" "$(SCCACHE_CACHE)" "$(CARGO_TARGET)"
 	@if [ ! -d "$(RUSTUP_CACHE)/toolchains" ] || [ -z "$$(find "$(RUSTUP_CACHE)/toolchains" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]; then \
-	  $(RUSTUP_SEED_DOCKER) sh -c 'cp -a /usr/local/share/rustup/. /tmp/rustup-cache/'; \
+	  $(RUSTUP_SEED_DOCKER) sh -c 'cp -R /usr/local/share/rustup/. /tmp/rustup-cache/'; \
 	fi
 endef
 
@@ -139,13 +144,14 @@ release:
 	@mkdir -p "$(RELDIR)"
 	$(CARGO_DOCKER) sh -c 'set -eu; \
 	case " $(TARGETS) " in *-apple-darwin*) if [ ! -d "$${SDKROOT:-}" ]; then echo "macOS release targets need an Apple SDK; set MACOS_SDKROOT to a mounted MacOSX.sdk directory" >&2; exit 1; fi ;; esac; \
-	case " $(TARGETS) " in *-unknown-freebsd*|*-unknown-netbsd*) rustup target add --toolchain "$(RUST_TOOLCHAIN)" x86_64-unknown-freebsd aarch64-unknown-freebsd x86_64-unknown-netbsd; rustup component add --toolchain "$(RUST_TOOLCHAIN)" llvm-tools-preview ;; esac; \
+	for target in $(TARGETS); do rustup target add --toolchain "$(RUST_TOOLCHAIN)" "$$target"; done; \
+	case " $(TARGETS) " in *-unknown-freebsd*|*-unknown-netbsd*) rustup component add --toolchain "$(RUST_TOOLCHAIN)" llvm-tools-preview ;; esac; \
 	freebsd_amd64_sysroot="$(PROJECT_TMP_DIR)/freebsd/amd64/14.5"; freebsd_arm64_sysroot="$(PROJECT_TMP_DIR)/freebsd/arm64/14.5"; netbsd_sysroot="$(PROJECT_TMP_DIR)/netbsd/amd64/10.2"; \
 	case " $(TARGETS) " in *x86_64-unknown-freebsd*) mkdir -p "$$freebsd_amd64_sysroot"; archive="$$freebsd_amd64_sysroot/base.txz"; if [ ! -s "$$archive" ]; then curl -fL --retry 3 https://download.freebsd.org/releases/amd64/14.5-RELEASE/base.txz -o "$$archive"; fi; printf "%s  %s\\n" d16b68fe0e9e136ce67ab1084042c848bbffecd1eb295f206bd1c6785deb45a4 "$$archive" | sha256sum -c -; tar -xJf "$$archive" -C "$$freebsd_amd64_sysroot" ./lib ./usr/include ./usr/lib ./usr/libdata ;; esac; \
 	case " $(TARGETS) " in *aarch64-unknown-freebsd*) mkdir -p "$$freebsd_arm64_sysroot"; archive="$$freebsd_arm64_sysroot/base.txz"; if [ ! -s "$$archive" ]; then curl -fL --retry 3 https://download.freebsd.org/releases/arm64/aarch64/14.5-RELEASE/base.txz -o "$$archive"; fi; printf "%s  %s\\n" 4b7a61ed4ddbd598b5048d5800898ba0d43dcba4cdb12ba58302e0202eaa26aa "$$archive" | sha256sum -c -; tar -xJf "$$archive" -C "$$freebsd_arm64_sysroot" ./lib ./usr/include ./usr/lib ./usr/libdata ;; esac; \
-	case " $(TARGETS) " in *-unknown-netbsd*) mkdir -p "$$netbsd_sysroot"; archive="$$netbsd_sysroot/base.tar.xz"; comp_archive="$$netbsd_sysroot/comp.tar.xz"; if [ ! -s "$$archive" ]; then curl -fL --retry 3 https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/amd64/binary/sets/base.tar.xz -o "$$archive"; fi; if [ ! -s "$$comp_archive" ]; then curl -fL --retry 3 https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/amd64/binary/sets/comp.tar.xz -o "$$comp_archive"; fi; printf "%s  %s\\n" 03e0876550f050776349cf487f73f313c9bad634bec1bcbf22ef0b297d1af61db587a3f08693adad2936adfa3663c6510e7d12a46fb806652cf904eb33c490be "$$archive" | sha512sum -c -; printf "%s  %s\\n" 9163f96f57e98e8de219034a5c74f5e3502385a8168f4da667408f98921f8bf4e4919775ccd06e3ea33ed93149c62b01f724f2d81bcf7e057ac0d8bfc5a4d51b "$$comp_archive" | sha512sum -c -; tar -xJf "$$archive" -C "$$netbsd_sysroot" ./lib ./usr/lib; tar -xJf "$$comp_archive" -C "$$netbsd_sysroot" ;; esac; \
+	case " $(TARGETS) " in *-unknown-netbsd*) mkdir -p "$$netbsd_sysroot"; archive="$$netbsd_sysroot/base.tar.xz"; comp_archive="$$netbsd_sysroot/comp.tar.xz"; if [ ! -s "$$archive" ]; then curl -fL --retry 3 https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/amd64/binary/sets/base.tar.xz -o "$$archive"; fi; if [ ! -s "$$comp_archive" ]; then curl -fL --retry 3 https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/amd64/binary/sets/comp.tar.xz -o "$$comp_archive"; fi; printf "%s  %s\\n" 03e0876550f050776349cf487f73f313c9bad634bec1bcbf22ef0b297d1af61db587a3f08693adad2936adfa3663c6510e7d12a46fb806652cf904eb33c490be "$$archive" | sha512sum -c -; printf "%s  %s\\n" 9163f96f57e98e8de219034a5c74f5e3502385a8168f4da667408f98921f8bf4e4919775ccd06e3ea33ed93149c62b01f724f2d81bcf7e057ac0d8bfc5a4d51b "$$comp_archive" | sha512sum -c -; tar -xJf "$$archive" -C "$$netbsd_sysroot" ./lib ./usr/lib; tar -xJf "$$comp_archive" -C "$$netbsd_sysroot"; if [ -L "$$netbsd_sysroot/usr/include/machine" ]; then [ "$$(readlink "$$netbsd_sysroot/usr/include/machine")" = amd64 ]; elif [ ! -e "$$netbsd_sysroot/usr/include/machine" ]; then ln -s amd64 "$$netbsd_sysroot/usr/include/machine"; else echo "Unexpected NetBSD machine include path: $$netbsd_sysroot/usr/include/machine" >&2; exit 1; fi ;; esac; \
 	export CC_aarch64_pc_windows_gnullvm="/app/packaging/toolchains/zig-clang.sh"; \
-	export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"; \
+	export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu -fno-sanitize=undefined"; \
 	for target in $(TARGETS); do \
 	  case "$$target" in \
 	    *-unknown-linux-musl|*-pc-windows-gnu|aarch64-pc-windows-gnullvm) \
@@ -179,17 +185,12 @@ release:
 	    *-unknown-freebsd|*-unknown-netbsd) \
 	      bash scripts/check-bsd-linkage.sh "$$target" "$$binary_path" ;; \
 	    *-apple-darwin) \
-	      llvm_objdump="$$(rustc --print sysroot)/lib/rustlib/$$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; \
-	      test -x "$$llvm_objdump"; linkage=$$("$$llvm_objdump" --macho --dylibs-used "$$binary_path"); \
+	      linkage=$$(llvm23-otool -L "$$binary_path"); \
 	      printf '%s\n' "$$linkage"; \
 	      if printf '%s\n' "$$linkage" | tail -n +2 | grep -Ev "^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\\.B\\.dylib|libSystem\\.B\\.dylib([[:space:]]|$$))"; then \
 	        echo "Unexpected non-Apple dynamic library dependency: $$target" >&2; exit 1; fi ;; \
 	    *-pc-windows-*) \
-	      llvm_objdump="$$(rustc --print sysroot)/lib/rustlib/$$(rustc -vV | sed -n "s/^host: //p")/bin/llvm-objdump"; \
-	      test -x "$$llvm_objdump"; dependencies=$$("$$llvm_objdump" --private-headers "$$binary_path" | sed -n "s/^[[:space:]]*DLL Name: //p" | tr "[:upper:]" "[:lower:]"); \
-	      test -n "$$dependencies"; printf '%s\n' "$$dependencies"; \
-	      if printf '%s\n' "$$dependencies" | grep -Ev "^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\\.dll$$"; then \
-	        echo "Unexpected non-Windows system DLL dependency: $$target" >&2; exit 1; fi ;; \
+	      bash scripts/check-windows-linkage.sh "$$binary_path" ;; \
 	  esac; \
 	  cp "$$binary_path" "$(RELDIR)/$$artifact"; \
 	  strip "$(RELDIR)/$$artifact" 2>/dev/null || true; \

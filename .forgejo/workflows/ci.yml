@@ -25,6 +25,8 @@ jobs:
     container:
       image: casjaysdev/rust:latest
       options: "--user 0:0"
+    env:
+      CARGO_TARGET_DIR: /tmp/pkmgr-cargo-target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Format and lint
@@ -44,20 +46,20 @@ jobs:
           python3 scripts/normalize_license_diff.py "$run_dir/licenses.generated.md" "$run_dir/licenses.committed.md"
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
           diff -u "$run_dir/licenses.generated.md" "$run_dir/licenses.committed.md"
-
   test:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-26.04
     container:
       image: casjaysdev/rust:latest
       options: "--user 0:0"
+    env:
+      CARGO_TARGET_DIR: /tmp/pkmgr-cargo-target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Test and enforce coverage
         run: |
           cargo test --workspace --all-features --no-fail-fast
           cargo llvm-cov --workspace --all-features --fail-under-lines 60
-
   build:
     if: github.event_name != 'schedule'
     needs: [lint, test]
@@ -65,15 +67,50 @@ jobs:
     container:
       image: casjaysdev/rust:latest
       options: "--user 0:0"
+    env:
+      CARGO_TARGET_DIR: /tmp/pkmgr-cargo-target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Capture build metadata and build
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
         run: |
           BUILD_EPOCH="$(date -u +%s)"
           VERSION="${GITHUB_REF_NAME#[vV]}"
           if [[ "$GITHUB_REF_TYPE" != tag ]]; then VERSION="${GITHUB_SHA:0:7}"; fi
           VERSION="$VERSION" BUILD_EPOCH="$BUILD_EPOCH" cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl
-
+  bsd-build:
+    if: github.event_name != 'schedule'
+    needs: [lint, test]
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/rust:latest
+      options: "--user 0:0"
+    env:
+      CARGO_TARGET_DIR: /tmp/pkmgr-cargo-target
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-unknown-freebsd
+          - aarch64-unknown-freebsd
+          - x86_64-unknown-netbsd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build BSD release target and verify linkage
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+        run: |
+          unset RUSTUP_TOOLCHAIN
+          BUILD_EPOCH="$(date -u +%s)"
+          VERSION="${GITHUB_REF_NAME#[vV]}"
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then VERSION="${GITHUB_SHA:0:7}"; fi
+          bash scripts/build-bsd-release.sh '${{ matrix.target }}' \
+            "$VERSION" "${GITHUB_SHA:0:7}" "$BUILD_EPOCH"
   secret-scan:
     runs-on: ubuntu-26.04
     steps:
@@ -82,15 +119,21 @@ jobs:
           fetch-depth: 0
       - name: Select scan range
         id: scope
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PUSH_AFTER_SHA: ${{ github.event.after }}
         run: |
           ZERO=0000000000000000000000000000000000000000
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            echo "base=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
-            echo "head=${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
+            echo "base=$PR_BASE_SHA" >> "$GITHUB_OUTPUT"
+            echo "head=$PR_HEAD_SHA" >> "$GITHUB_OUTPUT"
             echo results=verified,unknown >> "$GITHUB_OUTPUT"
-          elif [[ "$GITHUB_EVENT_NAME" == push && "${{ github.event.before }}" != "$ZERO" ]]; then
-            echo "base=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
-            echo "head=${{ github.event.after }}" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$PUSH_BEFORE_SHA" != "$ZERO" ]]; then
+            echo "base=$PUSH_BEFORE_SHA" >> "$GITHUB_OUTPUT"
+            echo "head=$PUSH_AFTER_SHA" >> "$GITHUB_OUTPUT"
             echo results=verified,unknown >> "$GITHUB_OUTPUT"
           else
             echo results=verified >> "$GITHUB_OUTPUT"
@@ -235,28 +278,30 @@ jobs:
           PY
       - name: Verify truffleHog exclusion file
         run: test -f .github/trufflehog-exclude.txt
-
   vuln-scan:
     runs-on: ubuntu-26.04
     container:
       image: casjaysdev/rust:latest
       options: "--user 0:0"
+    env:
+      CARGO_TARGET_DIR: /tmp/pkmgr-cargo-target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Audit Rust dependencies
         if: hashFiles('Cargo.lock') != ''
         run: cargo audit
-
   image-scan:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build image for scan
         if: hashFiles('docker/Dockerfile') != ''
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           DISTRIBUTION_LICENSE="$(sed -n 's/^distribution_license:[[:space:]]*//p' IDEA.md | head -n 1)"
           if [ -z "$DISTRIBUTION_LICENSE" ]; then DISTRIBUTION_LICENSE=GPL-3.0-or-later; fi
-          docker buildx build --load -f docker/Dockerfile \
+          docker buildx build --pull --no-cache --load -f docker/Dockerfile \
             --annotation "manifest:org.opencontainers.image.licenses=$DISTRIBUTION_LICENSE" \
             --build-arg "PROJECT_ORG=${GITHUB_REPOSITORY%%/*}" \
             --build-arg "PROJECT_NAME=${GITHUB_REPOSITORY#*/}" \

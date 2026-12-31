@@ -10,6 +10,7 @@ pub mod commands;
 pub mod common;
 #[path = "cores/mod.rs"]
 pub mod core;
+pub(crate) mod data;
 #[path = "doctors/mod.rs"]
 pub mod doctor;
 pub mod format;

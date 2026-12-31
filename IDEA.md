@@ -167,6 +167,12 @@ maintainer_email: jason@casjaysdev.pro
 - The intended platform families are Linux, macOS, Windows, and BSD. Support
   varies by command and by availability of a compatible native package manager
   or release asset.
+- Published release artifacts cover Linux amd64/arm64, Windows amd64/arm64,
+  macOS amd64/arm64, FreeBSD amd64/arm64, and NetBSD amd64. The supported BSD
+  release targets are `x86_64-unknown-freebsd`, `aarch64-unknown-freebsd`, and
+  `x86_64-unknown-netbsd`; OpenBSD and NetBSD arm64 are not in the release
+  matrix. BSD releases rely only on libraries provided by the target OS base
+  system and do not ship third-party dynamic libraries.
 - Linux distribution-specific repository, package, and removable-device
   behavior must account for differences between distributions.
 - USB operations require a detectable removable device and sufficient

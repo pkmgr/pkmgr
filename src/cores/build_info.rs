@@ -1,6 +1,7 @@
 use jiff::Timestamp;
 
 pub const VERSION: &str = env!("APP_VERSION");
+pub const TEMPLATE_VERSION: &str = env!("APP_TEMPLATE_VERSION");
 pub const COMMIT_ID: &str = env!("APP_COMMIT_ID");
 pub const BUILD_EPOCH: i64 = match option_env!("APP_BUILD_EPOCH") {
     Some(value) => match parse_epoch(value) {
@@ -82,7 +83,7 @@ mod tests {
             (2_147_483_647_i64, "2038-01-19T03:14:07Z"),
             (2_147_483_648_i64, "2038-01-19T03:14:08Z"),
             (2_208_988_800_i64, "2040-01-01T00:00:00Z"),
-            (253_402_300_799_i64, "9999-12-31T23:59:59Z"),
+            (253_402_207_200_i64, "9999-12-30T22:00:00Z"),
         ] {
             let parsed_epoch = parse_epoch(&epoch.to_string()).expect("64-bit epoch parses");
             assert_eq!(parsed_epoch, epoch);

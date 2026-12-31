@@ -36,6 +36,10 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
 
       - name: Set image name, tags and build info
+        env:
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           case "$GITHUB_SERVER_URL" in
             https://github.com) REGISTRY=ghcr.io ;;
@@ -62,7 +66,6 @@ jobs:
             echo "BUILD_EPOCH=$BUILD_EPOCH"
             echo "BUILD_DATE=$(date -u -d "@$BUILD_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_ENV"
-
       - name: Log in to the registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
         with:
@@ -103,6 +106,7 @@ jobs:
       - name: Copy to third-party registry
         if: vars.DOCKER_USERNAME != ''
         env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
           TAGS: ${{ env.TAGS }}
           THIRD_PARTY: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}/${{ vars.DOCKER_ORG || vars.DOCKER_USERNAME }}
         run: |
@@ -111,7 +115,6 @@ jobs:
             [ -n "$ref" ] || continue
             docker buildx imagetools create -t "$DEST:${ref##*:}" "$ref"
           done
-
       - name: Build and push devel
         if: github.ref == 'refs/heads/main' && hashFiles('docker/Dockerfile.dev') != ''
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
@@ -142,6 +145,7 @@ jobs:
       - name: Copy to third-party registry
         if: (github.ref == 'refs/heads/main' && hashFiles('docker/Dockerfile.dev') != '') && vars.DOCKER_USERNAME != ''
         env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
           TAGS: ${{ env.IMAGE }}:devel
           THIRD_PARTY: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}/${{ vars.DOCKER_ORG || vars.DOCKER_USERNAME }}
         run: |

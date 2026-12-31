@@ -1,14 +1,12 @@
 use std::collections::HashMap;
 
-const DEFAULT_ALIASES: &str = include_str!("../../assets/default-aliases.toml");
-
 #[derive(serde::Deserialize)]
 struct AliasAsset {
     aliases: HashMap<String, String>,
 }
 
 pub fn default_aliases() -> HashMap<String, String> {
-    toml::from_str::<AliasAsset>(DEFAULT_ALIASES)
+    toml::from_str::<AliasAsset>(crate::data::embedded_text("default-aliases.toml"))
         .map(|asset| asset.aliases)
         .unwrap_or_else(|_| {
             HashMap::from([

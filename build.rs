@@ -3,7 +3,7 @@ use std::fs;
 use std::path::Path;
 
 fn main() {
-    for path in ["site.txt", "IDEA.md"] {
+    for path in ["site.txt", "IDEA.md", "AI.md"] {
         println!("cargo:rerun-if-changed={path}");
     }
     for key in ["VERSION", "COMMIT_ID", "BUILD_EPOCH"] {
@@ -24,6 +24,10 @@ fn main() {
         .unwrap_or_else(|| "0".into());
 
     println!("cargo:rustc-env=APP_VERSION={version}");
+    println!(
+        "cargo:rustc-env=APP_TEMPLATE_VERSION={}",
+        template_version()
+    );
     println!("cargo:rustc-env=APP_COMMIT_ID={commit_id}");
     println!("cargo:rustc-env=APP_BUILD_EPOCH={build_epoch}");
     println!("cargo:rustc-env=APP_OFFICIAL_SITE={}", official_site());
@@ -58,4 +62,17 @@ fn idea_value(key: &str) -> Option<String> {
             (candidate.trim() == key).then(|| value.trim().to_owned())
         })
         .filter(|value| !value.is_empty())
+}
+
+fn template_version() -> String {
+    fs::read_to_string("AI.md")
+        .ok()
+        .and_then(|content| content.lines().next().map(str::to_owned))
+        .and_then(|title| {
+            title
+                .rsplit_once(" - 0.0.")
+                .map(|(_, version)| version.to_owned())
+        })
+        .filter(|version| version.len() == 12 && version.bytes().all(|byte| byte.is_ascii_digit()))
+        .unwrap_or_else(|| panic!("AI.md title must end with a 12-digit template version"))
 }

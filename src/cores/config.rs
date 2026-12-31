@@ -3,16 +3,18 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs as std_fs;
-use std::io;
+use std::io::Write;
 use std::path::PathBuf;
 use tokio::fs;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Config {
+    pub template_version: String,
     pub pkmgr: PkmgrConfig,
     pub defaults: Defaults,
+    pub terminal: TerminalConfig,
     #[serde(default)]
-    pub log: LogConfig,
+    pub logging: LogConfig,
     pub paths: Paths,
     pub network: Network,
     pub security: Security,
@@ -27,9 +29,10 @@ pub struct Config {
 pub struct LogConfig {
     pub level: String,
     pub rotate: String,
-    pub keep: String,
-    pub app: LogTarget,
-    pub error: ErrorLogTarget,
+    pub retention: String,
+    pub compress: bool,
+    pub app_log: LogTarget,
+    pub error_log: LogTarget,
 }
 
 impl Default for LogConfig {
@@ -37,9 +40,10 @@ impl Default for LogConfig {
         Self {
             level: "warn".to_owned(),
             rotate: "weekly,50MB".to_owned(),
-            keep: "none".to_owned(),
-            app: LogTarget::new("app.log"),
-            error: ErrorLogTarget::default(),
+            retention: "0".to_owned(),
+            compress: true,
+            app_log: LogTarget::new("app.log"),
+            error_log: LogTarget::new("error.log"),
         }
     }
 }
@@ -48,19 +52,14 @@ impl Default for LogConfig {
 #[serde(default)]
 pub struct LogTarget {
     pub file: String,
-    #[serde(rename = "type")]
-    pub format: String,
     pub rotate: Option<String>,
-    pub compress: bool,
 }
 
 impl LogTarget {
     fn new(file: &str) -> Self {
         Self {
             file: file.to_owned(),
-            format: "text".to_owned(),
             rotate: None,
-            compress: false,
         }
     }
 }
@@ -68,27 +67,6 @@ impl LogTarget {
 impl Default for LogTarget {
     fn default() -> Self {
         Self::new("app.log")
-    }
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(default)]
-pub struct ErrorLogTarget {
-    pub file: String,
-    #[serde(rename = "type")]
-    pub format: String,
-    pub rotate: Option<String>,
-    pub compress: bool,
-}
-
-impl Default for ErrorLogTarget {
-    fn default() -> Self {
-        Self {
-            file: "error.log".to_owned(),
-            format: "text".to_owned(),
-            rotate: None,
-            compress: false,
-        }
     }
 }
 
@@ -110,8 +88,6 @@ pub struct Defaults {
     pub allow_prerelease: bool,
     pub parallel_downloads: u32,
     pub parallel_operations: u32,
-    pub color_output: String,
-    pub emoji_enabled: bool,
     pub progress_style: String,
     pub verbosity: String,
     pub pager: String,
@@ -121,6 +97,12 @@ pub struct Defaults {
     pub keep_downloads: bool,
     pub use_cache: bool,
     pub auto_fix: bool,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct TerminalConfig {
+    pub color: String,
+    pub emoji: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -190,6 +172,7 @@ impl Default for Config {
         });
         let temp_dir = cache_dir.join("tmp");
         Self {
+            template_version: crate::core::build_info::TEMPLATE_VERSION.to_owned(),
             pkmgr: PkmgrConfig {
                 version: crate::core::build_info::VERSION.to_owned(),
                 last_update_check: None,
@@ -203,8 +186,6 @@ impl Default for Config {
                 allow_prerelease: false,
                 parallel_downloads: 4,
                 parallel_operations: 2,
-                color_output: "auto".to_string(),
-                emoji_enabled: true,
                 progress_style: "bar".to_string(),
                 verbosity: "normal".to_string(),
                 pager: "auto".to_string(),
@@ -215,7 +196,11 @@ impl Default for Config {
                 use_cache: true,
                 auto_fix: true,
             },
-            log: LogConfig::default(),
+            terminal: TerminalConfig {
+                color: "auto".to_owned(),
+                emoji: true,
+            },
+            logging: LogConfig::default(),
             paths: Paths {
                 cache_dir: cache_dir.display().to_string(),
                 data_dir: data_dir.display().to_string(),
@@ -272,50 +257,126 @@ fn default_ui_mode() -> String {
     "auto".to_owned()
 }
 
-pub(crate) fn merge_missing_config_values(stored: &mut toml::Value, defaults: toml::Value) {
-    if let (toml::Value::Table(stored), toml::Value::Table(defaults)) = (stored, defaults) {
-        for (key, default_value) in defaults {
-            match stored.get_mut(&key) {
-                Some(stored_value) => merge_missing_config_values(stored_value, default_value),
-                None => {
-                    stored.insert(key, default_value);
-                }
+const CONFIG_RESET_CUTOFF: &str = "202612301451";
+
+fn template_version_is_stale(recorded: Option<&str>) -> bool {
+    recorded.is_none_or(|version| version < CONFIG_RESET_CUTOFF)
+}
+
+fn remove_unknown_keys(item: &mut toml_edit::Item, schema: &toml_edit::Item) -> bool {
+    let (Some(table), Some(schema_table)) = (item.as_table_mut(), schema.as_table()) else {
+        return false;
+    };
+    let unknown = table
+        .iter()
+        .filter(|(key, _)| !schema_table.contains_key(key))
+        .map(|(key, _)| key.to_owned())
+        .collect::<Vec<_>>();
+    let mut changed = !unknown.is_empty();
+    for key in unknown {
+        table.remove(&key);
+    }
+    for (key, value) in table.iter_mut() {
+        if matches!(key.get(), "repositories" | "aliases") {
+            continue;
+        }
+        if let Some(known) = schema_table.get(key.get()) {
+            changed |= remove_unknown_keys(value, known);
+        }
+    }
+    changed
+}
+
+pub(crate) fn merge_missing_config_values(value: &mut toml::Value, defaults: toml::Value) {
+    let (Some(value_table), Some(default_table)) = (value.as_table_mut(), defaults.as_table())
+    else {
+        return;
+    };
+    for (key, default_value) in default_table {
+        match value_table.get_mut(key) {
+            Some(value) => merge_missing_config_values(value, default_value.clone()),
+            None => {
+                value_table.insert(key.clone(), default_value.clone());
             }
         }
     }
 }
 
+fn backup_path(path: &std::path::Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".bak");
+    PathBuf::from(name)
+}
+
+fn backup_existing(path: &std::path::Path) -> Result<()> {
+    std_fs::copy(path, backup_path(path))?;
+    Ok(())
+}
+
+fn atomic_write(path: &std::path::Path, content: &str) -> Result<()> {
+    let parent = path.parent().context("configuration path has no parent")?;
+    std_fs::create_dir_all(parent)?;
+    let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
+    temporary.write_all(content.as_bytes())?;
+    temporary.as_file().sync_all()?;
+    temporary.persist(path)?;
+    set_private_file(path)?;
+    Ok(())
+}
+
 impl Config {
     pub async fn load() -> Result<Self> {
-        migrate_legacy_user_data()?;
         let config_dir = Self::get_config_dir()?;
         let config_file = config_dir.join("config.toml");
-
-        if config_file.exists() {
-            let content = fs::read_to_string(&config_file)
-                .await
-                .context(text("errors.config.read_file"))?;
-
-            let mut stored = toml::from_str::<toml::Value>(&content)
-                .context(text("errors.config.parse_file"))?;
-            let defaults = toml::Value::try_from(Self::default())
-                .context(text("errors.config.serialize_defaults"))?;
-            merge_missing_config_values(&mut stored, defaults);
-            let mut config: Config = stored
-                .try_into()
-                .context(text("errors.config.deserialize_merged"))?;
-            if config.normalize_legacy_paths() {
-                config.save().await?;
-            }
-            config.apply_environment_overrides()?;
-            Ok(config)
-        } else {
-            // Create default config and save it
-            let mut config = Self::default();
+        if !config_file.exists() {
+            let config = Self::default();
             config.save().await?;
+            let mut config = config;
             config.apply_environment_overrides()?;
-            Ok(config)
+            return Ok(config);
         }
+
+        let content = fs::read_to_string(&config_file)
+            .await
+            .context(text("errors.config.read_file"))?;
+        let parsed: toml::Value =
+            toml::from_str(&content).context(text("errors.config.parse_file"))?;
+        let recorded = parsed.get("template_version").and_then(toml::Value::as_str);
+        let current = crate::core::build_info::TEMPLATE_VERSION;
+        if template_version_is_stale(recorded) {
+            backup_existing(&config_file)?;
+            let config = Self::default();
+            atomic_write(&config_file, &toml::to_string_pretty(&config)?)?;
+            eprintln!(
+                "WARN: configuration template version {} is missing or older than {}; reset to defaults",
+                recorded.unwrap_or("missing"),
+                current
+            );
+            let mut config = config;
+            config.apply_environment_overrides()?;
+            return Ok(config);
+        }
+
+        let mut document = content
+            .parse::<toml_edit::DocumentMut>()
+            .context(text("errors.config.parse_file"))?;
+        let defaults = toml::Value::try_from(Self::default())
+            .context(text("errors.config.serialize_defaults"))?;
+        let schema = toml::to_string(&defaults)?
+            .parse::<toml_edit::DocumentMut>()
+            .context(text("errors.config.serialize_defaults"))?;
+        if remove_unknown_keys(document.as_item_mut(), schema.as_item()) {
+            backup_existing(&config_file)?;
+            atomic_write(&config_file, &document.to_string())?;
+        }
+        let mut values: toml::Value = toml::from_str(&document.to_string())
+            .context(text("errors.config.deserialize_merged"))?;
+        merge_missing_config_values(&mut values, defaults);
+        let mut config: Config = values
+            .try_into()
+            .context(text("errors.config.deserialize_merged"))?;
+        config.apply_environment_overrides()?;
+        Ok(config)
     }
 
     fn apply_environment_overrides(&mut self) -> Result<()> {
@@ -326,7 +387,7 @@ impl Config {
             .collect::<Vec<_>>();
         for (name, key) in [
             ("PKMGR_UI_MODE", "PKMGR_CONFIG__DEFAULTS__UI_MODE"),
-            ("PKMGR_COLOR", "PKMGR_CONFIG__DEFAULTS__COLOR_OUTPUT"),
+            ("PKMGR_COLOR", "PKMGR_CONFIG__TERMINAL__COLOR"),
         ] {
             if !overrides
                 .iter()
@@ -421,39 +482,6 @@ impl Config {
             .cloned()
             .unwrap_or_else(|| command.to_string())
     }
-
-    fn normalize_legacy_paths(&mut self) -> bool {
-        let defaults = Self::default();
-        let mut changed = false;
-        for (current, old, new) in [
-            (
-                &mut self.paths.config_dir,
-                "~/.config/pkmgr",
-                &defaults.paths.config_dir,
-            ),
-            (
-                &mut self.paths.data_dir,
-                "~/.local/share/pkmgr",
-                &defaults.paths.data_dir,
-            ),
-            (
-                &mut self.paths.cache_dir,
-                "~/.cache/pkmgr",
-                &defaults.paths.cache_dir,
-            ),
-            (
-                &mut self.paths.temp_dir,
-                "/tmp/pkmgr",
-                &defaults.paths.temp_dir,
-            ),
-        ] {
-            if current == old {
-                current.clone_from(new);
-                changed = true;
-            }
-        }
-        changed
-    }
 }
 
 fn stable_user_dir(kind: &str) -> Result<PathBuf> {
@@ -471,59 +499,6 @@ fn stable_user_dir(kind: &str) -> Result<PathBuf> {
     path.push(kind);
 
     Ok(path)
-}
-
-fn migrate_legacy_user_data() -> Result<()> {
-    let Some(home) = dirs::home_dir() else {
-        return Ok(());
-    };
-    let data_dir = stable_user_dir("data")?;
-    let marker = data_dir.join(".legacy-migration-v1");
-    if marker.exists() {
-        return Ok(());
-    }
-    let legacy_config = home.join(".config/pkmgr");
-    let legacy_data = home.join(".local/share/pkmgr");
-    copy_legacy_tree(&legacy_config, &stable_user_dir("config")?)?;
-    copy_legacy_tree(&legacy_data, &data_dir)?;
-    std_fs::create_dir_all(&data_dir)?;
-    std_fs::write(&marker, b"migrated\n")?;
-    set_private_dir(&data_dir)?;
-    set_private_file(&marker)?;
-    Ok(())
-}
-
-fn copy_legacy_tree(source: &std::path::Path, target: &std::path::Path) -> io::Result<()> {
-    let source_type = match std_fs::symlink_metadata(source) {
-        Ok(metadata) => metadata.file_type(),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error),
-    };
-    if !source_type.is_dir() {
-        return Ok(());
-    }
-    std_fs::create_dir_all(target)?;
-    set_private_dir(target).map_err(io::Error::other)?;
-
-    for entry in std_fs::read_dir(source)? {
-        let entry = entry?;
-        let from = entry.path();
-        if from == target || from.starts_with(target) {
-            continue;
-        }
-        let file_type = entry.file_type()?;
-        if file_type.is_symlink() {
-            continue;
-        }
-        let to = target.join(entry.file_name());
-        if file_type.is_dir() {
-            copy_legacy_tree(&from, &to)?;
-        } else if file_type.is_file() && !to.exists() {
-            std_fs::copy(&from, &to)?;
-            set_private_file(&to).map_err(io::Error::other)?;
-        }
-    }
-    Ok(())
 }
 
 pub(crate) fn set_private_dir(path: &std::path::Path) -> Result<()> {
@@ -641,9 +616,17 @@ mod tests {
         assert!(config.security.verify_signatures);
         assert!(config.security.verify_checksums);
         assert!(!config.security.allow_untrusted);
-        assert_eq!(config.log.app.file, "app.log");
-        assert_eq!(config.log.error.file, "error.log");
-        assert_eq!(config.log.rotate, "weekly,50MB");
+        assert_eq!(config.logging.app_log.file, "app.log");
+        assert_eq!(config.logging.error_log.file, "error.log");
+        assert_eq!(config.logging.rotate, "weekly,50MB");
+        assert_eq!(config.logging.retention, "0");
+        assert!(config.logging.compress);
+        assert_eq!(
+            config.template_version,
+            crate::core::build_info::TEMPLATE_VERSION
+        );
+        assert_eq!(config.terminal.color, "auto");
+        assert!(config.terminal.emoji);
         assert_eq!(config.language_defaults.python, "3");
         assert_eq!(config.language_defaults.node, "20");
     }
@@ -724,6 +707,9 @@ mod tests {
         let parsed: Config = toml::from_str(&serialized).expect("config parses");
 
         assert_eq!(parsed.pkmgr.install_id, config.pkmgr.install_id);
+        assert_eq!(parsed.template_version, config.template_version);
+        assert_eq!(parsed.terminal.color, config.terminal.color);
+        assert_eq!(parsed.terminal.emoji, config.terminal.emoji);
         assert_eq!(parsed.defaults.theme, config.defaults.theme);
         assert_eq!(parsed.defaults.ui_mode, config.defaults.ui_mode);
         assert_eq!(parsed.paths.cache_dir, config.paths.cache_dir);
@@ -745,88 +731,63 @@ mod tests {
     }
 
     #[test]
-    fn existing_config_without_ui_mode_defaults_to_auto() {
-        let config = Config::default();
-        let serialized = toml::to_string(&config).expect("config serializes");
-        let serialized = serialized.replace("ui_mode = \"auto\"\n", "");
-        let parsed: Config = toml::from_str(&serialized).expect("legacy config parses");
-
-        assert_eq!(parsed.defaults.ui_mode, "auto");
+    fn config_template_reset_threshold_is_inclusive_and_requires_a_version() {
+        assert!(template_version_is_stale(None));
+        assert!(template_version_is_stale(Some("202612301450")));
+        assert!(!template_version_is_stale(Some("202612301451")));
+        assert!(!template_version_is_stale(Some("202612301452")));
     }
 
     #[test]
-    fn existing_config_without_logging_defaults_to_standard_logs() {
-        let config = Config::default();
-        let mut value = toml::Value::try_from(config).expect("config serializes");
-        value
-            .as_table_mut()
-            .expect("config is a table")
-            .remove("log");
-        let parsed: Config = toml::from_str(&toml::to_string(&value).expect("TOML serializes"))
-            .expect("legacy config parses");
+    fn unknown_keys_are_removed_recursively_and_comments_are_retained() {
+        let content = format!(
+            "# user note\ntemplate_version = \"{}\"\nunknown_root = true\n\n[terminal]\n# color preference\ncolor = \"auto\"\nemoji = true\nunknown_nested = 4\n",
+            crate::core::build_info::TEMPLATE_VERSION
+        );
+        let mut document = content
+            .parse::<toml_edit::DocumentMut>()
+            .expect("valid TOML");
+        let defaults = toml::Value::try_from(Config::default()).expect("defaults serialize");
+        let schema = toml::to_string(&defaults)
+            .expect("schema serializes")
+            .parse::<toml_edit::DocumentMut>()
+            .expect("schema parses");
 
-        assert_eq!(parsed.log.app.file, "app.log");
-        assert_eq!(parsed.log.error.file, "error.log");
-        assert_eq!(parsed.log.level, "warn");
+        assert!(remove_unknown_keys(
+            document.as_item_mut(),
+            schema.as_item()
+        ));
+        let cleaned = document.to_string();
+
+        assert!(!cleaned.contains("unknown_root"));
+        assert!(!cleaned.contains("unknown_nested"));
+        assert!(cleaned.contains("# user note"));
+        assert!(cleaned.contains("# color preference"));
+        assert!(cleaned.contains("color = \"auto\""));
     }
 
     #[test]
-    fn removed_required_values_are_filled_from_defaults() {
-        let defaults = Config::default();
-        let mut stored = toml::Value::try_from(defaults.clone()).expect("config serializes");
-        let root = stored.as_table_mut().expect("config is a table");
-        root.remove("security");
-        root.get_mut("defaults")
-            .and_then(toml::Value::as_table_mut)
-            .expect("defaults is a table")
-            .remove("theme");
-
-        let default_value = toml::Value::try_from(defaults).expect("default config serializes");
-        merge_missing_config_values(&mut stored, default_value);
-        let parsed: Config = stored.try_into().expect("merged config deserializes");
-
-        assert!(parsed.security.verify_checksums);
-        assert_eq!(parsed.defaults.theme, "dark");
+    fn backup_path_appends_bak_after_the_existing_extension() {
+        assert_eq!(
+            backup_path(std::path::Path::new("config.toml")),
+            PathBuf::from("config.toml.bak")
+        );
     }
 
     #[test]
-    fn partial_log_targets_keep_their_distinct_default_names() {
-        let mut value = toml::Value::try_from(Config::default()).expect("config serializes");
-        let log = value
-            .as_table_mut()
-            .expect("config is a table")
-            .get_mut("log")
-            .and_then(toml::Value::as_table_mut)
-            .expect("log is a table");
-        log.get_mut("app")
-            .and_then(toml::Value::as_table_mut)
-            .expect("app log is a table")
-            .remove("file");
-        log.get_mut("error")
-            .and_then(toml::Value::as_table_mut)
-            .expect("error log is a table")
-            .remove("file");
-        let parsed: Config = toml::from_str(&toml::to_string(&value).expect("TOML serializes"))
-            .expect("partial targets parse");
+    fn config_backup_and_atomic_rewrite_preserve_old_contents() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let config = temp.path().join("config.toml");
+        std_fs::write(&config, "old = true\n").expect("write initial config");
 
-        assert_eq!(parsed.log.app.file, "app.log");
-        assert_eq!(parsed.log.error.file, "error.log");
-    }
+        backup_existing(&config).expect("create backup");
+        atomic_write(&config, "new = true\n").expect("replace config atomically");
 
-    #[test]
-    fn legacy_paths_are_replaced_once() {
-        let mut config = Config::default();
-        config.paths.config_dir = "~/.config/pkmgr".to_owned();
-        config.paths.data_dir = "~/.local/share/pkmgr".to_owned();
-        config.paths.cache_dir = "~/.cache/pkmgr".to_owned();
-        config.paths.temp_dir = "/tmp/pkmgr".to_owned();
-
-        assert!(config.normalize_legacy_paths());
-        assert_ne!(config.paths.config_dir, "~/.config/pkmgr");
-        assert_ne!(config.paths.data_dir, "~/.local/share/pkmgr");
-        assert_ne!(config.paths.cache_dir, "~/.cache/pkmgr");
-        assert_ne!(config.paths.temp_dir, "/tmp/pkmgr");
-        assert!(!config.normalize_legacy_paths());
+        assert_eq!(
+            std_fs::read_to_string(backup_path(&config)).unwrap(),
+            "old = true\n"
+        );
+        assert_eq!(std_fs::read_to_string(&config).unwrap(), "new = true\n");
     }
 
     #[test]
@@ -860,63 +821,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn legacy_copy_ignores_missing_source_and_non_directory_source() {
-        let temp = tempfile::tempdir().expect("temporary directory");
-        let missing = temp.path().join("missing");
-        let file = temp.path().join("file");
-        let missing_target = temp.path().join("missing-target");
-        let file_target = temp.path().join("file-target");
-        std_fs::write(&file, "not a directory").expect("source file");
-
-        copy_legacy_tree(&missing, &missing_target).expect("missing source is harmless");
-        copy_legacy_tree(&file, &file_target).expect("non-directory source is ignored");
-
-        assert!(!missing_target.exists());
-        assert!(!file_target.exists());
-    }
-
-    #[test]
-    fn legacy_copy_recurses_and_preserves_existing_files() {
-        let temp = tempfile::tempdir().expect("temporary directory");
-        let source = temp.path().join("legacy");
-        let target = temp.path().join("current");
-        std_fs::create_dir_all(source.join("nested")).expect("source directory");
-        std_fs::create_dir_all(&target).expect("target directory");
-        std_fs::write(source.join("nested/config.toml"), "legacy").expect("legacy file");
-        std_fs::write(source.join("preserve.toml"), "old").expect("legacy file");
-        std_fs::write(target.join("preserve.toml"), "current").expect("current file");
-
-        copy_legacy_tree(&source, &target).expect("copy legacy tree");
-
-        assert_eq!(
-            std_fs::read_to_string(target.join("nested/config.toml")).unwrap(),
-            "legacy"
-        );
-        assert_eq!(
-            std_fs::read_to_string(target.join("preserve.toml")).unwrap(),
-            "current"
-        );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn legacy_copy_skips_symlinks() {
-        use std::os::unix::fs::symlink;
-
-        let temp = tempfile::tempdir().expect("temporary directory");
-        let source = temp.path().join("legacy");
-        let target = temp.path().join("current");
-        std_fs::create_dir_all(&source).expect("source directory");
-        std_fs::write(temp.path().join("outside"), "outside").expect("outside file");
-        symlink(temp.path().join("outside"), source.join("link")).expect("source symlink");
-
-        copy_legacy_tree(&source, &target).expect("copy legacy tree");
-
-        assert!(!target.join("link").exists());
-    }
-
-    #[cfg(unix)]
     #[test]
     fn private_permissions_are_applied_to_temp_paths() {
         use std::os::unix::fs::PermissionsExt;

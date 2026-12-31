@@ -234,16 +234,16 @@ async fn run() -> Result<()> {
     });
     if !is_universal_option && let Some(language) = detector.detect_language(&program_name) {
         let config = Config::load().await?;
-        pkmgr::core::logging::init(&config.log)?;
+        pkmgr::core::logging::init(&config.logging)?;
         log::info!(
             target: pkmgr::core::logging::event_ids::APP_STARTED,
             "Application started"
         );
         let theme = pkmgr::ui::theme::Theme::from_setting(&config.defaults.theme)?;
         let output = Output::with_color_override_and_theme(
-            &config.defaults.color_output,
+            &config.terminal.color,
             None,
-            config.defaults.emoji_enabled,
+            config.terminal.emoji,
             false,
             pkmgr::core::ui_mode::DetectedUiMode::Tui,
             theme,
@@ -321,7 +321,7 @@ async fn run() -> Result<()> {
 
     // Configuration is loaded only after clap has handled help and version.
     let config = Config::load().await?;
-    pkmgr::core::logging::init(&config.log)?;
+    pkmgr::core::logging::init(&config.logging)?;
     log::info!(
         target: pkmgr::core::logging::event_ids::APP_STARTED,
         "Application started"
@@ -396,9 +396,9 @@ async fn run() -> Result<()> {
     }
     let theme = pkmgr::ui::theme::Theme::from_setting(&config.defaults.theme)?;
     let output = Output::with_color_override_and_theme(
-        &config.defaults.color_output,
+        &config.terminal.color,
         cli.color.as_deref(),
-        config.defaults.emoji_enabled,
+        config.terminal.emoji,
         cli.verbose || cli.debug,
         ui_mode,
         theme,

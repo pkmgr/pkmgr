@@ -69,6 +69,27 @@ build:
   rules:
     - if: '$CI_PIPELINE_SOURCE != "schedule"'
 
+bsd-build:
+  stage: build
+  image: casjaysdev/rust:latest
+  interruptible: true
+  needs: [lint, test]
+  parallel:
+    matrix:
+      - BSD_TARGET:
+          - x86_64-unknown-freebsd
+          - aarch64-unknown-freebsd
+          - x86_64-unknown-netbsd
+  script:
+    - unset RUSTUP_TOOLCHAIN
+    - export BUILD_EPOCH="$(date -u +%s)"
+    - export VERSION="${CI_COMMIT_TAG#[vV]}"
+    - export COMMIT_ID="$(git rev-parse --short=7 HEAD)"
+    - if [ -z "$CI_COMMIT_TAG" ]; then export VERSION="$COMMIT_ID"; fi
+    - bash scripts/build-bsd-release.sh "$BSD_TARGET" "$VERSION" "$COMMIT_ID" "$BUILD_EPOCH"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE != "schedule"'
+
 secret-scan:
   stage: security
   image: trufflesecurity/trufflehog:latest@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452
@@ -240,7 +261,7 @@ image-scan:
       if [ -z "$CI_COMMIT_TAG" ]; then VERSION="$CI_COMMIT_SHORT_SHA"; fi
       DISTRIBUTION_LICENSE="$(sed -n 's/^distribution_license:[[:space:]]*//p' IDEA.md | head -n 1)"
       if [ -z "$DISTRIBUTION_LICENSE" ]; then DISTRIBUTION_LICENSE=GPL-3.0-or-later; fi
-      docker buildx build --load --platform linux/amd64 \
+      docker buildx build --pull --no-cache --load --platform linux/amd64 \
         --annotation "manifest:maintainer=$CI_PROJECT_NAMESPACE" \
         --annotation "manifest:org.opencontainers.image.vendor=$CI_PROJECT_NAMESPACE" \
         --annotation "manifest:org.opencontainers.image.authors=$CI_PROJECT_NAMESPACE" \
@@ -344,7 +365,7 @@ release:
     - |
       set -euo pipefail
       export CC_aarch64_pc_windows_gnullvm="$PWD/packaging/toolchains/zig-clang.sh"
-      export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu"
+      export CFLAGS_aarch64_pc_windows_gnullvm="-target aarch64-windows-gnu -fno-sanitize=undefined"
       FREEBSD_SYSROOT="${RUNNER_TEMP:-${TMPDIR:-$HOME/.local/tmp}/pkmgr/pkmgr}/freebsd/14.5"
       prepare_freebsd_sysroot() {
         mkdir -p "$FREEBSD_SYSROOT"
@@ -376,9 +397,9 @@ release:
         cp "target/$TARGET/release/$BIN" "binaries/$ARTIFACT"
         case "$TARGET" in
           *-unknown-linux-musl) LINKAGE="$(ldd "target/$TARGET/release/$BIN" 2>&1)"; printf '%s\n' "$LINKAGE"; grep -qE 'not a dynamic executable|statically linked' <<< "$LINKAGE" ;;
-          *-unknown-freebsd) LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objdump"; test -x "$LLVM_OBJDUMP"; "$LLVM_OBJDUMP" -p "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; if grep -Eq '^[[:space:]]*(NEEDED|INTERP)([[:space:]]|$)' binaries/linkage.txt; then echo '::error::Unexpected dynamic ELF metadata in FreeBSD binary'; exit 1; fi; rm -- binaries/linkage.txt ;;
+          *-unknown-freebsd|*-unknown-netbsd) bash scripts/check-bsd-linkage.sh "$TARGET" "target/$TARGET/release/$BIN" ;;
           *-apple-darwin) LINKAGE="$(llvm23-otool -L "target/$TARGET/release/$BIN")"; printf '%s\n' "$LINKAGE"; if sed -n '2,$p' <<< "$LINKAGE" | grep -Ev '^[[:space:]]*(/usr/lib/|/System/Library/(Frameworks|PrivateFrameworks)/|@rpath/libSystem\.B\.dylib|libSystem\.B\.dylib([[:space:]]|$))'; then echo '::error::Unexpected non-Apple dynamic library dependency'; exit 1; fi ;;
-          *-pc-windows-*) llvm23-objdump -p "target/$TARGET/release/$BIN" | tee binaries/linkage.txt; dependencies="$(sed -n 's/^[[:space:]]*DLL Name: //p' binaries/linkage.txt | tr '[:upper:]' '[:lower:]')"; test -n "$dependencies"; if grep -Ev '^(api-ms-win-[a-z0-9-]+|ext-ms-win-[a-z0-9-]+|advapi32|bcrypt|bcryptprimitives|combase|crypt32|gdi32|kernel32|kernelbase|msvcrt|ntdll|ole32|oleaut32|rpcrt4|secur32|shell32|user32|userenv|version|winhttp|winmm|ws2_32)\.dll$' <<< "$dependencies"; then echo '::error::Unexpected non-Windows system DLL dependency'; exit 1; fi; rm -- binaries/linkage.txt ;;
+          *-pc-windows-*) bash scripts/check-windows-linkage.sh "target/$TARGET/release/$BIN" ;;
         esac
       done
     - cp Cargo.toml Cargo.lock binaries/

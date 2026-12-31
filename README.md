@@ -226,20 +226,17 @@ Environment variables that affect runtime behavior:
 Logging can be adjusted in `config.toml`:
 
 ```toml
-[log]
+[logging]
 level = "warn"
 rotate = "weekly,50MB"
-keep = "none"
+retention = "0"
+compress = true
 
-[log.app]
+[logging.app_log]
 file = "app.log"
-type = "text"
-compress = false
 
-[log.error]
+[logging.error_log]
 file = "error.log"
-type = "text"
-compress = false
 ```
 
 Use `pkmgr --licenses` to view the bundled project and dependency license
@@ -278,3 +275,8 @@ protocols.
 pkmgr source code is available under the MIT License. Built binaries and
 packages are distributed under GPL-3.0-or-later. The canonical license texts
 and third-party notices are in [LICENSE.md](LICENSE.md).
+
+### Original content
+
+The project's application text and documentation are original project content
+and are distributed under the applicable source and binary licenses above.

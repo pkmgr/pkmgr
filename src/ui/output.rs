@@ -50,25 +50,25 @@ pub struct Output {
 }
 
 impl Output {
-    pub fn new(color_output: String, emoji_enabled: bool) -> Self {
-        Self::with_ui_mode(color_output, emoji_enabled, DetectedUiMode::Tui)
+    pub fn new(terminal_color: String, emoji_requested: bool) -> Self {
+        Self::with_ui_mode(terminal_color, emoji_requested, DetectedUiMode::Tui)
     }
 
     pub fn with_ui_mode(
-        color_output: String,
-        emoji_enabled: bool,
+        terminal_color: String,
+        emoji_requested: bool,
         ui_mode: DetectedUiMode,
     ) -> Self {
-        Self::with_verbose_and_ui_mode(color_output, emoji_enabled, false, ui_mode)
+        Self::with_verbose_and_ui_mode(terminal_color, emoji_requested, false, ui_mode)
     }
 
     pub fn with_verbose_and_ui_mode(
-        color_output: String,
-        emoji_enabled: bool,
+        terminal_color: String,
+        emoji_requested: bool,
         verbose: bool,
         ui_mode: DetectedUiMode,
     ) -> Self {
-        Self::with_color_override(&color_output, None, emoji_enabled, verbose, ui_mode)
+        Self::with_color_override(&terminal_color, None, emoji_requested, verbose, ui_mode)
     }
 
     pub fn with_color_override(
@@ -154,8 +154,13 @@ impl Output {
         }
     }
 
-    pub fn with_verbose(color_output: String, emoji_enabled: bool, verbose: bool) -> Self {
-        Self::with_verbose_and_ui_mode(color_output, emoji_enabled, verbose, DetectedUiMode::Tui)
+    pub fn with_verbose(terminal_color: String, emoji_requested: bool, verbose: bool) -> Self {
+        Self::with_verbose_and_ui_mode(
+            terminal_color,
+            emoji_requested,
+            verbose,
+            DetectedUiMode::Tui,
+        )
     }
 
     pub fn prompt(&self) -> Prompt {

@@ -27,6 +27,68 @@ fn macos_release_uses_the_project_toolchain_container() {
 }
 
 #[test]
+fn release_installs_std_for_every_requested_target() {
+    let makefile = include_str!("../Makefile");
+    assert!(
+        makefile.contains(
+            "for target in $(TARGETS); do rustup target add --toolchain \"$(RUST_TOOLCHAIN)\" \"$$target\"; done;"
+        ),
+        "release builds must install each requested Rust standard library"
+    );
+}
+
+#[test]
+fn windows_arm64_cross_compiler_omits_unavailable_ubsan_runtime() {
+    for (provider, workflow) in [
+        ("Make", include_str!("../Makefile")),
+        ("GitHub", include_str!("../.github/workflows/release.yml")),
+        ("Gitea", include_str!("../.gitea/workflows/release.yml")),
+        ("Forgejo", include_str!("../.forgejo/workflows/release.yml")),
+        ("GitLab", include_str!("../.gitlab-ci.yml")),
+        ("Jenkins", include_str!("../Jenkinsfile")),
+    ] {
+        assert!(
+            workflow.contains("-fno-sanitize=undefined"),
+            "{provider} must avoid an unavailable Windows UBSan runtime"
+        );
+    }
+}
+
+#[test]
+fn release_linkage_checks_use_the_specified_llvm23_tools() {
+    let makefile = include_str!("../Makefile");
+    let bsd_checker = include_str!("../scripts/check-bsd-linkage.sh");
+    let windows_checker = include_str!("../scripts/check-windows-linkage.sh");
+
+    assert!(makefile.contains("llvm23-otool -L"));
+    assert!(bsd_checker.contains("llvm_objdump=llvm23-objdump"));
+    assert!(windows_checker.contains("llvm_objdump=${2:-llvm23-objdump}"));
+    for (provider, workflow) in [
+        ("GitHub", include_str!("../.github/workflows/release.yml")),
+        ("Gitea", include_str!("../.gitea/workflows/release.yml")),
+        ("Forgejo", include_str!("../.forgejo/workflows/release.yml")),
+        ("GitLab", include_str!("../.gitlab-ci.yml")),
+    ] {
+        assert!(
+            workflow.contains("scripts/check-bsd-linkage.sh"),
+            "{provider} must use the shared BSD linkage check"
+        );
+        assert!(
+            workflow.contains("scripts/check-windows-linkage.sh"),
+            "{provider} must use the shared Windows linkage check"
+        );
+        assert!(
+            workflow.contains("llvm23-otool -L"),
+            "{provider} must use llvm23-otool"
+        );
+    }
+    let jenkins = include_str!("../Jenkinsfile");
+    assert!(jenkins.contains("scripts/check-bsd-linkage.sh"));
+    assert!(jenkins.contains("scripts/check-windows-linkage.sh"));
+    assert!(jenkins.contains("llvm23-otool -L"));
+}
+
+#[test]
 fn every_release_provider_builds_the_pinned_toolchains_bsd_targets() {
     let targets = [
         "x86_64-unknown-freebsd",
@@ -59,6 +121,64 @@ fn every_release_provider_builds_the_pinned_toolchains_bsd_targets() {
     assert!(installer.contains("NetBSD*) platform=netbsd"));
     assert!(installer.contains("\"$platform\" == netbsd && \"$arch\" != amd64"));
     assert!(include_str!("../Cargo.toml").contains("crossterm = \"0.29\""));
+}
+
+#[test]
+fn every_ci_provider_builds_and_checks_each_supported_bsd_target() {
+    let targets = [
+        "x86_64-unknown-freebsd",
+        "aarch64-unknown-freebsd",
+        "x86_64-unknown-netbsd",
+    ];
+    let jobs = [
+        (
+            "GitHub",
+            include_str!("../.github/workflows/ci.yml"),
+            "bsd-build:",
+            "\n  secret-scan:",
+        ),
+        (
+            "Gitea",
+            include_str!("../.gitea/workflows/ci.yml"),
+            "bsd-build:",
+            "\n  secret-scan:",
+        ),
+        (
+            "Forgejo",
+            include_str!("../.forgejo/workflows/ci.yml"),
+            "bsd-build:",
+            "\n  secret-scan:",
+        ),
+        (
+            "GitLab",
+            include_str!("../.gitlab-ci.yml"),
+            "bsd-build:",
+            "\nsecret-scan:",
+        ),
+        (
+            "Jenkins",
+            include_str!("../Jenkinsfile"),
+            "stage('Build BSD targets')",
+            "stage('Security')",
+        ),
+    ];
+
+    for (provider, workflow, start, end) in jobs {
+        let job = workflow
+            .split_once(start)
+            .unwrap_or_else(|| panic!("{provider} CI must define a BSD build matrix"))
+            .1
+            .split_once(end)
+            .unwrap_or_else(|| panic!("{provider} BSD CI job must end before the next stage"))
+            .0;
+        for target in targets {
+            assert!(job.contains(target), "{provider} CI must build {target}");
+        }
+        assert!(
+            job.contains("scripts/build-bsd-release.sh"),
+            "{provider} CI must use and verify the checksummed BSD build procedure"
+        );
+    }
 }
 
 #[test]
@@ -284,6 +404,15 @@ fn docker_target_loads_the_local_platform_image() {
 }
 
 #[test]
+fn docker_build_context_includes_the_ai_template_version_source() {
+    let dockerignore = include_str!("../.dockerignore");
+    assert!(
+        dockerignore.lines().any(|line| line.trim() == "!AI.md"),
+        "the Docker build context must include AI.md for template-version metadata"
+    );
+}
+
+#[test]
 fn container_workflows_publish_multi_platform_images() {
     let github = std::fs::read_to_string(".github/workflows/docker.yml");
     let gitea = std::fs::read_to_string(".gitea/workflows/docker.yml");
@@ -392,6 +521,95 @@ fn every_provider_runs_the_complete_test_suite_without_fail_fast() {
             "{provider} must check license attribution with all features"
         );
     }
+}
+
+#[test]
+fn every_provider_uses_fresh_base_images_for_security_scans() {
+    for (provider, workflow) in [
+        ("GitHub", include_str!("../.github/workflows/ci.yml")),
+        ("Gitea", include_str!("../.gitea/workflows/ci.yml")),
+        ("Forgejo", include_str!("../.forgejo/workflows/ci.yml")),
+        ("GitLab", include_str!("../.gitlab-ci.yml")),
+        ("Jenkins", include_str!("../Jenkinsfile")),
+    ] {
+        let scan = if provider == "Jenkins" {
+            workflow
+                .split("Container Image Scan")
+                .nth(1)
+                .unwrap_or_else(|| panic!("{provider} must define a container image scan stage"))
+        } else {
+            workflow
+                .split("image-scan")
+                .nth(1)
+                .unwrap_or_else(|| panic!("{provider} must define an image-scan job"))
+        };
+        let scan_marker = if provider == "Jenkins" {
+            "aquasec/trivy"
+        } else {
+            "Scan image"
+        };
+        let build = scan
+            .split(scan_marker)
+            .next()
+            .unwrap_or_else(|| panic!("{provider} image-scan job must build before scanning"));
+        let fresh_build = if provider == "GitHub" || provider == "Gitea" {
+            build.contains("pull: true") && build.contains("no-cache: true")
+        } else {
+            build.contains("--pull") && build.contains("--no-cache")
+        };
+        assert!(
+            fresh_build,
+            "{provider} image-scan build must pull base images and disable cache"
+        );
+    }
+}
+
+#[test]
+fn root_container_workflows_keep_outputs_removable_by_the_runner() {
+    for (provider, workflow) in [
+        ("GitHub", include_str!("../.github/workflows/ci.yml")),
+        ("Gitea", include_str!("../.gitea/workflows/ci.yml")),
+        ("Forgejo", include_str!("../.forgejo/workflows/ci.yml")),
+    ] {
+        assert!(
+            workflow.contains("CARGO_TARGET_DIR: /tmp/pkmgr-cargo-target"),
+            "{provider} CI must keep Cargo output outside the mounted workspace"
+        );
+    }
+
+    for (provider, workflow) in [
+        ("GitHub", include_str!("../.github/workflows/release.yml")),
+        ("Gitea", include_str!("../.gitea/workflows/release.yml")),
+        ("Forgejo", include_str!("../.forgejo/workflows/release.yml")),
+    ] {
+        assert!(
+            workflow.contains("CARGO_TARGET_DIR: /tmp/pkmgr-cargo-target")
+                && workflow.contains("$CARGO_TARGET_DIR/${{ matrix.target }}/release/$BIN")
+                && workflow.contains("chown -R \"$workspace_owner\" \"$PWD/binaries\""),
+            "{provider} release jobs must restore ownership of mounted artifacts"
+        );
+        assert!(
+            workflow.contains("Restore downloaded artifact ownership")
+                && workflow.contains("if: always()"),
+            "{provider} release jobs must restore downloaded artifact ownership on failure"
+        );
+    }
+}
+
+#[test]
+fn toolchain_docker_commands_preserve_requested_build_metadata() {
+    let makefile = include_str!("../Makefile");
+    let docker_runner = include_str!("../scripts/docker-run.sh");
+
+    assert!(
+        makefile.contains("--entrypoint \"\""),
+        "Makefile toolchain containers must not replace the requested VERSION"
+    );
+    assert!(
+        docker_runner.contains("--entrypoint \"\"")
+            && docker_runner.contains("== casjaysdev/rust:*"),
+        "docker-run must bypass the entrypoint for the Rust toolchain image"
+    );
 }
 
 #[test]

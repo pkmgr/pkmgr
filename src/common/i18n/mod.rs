@@ -7,26 +7,6 @@ const SUPPORTED_LANGUAGES: [&str; 17] = [
     "zh",
 ];
 
-const CATALOG_SOURCES: [(&str, &str); 17] = [
-    ("ar", include_str!("locales/ar.json")),
-    ("be", include_str!("locales/be.json")),
-    ("bn", include_str!("locales/bn.json")),
-    ("de", include_str!("locales/de.json")),
-    ("en", include_str!("locales/en.json")),
-    ("es", include_str!("locales/es.json")),
-    ("fa", include_str!("locales/fa.json")),
-    ("fr", include_str!("locales/fr.json")),
-    ("it", include_str!("locales/it.json")),
-    ("ja", include_str!("locales/ja.json")),
-    ("ko", include_str!("locales/ko.json")),
-    ("pl", include_str!("locales/pl.json")),
-    ("pt", include_str!("locales/pt.json")),
-    ("ru", include_str!("locales/ru.json")),
-    ("th", include_str!("locales/th.json")),
-    ("uk", include_str!("locales/uk.json")),
-    ("zh", include_str!("locales/zh.json")),
-];
-
 static CATALOGS: OnceLock<HashMap<&'static str, Value>> = OnceLock::new();
 
 pub fn current_language() -> &'static str {
@@ -204,9 +184,10 @@ pub fn available_languages() -> &'static [&'static str] {
 
 fn catalogs() -> &'static HashMap<&'static str, Value> {
     CATALOGS.get_or_init(|| {
-        CATALOG_SOURCES
+        SUPPORTED_LANGUAGES
             .iter()
-            .map(|(language, source)| {
+            .map(|language| {
+                let source = crate::data::embedded_text(&format!("locales/{language}.json"));
                 let catalog: Value = serde_json::from_str(source).unwrap_or_else(|error| {
                     panic!("embedded {language} catalog is invalid: {error}")
                 });

@@ -13,6 +13,13 @@ use std::time::{Duration, SystemTime};
 static LOGGER: ConfiguredLogger = ConfiguredLogger;
 static CONFIGURED: OnceLock<Mutex<Option<LoggerState>>> = OnceLock::new();
 
+#[derive(Clone, Copy)]
+enum LogFormat {
+    Text,
+}
+
+const APPLICATION_LOG_FORMAT: LogFormat = LogFormat::Text;
+
 pub mod event_ids {
     //! Closed registry for operational events that require stable log identifiers.
 
@@ -136,20 +143,27 @@ struct LoggerState {
 
 impl LoggerState {
     fn new(config: &LogConfig) -> Result<Self> {
-        if config.app.file == config.error.file {
+        if config.app_log.file == config.error_log.file {
             bail!(text("errors.logging.duplicate_file_names"));
         }
         let directory = platform_log_dir()?;
         create_private_dir(&directory)?;
-        let error_target = LogTarget {
-            file: config.error.file.clone(),
-            format: config.error.format.clone(),
-            rotate: config.error.rotate.clone(),
-            compress: config.error.compress,
-        };
+        create_private_dir(&directory.join("old"))?;
         Ok(Self {
-            app: LogSink::new(&directory, &config.app, &config.rotate, &config.keep)?,
-            error: LogSink::new(&directory, &error_target, &config.rotate, &config.keep)?,
+            app: LogSink::new(
+                &directory,
+                &config.app_log,
+                &config.rotate,
+                &config.retention,
+                config.compress,
+            )?,
+            error: LogSink::new(
+                &directory,
+                &config.error_log,
+                &config.rotate,
+                &config.retention,
+                config.compress,
+            )?,
             app_level: parse_level(&config.level)?,
         })
     }
@@ -173,7 +187,6 @@ impl LoggerState {
 struct LogSink {
     path: PathBuf,
     file: Option<File>,
-    format: LogFormat,
     rotation: Rotation,
     retention: Retention,
     compress: bool,
@@ -184,30 +197,22 @@ impl LogSink {
         directory: &Path,
         target: &LogTarget,
         inherited_rotate: &str,
-        keep: &str,
+        retention: &str,
+        compress: bool,
     ) -> Result<Self> {
         let name = Path::new(&target.file)
             .file_name()
             .filter(|name| name.to_string_lossy() == target.file)
             .context(text("errors.logging.file_name_only"))?;
         let path = directory.join(name);
-        let format = match target.format.as_str() {
-            "text" => LogFormat::Text,
-            "json" => LogFormat::Json,
-            other => bail!(text_with(
-                "errors.logging.unsupported_format",
-                &[("format", other)]
-            )),
-        };
         let rotation = Rotation::parse(target.rotate.as_deref().unwrap_or(inherited_rotate))?;
-        let retention = Retention::parse(keep)?;
+        let retention = Retention::parse(retention)?;
         Ok(Self {
             file: Some(open_private_file(&path)?),
             path,
-            format,
             rotation,
             retention,
-            compress: target.compress,
+            compress,
         })
     }
 
@@ -216,21 +221,12 @@ impl LogSink {
             self.rotate()?;
         }
         let timestamp = jiff::Timestamp::now().to_string();
-        let line = match self.format {
+        let message = message.replace(['\r', '\n'], " ");
+        let line = match APPLICATION_LOG_FORMAT {
             LogFormat::Text => match event_id {
                 Some(event_id) => format!("{timestamp} {level} event_id={event_id} {message}\n"),
                 None => format!("{timestamp} {level} {message}\n"),
             },
-            LogFormat::Json => {
-                let mut record = serde_json::Map::new();
-                record.insert("timestamp".to_owned(), timestamp.into());
-                record.insert("level".to_owned(), level.to_string().into());
-                if let Some(event_id) = event_id {
-                    record.insert("event_id".to_owned(), event_id.into());
-                }
-                record.insert("message".to_owned(), message.into());
-                format!("{}\n", serde_json::Value::Object(record))
-            }
         };
         self.file
             .as_mut()
@@ -250,7 +246,13 @@ impl LogSink {
             prune_rotated(&self.path, &self.retention)?;
         } else {
             let stamp = jiff::Timestamp::now().strftime("%Y%m%d%H%M%S");
-            let rotated = self.path.with_file_name(format!(
+            let old_directory = self
+                .path
+                .parent()
+                .context(text("errors.logging.missing_parent_directory"))?
+                .join("old");
+            create_private_dir(&old_directory)?;
+            let rotated = old_directory.join(format!(
                 "{}.{}.{}",
                 self.path
                     .file_name()
@@ -276,12 +278,6 @@ impl LogSink {
     }
 }
 
-#[derive(Clone, Copy)]
-enum LogFormat {
-    Text,
-    Json,
-}
-
 #[derive(Clone, Copy, Default)]
 struct Rotation {
     age: Option<Duration>,
@@ -299,11 +295,13 @@ impl Rotation {
                 "weekly" => rotation.age = Some(Duration::from_secs(604_800)),
                 "monthly" => rotation.age = Some(Duration::from_secs(2_592_000)),
                 "yearly" => rotation.age = Some(Duration::from_secs(31_536_000)),
-                _ if option.ends_with("mb") => {
-                    rotation.size = Some(parse_size(&option, "mb", 1_048_576)?)
+                _ if parse_retention_age(&option).is_some() => {
+                    rotation.age = Some(Duration::from_secs(
+                        parse_retention_age(&option).unwrap_or_default(),
+                    ))
                 }
-                _ if option.ends_with("gb") => {
-                    rotation.size = Some(parse_size(&option, "gb", 1_073_741_824)?)
+                _ if parse_rotation_size(&option).is_some() => {
+                    rotation.size = parse_rotation_size(&option)
                 }
                 _ => bail!(text_with(
                     "errors.logging.invalid_rotation",
@@ -345,16 +343,10 @@ impl Retention {
     fn parse(value: &str) -> Result<Self> {
         let value = value.trim().to_ascii_lowercase();
         match value.as_str() {
-            "none" => Ok(Self::None),
+            "0" => Ok(Self::None),
             "forever" => Ok(Self::Forever),
-            _ if value.ends_with('d') => Ok(Self::Age(Duration::from_secs(
-                parse_retention_count(&value, 'd')?.saturating_mul(86_400),
-            ))),
-            _ if value.ends_with('w') => Ok(Self::Age(Duration::from_secs(
-                parse_retention_count(&value, 'w')?.saturating_mul(604_800),
-            ))),
-            _ if value.ends_with('m') => Ok(Self::Age(Duration::from_secs(
-                parse_retention_count(&value, 'm')?.saturating_mul(2_592_000),
+            _ if parse_retention_age(&value).is_some() => Ok(Self::Age(Duration::from_secs(
+                parse_retention_age(&value).unwrap_or_default(),
             ))),
             _ => Ok(Self::Count(
                 value
@@ -365,26 +357,56 @@ impl Retention {
     }
 }
 
-fn parse_size(value: &str, suffix: &str, multiplier: u64) -> Result<u64> {
-    Ok(value
-        .strip_suffix(suffix)
-        .context(text("errors.logging.invalid_size"))?
-        .parse::<u64>()?
-        .saturating_mul(multiplier))
+fn parse_rotation_size(value: &str) -> Option<u64> {
+    let (number, multiplier) = [
+        ("gb", 1_073_741_824),
+        ("g", 1_073_741_824),
+        ("mb", 1_048_576),
+        ("m", 1_048_576),
+        ("kb", 1_024),
+        ("k", 1_024),
+    ]
+    .into_iter()
+    .find_map(|(suffix, multiplier)| {
+        value
+            .strip_suffix(suffix)
+            .map(|number| (number, multiplier))
+    })
+    .unwrap_or((value, 1_048_576));
+    number
+        .parse::<u64>()
+        .ok()
+        .map(|number| number.saturating_mul(multiplier))
 }
 
-fn parse_retention_count(value: &str, suffix: char) -> Result<u64> {
-    value
-        .strip_suffix(suffix)
-        .context(text("errors.logging.invalid_retention_age"))?
-        .parse()
-        .context(text("errors.logging.invalid_retention_age"))
+fn parse_retention_age(value: &str) -> Option<u64> {
+    let (number, multiplier) = [
+        ("mo", 2_592_000),
+        ("s", 1),
+        ("m", 60),
+        ("h", 3_600),
+        ("d", 86_400),
+        ("w", 604_800),
+        ("y", 31_536_000),
+    ]
+    .into_iter()
+    .find_map(|(suffix, multiplier)| {
+        value
+            .strip_suffix(suffix)
+            .map(|number| (number, multiplier))
+    })?;
+    number
+        .parse::<u64>()
+        .ok()
+        .map(|number| number.saturating_mul(multiplier))
 }
 
 fn prune_rotated(path: &Path, retention: &Retention) -> Result<()> {
     let directory = path
         .parent()
         .context(text("errors.logging.missing_parent_directory"))?;
+    let directory = directory.join("old");
+    create_private_dir(&directory)?;
     let prefix = format!(
         "{}.",
         path.file_name()
@@ -542,7 +564,10 @@ pub fn sanitize(message: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{LogFormat, LogSink, Retention, Rotation, event_ids, parse_level, sanitize};
+    use super::{
+        APPLICATION_LOG_FORMAT, LogFormat, LogSink, Retention, Rotation, event_ids, parse_level,
+        sanitize,
+    };
     use crate::core::config::LogTarget;
     use log::{Level, LevelFilter};
     use std::fs;
@@ -553,6 +578,15 @@ mod tests {
         let rotation = Rotation::parse("weekly,50MB").expect("valid policy");
         assert_eq!(rotation.age, Some(Duration::from_secs(604_800)));
         assert_eq!(rotation.size, Some(50 * 1_048_576));
+        assert_eq!(
+            Rotation::parse("1GB").expect("gigabytes").size,
+            Some(1_073_741_824)
+        );
+        assert_eq!(Rotation::parse("2KB").expect("kilobytes").size, Some(2_048));
+        assert_eq!(
+            Rotation::parse("2h").expect("hours").age,
+            Some(Duration::from_secs(7_200))
+        );
         assert!(
             Rotation::parse("never")
                 .expect("valid policy")
@@ -565,7 +599,7 @@ mod tests {
     #[test]
     fn parses_retention_policies() {
         assert_eq!(
-            Retention::parse("none").expect("valid policy"),
+            Retention::parse("0").expect("valid policy"),
             Retention::None
         );
         assert_eq!(
@@ -575,6 +609,22 @@ mod tests {
         assert_eq!(
             Retention::parse("2w").expect("valid policy"),
             Retention::Age(Duration::from_secs(1_209_600))
+        );
+        assert_eq!(
+            Retention::parse("3m").expect("minutes"),
+            Retention::Age(Duration::from_secs(180))
+        );
+        assert_eq!(
+            Retention::parse("2mo").expect("months"),
+            Retention::Age(Duration::from_secs(5_184_000))
+        );
+        assert_eq!(
+            Retention::parse("4h").expect("hours"),
+            Retention::Age(Duration::from_secs(14_400))
+        );
+        assert_eq!(
+            Retention::parse("9s").expect("seconds"),
+            Retention::Age(Duration::from_secs(9))
         );
         assert!(Retention::parse("forever").is_ok());
         assert!(Retention::parse("few").is_err());
@@ -633,18 +683,16 @@ mod tests {
         let directory = tempfile::tempdir().expect("temporary directory");
         let target = LogTarget {
             file: "app.log".to_owned(),
-            format: "text".to_owned(),
             rotate: Some("1MB".to_owned()),
-            compress: false,
         };
         let mut sink =
-            LogSink::new(directory.path(), &target, "never", "1").expect("log sink opens");
+            LogSink::new(directory.path(), &target, "never", "1", false).expect("log sink opens");
         fs::write(directory.path().join("app.log"), vec![b'x'; 1_048_576])
             .expect("large log is written");
 
         sink.write(Level::Info, "after rotation", None)
             .expect("rotation succeeds");
-        let backups = fs::read_dir(directory.path())
+        let backups = fs::read_dir(directory.path().join("old"))
             .expect("log directory reads")
             .filter_map(Result::ok)
             .filter(|entry| entry.file_name().to_string_lossy().starts_with("app.log."))
@@ -659,29 +707,51 @@ mod tests {
     }
 
     #[test]
-    fn json_log_format_escapes_message_content() {
+    fn application_log_format_is_constant_text() {
+        assert!(matches!(APPLICATION_LOG_FORMAT, LogFormat::Text));
         let directory = tempfile::tempdir().expect("temporary directory");
         let target = LogTarget {
             file: "app.log".to_owned(),
-            format: "json".to_owned(),
             rotate: None,
-            compress: false,
         };
         let mut sink =
-            LogSink::new(directory.path(), &target, "never", "none").expect("log sink opens");
+            LogSink::new(directory.path(), &target, "never", "0", false).expect("log sink opens");
         sink.write(
             Level::Error,
-            "line one\nline two",
+            "line one line two",
             Some(event_ids::APP_OPERATION_FAILED),
         )
         .expect("record writes");
         sink.flush();
 
         let line = fs::read_to_string(directory.path().join("app.log")).expect("log reads");
-        let record: serde_json::Value = serde_json::from_str(line.trim()).expect("valid JSON");
-        assert_eq!(record["level"], "ERROR");
-        assert_eq!(record["event_id"], event_ids::APP_OPERATION_FAILED);
-        assert_eq!(record["message"], "line one\nline two");
-        assert!(matches!(sink.format, LogFormat::Json));
+        assert!(line.contains("ERROR event_id=app.operation_failed line one line two"));
+        assert_eq!(line.lines().count(), 1);
+    }
+
+    #[test]
+    fn rotation_compresses_old_logs_under_old_directory() {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let target = LogTarget {
+            file: "app.log".to_owned(),
+            rotate: Some("1MB".to_owned()),
+        };
+        let mut sink = LogSink::new(directory.path(), &target, "never", "forever", true)
+            .expect("log sink opens");
+        fs::write(directory.path().join("app.log"), vec![b'x'; 1_048_576])
+            .expect("large log is written");
+        sink.write(Level::Info, "new active log", None)
+            .expect("rotation succeeds");
+        let backup = fs::read_dir(directory.path().join("old"))
+            .expect("old log directory reads")
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .find(|path| path.extension().is_some_and(|extension| extension == "gz"))
+            .expect("rotated file is compressed");
+        let mut decoder =
+            flate2::read::GzDecoder::new(fs::File::open(backup).expect("backup opens"));
+        let mut contents = String::new();
+        std::io::Read::read_to_string(&mut decoder, &mut contents).expect("backup decompresses");
+        assert_eq!(contents.len(), 1_048_576);
     }
 }
