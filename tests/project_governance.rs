@@ -565,6 +565,11 @@ fn every_provider_uses_fresh_base_images_for_security_scans() {
         );
         if provider == "GitHub" {
             assert!(
+                scan.contains("--build-arg PROJECT_ORG=")
+                    && scan.contains("--build-arg PROJECT_NAME="),
+                "GitHub image scan must pass required Docker build arguments"
+            );
+            assert!(
                 scan.contains("image-ref: scan-target:ci"),
                 "GitHub Trivy must scan the locally built image"
             );

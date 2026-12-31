@@ -301,7 +301,10 @@ jobs:
       - name: Build local image for scanning
         if: hashFiles('docker/Dockerfile') != ''
         run: |
-          docker build --pull --no-cache -f docker/Dockerfile -t scan-target:ci .
+          docker build --pull --no-cache -f docker/Dockerfile \
+            --build-arg PROJECT_ORG="${{ github.repository_owner }}" \
+            --build-arg PROJECT_NAME="${{ github.event.repository.name }}" \
+            -t scan-target:ci .
       - name: Trivy image scan
         if: hashFiles('docker/Dockerfile') != ''
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
