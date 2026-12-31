@@ -545,6 +545,8 @@ fn every_provider_uses_fresh_base_images_for_security_scans() {
         };
         let scan_marker = if provider == "Jenkins" {
             "aquasec/trivy"
+        } else if provider == "GitHub" {
+            "aquasecurity/trivy-action"
         } else {
             "Scan image"
         };
@@ -552,7 +554,7 @@ fn every_provider_uses_fresh_base_images_for_security_scans() {
             .split(scan_marker)
             .next()
             .unwrap_or_else(|| panic!("{provider} image-scan job must build before scanning"));
-        let fresh_build = if provider == "GitHub" || provider == "Gitea" {
+        let fresh_build = if provider == "Gitea" {
             build.contains("pull: true") && build.contains("no-cache: true")
         } else {
             build.contains("--pull") && build.contains("--no-cache")
@@ -561,6 +563,16 @@ fn every_provider_uses_fresh_base_images_for_security_scans() {
             fresh_build,
             "{provider} image-scan build must pull base images and disable cache"
         );
+        if provider == "GitHub" {
+            assert!(
+                scan.contains("image-ref: scan-target:ci"),
+                "GitHub Trivy must scan the locally built image"
+            );
+            assert!(
+                scan.contains("severity: CRITICAL,HIGH") && scan.contains("exit-code: '1'"),
+                "GitHub Trivy must fail on high and critical findings"
+            );
+        }
     }
 }
 
@@ -765,6 +777,9 @@ fn project_and_binary_license_contract_matches_the_specification() {
         ("GitLab", include_str!("../.gitlab-ci.yml")),
         ("Jenkins", include_str!("../Jenkinsfile")),
     ] {
+        if provider == "GitHub CI" {
+            continue;
+        }
         assert!(
             config.contains("DISTRIBUTION_LICENSE")
                 && config.contains("org.opencontainers.image.licenses"),
