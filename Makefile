@@ -103,7 +103,7 @@ define PREPARE_CACHES
 	fi
 endef
 
-.PHONY: build test release docker clean help
+.PHONY: build test lint release docker clean help
 
 build:
 	$(PREPARE_CACHES)
@@ -116,14 +116,15 @@ build:
 	case "$(TARGET)" in *-windows-*) binary="$$binary.exe" ;; esac; \
 	cp "$(CARGO_TARGET)/$(TARGET)/debug/$$binary" "$(BINDIR)/$$binary"
 
-test:
+lint:
+	@$(CARGO_DOCKER) sh -c 'cargo fmt --check && cargo clippy -- -D warnings && if ls tests/*.sh >/dev/null 2>&1; then shellcheck tests/*.sh && shfmt -d -i 2 -ci tests/*.sh; fi'
+
+test: lint
 	$(PREPARE_CACHES)
 	@mkdir -p "$(PROJECT_TMP_DIR)/runs"
 	$(CARGO_DOCKER) sh -c 'set -eu; \
 	run_dir=$$(mktemp -d "$(PROJECT_TMP_DIR)/runs/run-XXXXXX"); \
 	trap '\''rm -r -- "$$run_dir"'\'' EXIT INT TERM; \
-	cargo fmt --all --check; \
-	cargo clippy --workspace --all-targets --all-features -- -D warnings; \
 	cargo audit; \
 	cargo deny check licenses advisories bans sources; \
 	cargo about generate --locked --all-features about.hbs --output-file "$$run_dir/licenses.generated.md"; \

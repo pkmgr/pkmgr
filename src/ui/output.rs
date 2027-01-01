@@ -100,12 +100,7 @@ impl Output {
         let no_color = std::env::var("NO_COLOR").is_ok_and(|value| !value.is_empty());
         let dumb_terminal = std::env::var("TERM").is_ok_and(|value| value == "dumb");
         let is_tty = term.is_term();
-        let env_color = std::env::var("PKMGR_COLOR")
-            .ok()
-            .filter(|value| !value.is_empty());
-        let selected_color = cli_color
-            .or(env_color.as_deref())
-            .unwrap_or(configured_color);
+        let selected_color = cli_color.unwrap_or(configured_color);
         let force_color = cli_color.and_then(parse_color_override);
         if cli_color.is_none()
             && !selected_color.trim().is_empty()

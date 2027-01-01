@@ -680,6 +680,10 @@
           "packages": {
             "help": "要更新的软件包名称，或使用 \"all\" 更新全部",
             "long_help": "要更新的软件包名称，或使用 \"all\" 更新全部"
+          },
+          "dry_run": {
+            "help": "Preview available updates without applying them",
+            "long_help": "Preview available updates without applying them"
           }
         }
       },
@@ -1140,6 +1144,16 @@
           "templates": {
             "about": "显示可用模板",
             "long_about": "显示可用模板"
+          },
+          "sync": {
+            "about": "Compare and apply a desired-state profile",
+            "long_about": "Compare a desired-state profile with this system and apply supported changes.",
+            "arguments": {
+              "name": {
+                "help": "Profile name",
+                "long_help": "Profile name"
+              }
+            }
           }
         }
       },
@@ -1896,6 +1910,144 @@
             "long_about": "搜索语言注册表"
           }
         }
+      },
+      "history": {
+        "about": "Search package snapshots and operation history",
+        "long_about": "Search snapshots and compare two recorded package states.",
+        "arguments": {
+          "query": {
+            "help": "Search names, versions, managers, sources, and operations",
+            "long_help": "Search names, versions, managers, sources, and operations"
+          },
+          "package": {
+            "help": "Limit results to a package name",
+            "long_help": "Limit results to a package name"
+          },
+          "source": {
+            "help": "Limit results to a manager or source",
+            "long_help": "Limit results to a manager or source"
+          },
+          "since": {
+            "help": "Include snapshots at or after this timestamp",
+            "long_help": "Include snapshots at or after this timestamp"
+          },
+          "until": {
+            "help": "Include snapshots at or before this timestamp",
+            "long_help": "Include snapshots at or before this timestamp"
+          }
+        },
+        "commands": {
+          "compare": {
+            "about": "Compare two recorded package snapshots",
+            "long_about": "Compare two recorded package snapshots.",
+            "arguments": {
+              "older": {
+                "help": "Older snapshot ordinal or timestamp",
+                "long_help": "Older snapshot ordinal or timestamp"
+              },
+              "newer": {
+                "help": "Newer snapshot ordinal or timestamp",
+                "long_help": "Newer snapshot ordinal or timestamp"
+              }
+            }
+          }
+        },
+        "after": "After",
+        "before": "Before",
+        "captured_at": "Captured at",
+        "change": "Change",
+        "change_type": {
+          "added": "Added",
+          "changed": "Changed",
+          "removed": "Removed"
+        },
+        "compare": {
+          "no_changes": "The snapshots contain no package changes."
+        },
+        "empty": "No package history snapshots were found.",
+        "entries": "Packages",
+        "invalid_ordinal": "Snapshot ordinal must be greater than zero.",
+        "operation": "Operation",
+        "ordinal": "Snapshot",
+        "ordinal_not_found": "Snapshot {ordinal} does not exist.",
+        "package": "Package",
+        "source": "Manager",
+        "status": {
+          "failed": "Failed",
+          "pending": "Pending",
+          "succeeded": "Succeeded"
+        },
+        "timestamp_ambiguous": "Timestamp {timestamp} matches more than one snapshot; use an ordinal.",
+        "timestamp_not_found": "No snapshot matches timestamp {timestamp}.",
+        "status_header": "Status"
+      },
+      "restore": {
+        "about": "Restore package state from a recorded snapshot",
+        "long_about": "Review and apply a package restore plan from a recorded snapshot.",
+        "arguments": {
+          "snapshot": {
+            "help": "Snapshot ordinal or timestamp; defaults to newest",
+            "long_help": "Snapshot ordinal or timestamp; defaults to newest"
+          },
+          "packages": {
+            "help": "Restore only the named package; may be repeated",
+            "long_help": "Restore only the named package; may be repeated"
+          }
+        },
+        "cancelled": "Restore cancelled.",
+        "completed": "Restore completed.",
+        "confirmation_required": "Restore requires an interactive confirmation or --yes.",
+        "confirm_prompt": "Apply this package restore plan?",
+        "no_changes": "The selected snapshot matches the current package state.",
+        "package_not_found": "Package {package} is not present in the snapshot or current system.",
+        "plan": {
+          "action": "Action",
+          "install": "Install",
+          "package": "Package",
+          "remove": "Remove",
+          "source_or_available": "Source or available version",
+          "unavailable": "Unavailable version",
+          "version": "Snapshot version"
+        },
+        "snapshot_not_found": "The selected package snapshot was not found.",
+        "version_unavailable": "unavailable"
+      },
+      "why": {
+        "about": "Explain why a package is installed",
+        "long_about": "Show package source and installation reason, and optionally reverse dependencies.",
+        "arguments": {
+          "package": {
+            "help": "Package name",
+            "long_help": "Package name"
+          },
+          "reverse": {
+            "help": "Show installed packages that depend on this package",
+            "long_help": "Show installed packages that depend on this package"
+          }
+        },
+        "dependency": "installed as a dependency",
+        "explicit": "explicitly installed",
+        "install_reason": "Install reason: {reason}",
+        "reverse_dependencies": "Reverse dependencies: {packages}",
+        "reverse_none": "Reverse dependencies: none reported",
+        "reverse_unavailable": "Reverse dependencies are unavailable from this package manager.",
+        "unavailable": "unavailable from this package manager"
+      },
+      "capabilities": {
+        "about": "Show package operations supported by this platform",
+        "long_about": "Show installed package managers and the operations and metadata they support.",
+        "available": "Available",
+        "details": "Details",
+        "header": "Package manager capabilities",
+        "manager": "Manager",
+        "manager_create_failed": "Could not inspect package manager",
+        "manager_note": "Reverse dependency data: {reverse}",
+        "native_operations": "Search, install, remove, update, list, and inspect",
+        "no_managers": "No supported package managers were detected.",
+        "operations": "Operations",
+        "platform": "Platform: {platform} ({architecture})",
+        "reverse_available": "available when supported by the manager",
+        "reverse_unavailable": "not exposed by pkmgr for this manager"
       }
     },
     "after_help": "退出代码：\n  0  成功\n  1  一般或运行时故障\n  2  用法错误\n  65 输入数据无效\n  66 未找到输入或资源\n  69 所需服务或功能不可用\n  74 输入/输出错误\n  75 临时故障\n  77 权限被拒绝或身份验证失败\n  78 配置无效",
@@ -2041,7 +2193,30 @@
       "create_command": "  pkmgr profile create <name> --from-template <template>",
       "create_hint": "\n使用以下命令从模板创建配置档：",
       "template": "{name} - {description}",
-      "templates_title": "可用配置档模板"
+      "templates_title": "可用配置档模板",
+      "commands": {
+        "sync": {
+          "about": "Compare and apply a desired-state profile",
+          "long_about": "Compare a desired-state profile with this system and apply supported changes.",
+          "arguments": {
+            "name": {
+              "help": "Profile name",
+              "long_help": "Profile name"
+            }
+          }
+        }
+      },
+      "sync": {
+        "header": "Synchronizing profile {name}",
+        "package": "Package",
+        "action": "Action",
+        "install": "Install",
+        "present": "Already present",
+        "empty": "This profile has no system packages to synchronize.",
+        "current": "All supported profile packages are already installed.",
+        "confirm": "Install the missing packages from this profile?",
+        "completed": "Profile synchronization completed."
+      }
     },
     "recovery": {
       "analysis_title": "错误恢复分析",
@@ -2393,7 +2568,21 @@
       "update_lists": "📥 正在更新软件包列表...",
       "update_lists_progress": "正在更新软件包列表",
       "upgrading": "⬆️  正在升级软件包...",
-      "upgrading_all_progress": "正在升级所有软件包"
+      "upgrading_all_progress": "正在升级所有软件包",
+      "arguments": {
+        "dry_run": {
+          "help": "Preview available updates without applying them",
+          "long_help": "Preview available updates without applying them"
+        }
+      },
+      "preview": {
+        "header": "Package update preview",
+        "none": "No available package updates were reported.",
+        "none_selected": "No available updates were reported for the requested packages.",
+        "row": "{package}: {current} -> {candidate}; source: {source}; planned change: upgrade",
+        "unsupported": "Update metadata is unavailable for {manager}; no package changes were made.",
+        "unavailable": "unavailable"
+      }
     },
     "update_self": {
       "branch_required": "❌ 必须指定分支名称。可用值：stable、beta、daily"
@@ -2572,6 +2761,144 @@
       "unsupported_ecosystem": "不支持的语言软件包生态：{language}",
       "go_single_package": "Go 每条命令安装一个模块；请只提供一个软件包",
       "runtime_missing": "{unavailable}：未找到 {program}"
+    },
+    "history": {
+      "about": "Search package snapshots and operation history",
+      "long_about": "Search snapshots and compare two recorded package states.",
+      "arguments": {
+        "query": {
+          "help": "Search names, versions, managers, sources, and operations",
+          "long_help": "Search names, versions, managers, sources, and operations"
+        },
+        "package": {
+          "help": "Limit results to a package name",
+          "long_help": "Limit results to a package name"
+        },
+        "source": {
+          "help": "Limit results to a manager or source",
+          "long_help": "Limit results to a manager or source"
+        },
+        "since": {
+          "help": "Include snapshots at or after this timestamp",
+          "long_help": "Include snapshots at or after this timestamp"
+        },
+        "until": {
+          "help": "Include snapshots at or before this timestamp",
+          "long_help": "Include snapshots at or before this timestamp"
+        }
+      },
+      "commands": {
+        "compare": {
+          "about": "Compare two recorded package snapshots",
+          "long_about": "Compare two recorded package snapshots.",
+          "arguments": {
+            "older": {
+              "help": "Older snapshot ordinal or timestamp",
+              "long_help": "Older snapshot ordinal or timestamp"
+            },
+            "newer": {
+              "help": "Newer snapshot ordinal or timestamp",
+              "long_help": "Newer snapshot ordinal or timestamp"
+            }
+          }
+        }
+      },
+      "after": "After",
+      "before": "Before",
+      "captured_at": "Captured at",
+      "change": "Change",
+      "change_type": {
+        "added": "Added",
+        "changed": "Changed",
+        "removed": "Removed"
+      },
+      "compare": {
+        "no_changes": "The snapshots contain no package changes."
+      },
+      "empty": "No package history snapshots were found.",
+      "entries": "Packages",
+      "invalid_ordinal": "Snapshot ordinal must be greater than zero.",
+      "operation": "Operation",
+      "ordinal": "Snapshot",
+      "ordinal_not_found": "Snapshot {ordinal} does not exist.",
+      "package": "Package",
+      "source": "Manager",
+      "status": {
+        "failed": "Failed",
+        "pending": "Pending",
+        "succeeded": "Succeeded"
+      },
+      "timestamp_ambiguous": "Timestamp {timestamp} matches more than one snapshot; use an ordinal.",
+      "timestamp_not_found": "No snapshot matches timestamp {timestamp}.",
+      "status_header": "Status"
+    },
+    "restore": {
+      "about": "Restore package state from a recorded snapshot",
+      "long_about": "Review and apply a package restore plan from a recorded snapshot.",
+      "arguments": {
+        "snapshot": {
+          "help": "Snapshot ordinal or timestamp; defaults to newest",
+          "long_help": "Snapshot ordinal or timestamp; defaults to newest"
+        },
+        "packages": {
+          "help": "Restore only the named package; may be repeated",
+          "long_help": "Restore only the named package; may be repeated"
+        }
+      },
+      "cancelled": "Restore cancelled.",
+      "completed": "Restore completed.",
+      "confirmation_required": "Restore requires an interactive confirmation or --yes.",
+      "confirm_prompt": "Apply this package restore plan?",
+      "no_changes": "The selected snapshot matches the current package state.",
+      "package_not_found": "Package {package} is not present in the snapshot or current system.",
+      "plan": {
+        "action": "Action",
+        "install": "Install",
+        "package": "Package",
+        "remove": "Remove",
+        "source_or_available": "Source or available version",
+        "unavailable": "Unavailable version",
+        "version": "Snapshot version"
+      },
+      "snapshot_not_found": "The selected package snapshot was not found.",
+      "version_unavailable": "unavailable"
+    },
+    "why": {
+      "about": "Explain why a package is installed",
+      "long_about": "Show package source and installation reason, and optionally reverse dependencies.",
+      "arguments": {
+        "package": {
+          "help": "Package name",
+          "long_help": "Package name"
+        },
+        "reverse": {
+          "help": "Show installed packages that depend on this package",
+          "long_help": "Show installed packages that depend on this package"
+        }
+      },
+      "dependency": "installed as a dependency",
+      "explicit": "explicitly installed",
+      "install_reason": "Install reason: {reason}",
+      "reverse_dependencies": "Reverse dependencies: {packages}",
+      "reverse_none": "Reverse dependencies: none reported",
+      "reverse_unavailable": "Reverse dependencies are unavailable from this package manager.",
+      "unavailable": "unavailable from this package manager"
+    },
+    "capabilities": {
+      "about": "Show package operations supported by this platform",
+      "long_about": "Show installed package managers and the operations and metadata they support.",
+      "available": "Available",
+      "details": "Details",
+      "header": "Package manager capabilities",
+      "manager": "Manager",
+      "manager_create_failed": "Could not inspect package manager",
+      "manager_note": "Reverse dependency data: {reverse}",
+      "native_operations": "Search, install, remove, update, list, and inspect",
+      "no_managers": "No supported package managers were detected.",
+      "operations": "Operations",
+      "platform": "Platform: {platform} ({architecture})",
+      "reverse_available": "available when supported by the manager",
+      "reverse_unavailable": "not exposed by pkmgr for this manager"
     }
   },
   "progress": {

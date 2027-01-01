@@ -14,6 +14,7 @@ pub(crate) mod data;
 #[path = "doctors/mod.rs"]
 pub mod doctor;
 pub mod format;
+pub mod history;
 #[path = "isos/mod.rs"]
 pub mod iso;
 pub mod languages;

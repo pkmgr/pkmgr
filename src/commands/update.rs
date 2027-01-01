@@ -6,6 +6,9 @@ use crate::managers::PackageManagerFactory;
 use crate::ui::output::Output;
 use anyhow::{Context, Result};
 
+#[path = "update_preview.rs"]
+mod preview;
+
 pub async fn execute(
     packages: Option<Vec<String>>,
     cli: &Cli,
@@ -22,6 +25,10 @@ pub async fn execute(
         "Using package manager: {}",
         package_manager.name()
     ));
+
+    if cli.dry_run {
+        return preview::execute(package_manager.name(), packages.as_deref(), output).await;
+    }
 
     match packages {
         Some(packages) if packages.len() == 1 && packages[0] == "all" => {

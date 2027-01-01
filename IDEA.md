@@ -76,6 +76,21 @@ maintainer_email: jason@casjaysdev.pro
   offer known corrective actions.
 - **Profiles and shell integration:** Save or restore package selections and
   integrate language commands and completions with supported shells.
+- **Package history and recovery:** Record searchable snapshots of installed
+  package and managed-tool state around package-changing operations. Snapshots
+  include exact versions and dependency relationships when the owning manager
+  exposes them. Users can compare snapshots and restore a previous whole-system
+  package state or selected packages through the relevant native managers.
+- **Desired-state profiles:** Save package and tool selections with requested
+  versions and sources where available, compare a profile with the current
+  system, and apply the resulting plan to recreate or sync an environment.
+- **Package insight and update planning:** Explain why a package is installed,
+  show reverse dependencies where the manager exposes them, and preview update
+  versions, sources, and planned package changes before applying them.
+- **Package provenance and platform capabilities:** Show source and available
+  checksum or signature verification details for packages and releases, and
+  explain which operations are supported by the current platform and installed
+  managers.
 - **Package maintenance:** Manage package signing-key recovery, package cache
   maintenance, and package-list import/export through explicit commands and
   the platform's native tools.
@@ -86,6 +101,24 @@ maintainer_email: jason@casjaysdev.pro
   spinners, and progress bars in a shared application style. Summarize native
   tool activity in that style instead of passing through each tool's unrelated
   presentation; retain useful command details for diagnosis.
+
+### Commands
+
+| Command | Arguments | Flags | Description |
+|---------|-----------|-------|-------------|
+| `info` | `<package>` | - | Show package details, source, and available verification information |
+| `update` | `[packages...]` | `--dry-run` | Preview package updates without applying them, or apply the updates |
+| `history` | `[query]` | `--package <name>` · `--source <manager>` · `--since <timestamp>` · `--until <timestamp>` | Search package snapshots and operation history |
+| `history compare` | `<older> <newer>` | - | Compare two package snapshots |
+| `restore` | `[snapshot]` | `--package <name>...` (repeatable) | Restore the newest recovery snapshot by default, or a selected snapshot or package subset |
+| `why` | `<package>` | `--reverse {boolean}=false` | Explain why a package is installed and, when requested, show packages that depend on it |
+| `capabilities` | - | - | Show package operations supported by the current platform and installed managers |
+| `profile sync` | `<name>` | - | Compare and apply a desired-state profile to the current system |
+
+Snapshot arguments accept a newest-first ordinal or a `%Y%m%d%H%M` timestamp.
+The default `restore` target and `restore 1` are the same newest recovery
+snapshot. Command names are lowercase; nested commands use a space. Command
+flags use long names and follow AI.md's boolean and completion rules.
 
 **Data models:**
 - **Package:** A package name and its source manager; the native package manager
@@ -102,6 +135,16 @@ maintainer_email: jason@casjaysdev.pro
   verification information for downloaded media.
 - **Configuration and cache:** Per-user preferences and reusable downloaded
   data. No hosted account or remote user database is part of the product.
+- **Package snapshot:** A timestamped observation of installed package and
+  managed-tool names, versions, manager/source, architecture, and explicit or
+  dependency-installed status when available. A snapshot also records the
+  package-changing operation and its result. Package managers remain the owners
+  of installed state and dependency metadata.
+- **Restore plan:** The package additions, removals, upgrades, and downgrades
+  needed to match a selected snapshot, with unavailable versions identified
+  before restore.
+- **Desired-state profile:** A portable selection of packages and tools,
+  including version and source constraints where supported.
 
 **User flows:**
 - **Manage a system package:** Search or inspect a package, choose an operation,
@@ -126,6 +169,18 @@ maintainer_email: jason@casjaysdev.pro
   system tool.
 - **Move package selections:** Export a profile from one environment and use it
   to restore the requested selections in another compatible environment.
+- **Review package history:** Search snapshots by package, version, source,
+  operation, or time; compare two snapshots to see package and version changes.
+- **Restore package state:** Select a snapshot or package subset, review the
+  native-manager restore plan and unavailable versions, then apply the plan.
+  The default restore target is the newest recovery snapshot; explicit snapshot
+  selectors use newest-first ordering, with `1` selecting that same snapshot.
+- **Recreate an environment:** Compare a desired-state profile with the
+  current machine, review differences and platform limitations, then apply the
+  supported package and tool changes.
+- **Plan and inspect package changes:** Preview available updates and explain
+  a package's source, install reason, and reverse dependencies when the
+  platform's manager provides that information.
 - **Review an operation:** Follow a consistent pkmgr status and progress view
   while native tools work, then receive a concise result and diagnostic details
   when an operation fails.
@@ -136,6 +191,28 @@ maintainer_email: jason@casjaysdev.pro
 - Language package tools own their registries and installed package state;
   pkmgr provides a common interface and delegates to those tools rather than
   reimplementing their package databases.
+- Package snapshots are historical observations and restore targets; they do
+  not replace native package databases. Each snapshot identifies the manager
+  and source that own each recorded item, and records whether dependency and
+  install-reason details are available.
+- Package-changing operations capture a recovery snapshot before changing
+  installed state. Snapshot ordinals are newest first; the default restore
+  target and ordinal `1` refer to the same newest recovery snapshot. Timestamp
+  selectors identify recorded snapshots, while ordinal selection disambiguates
+  snapshots that share a displayed timestamp.
+- Restore applies a reviewed plan through native package managers and tools.
+  It reports unavailable versions or artifacts and never claims an exact
+  rollback when the required version cannot be obtained. Restoring packages
+  does not restore arbitrary system files, user data, or service state.
+- Snapshot and profile data remain local to the user. Package archives may be
+  cached for recovery where available, subject to user-configurable retention;
+  snapshots and profiles do not contain repository credentials or secrets.
+- Package-source and verification details are shown only when provided by the
+  relevant manager or release source. pkmgr does not claim verification that
+  the source did not perform.
+- Update previews and dependency explanations reflect the selected manager's
+  available metadata; unavailable dependency or capability information is
+  identified rather than inferred.
 - The available operations and package sources depend on the operating system,
   architecture, configured repositories, and installed native tools.
 - System-wide package and repository changes may require operating-system
@@ -216,4 +293,7 @@ container is invoked for a user-selected command and does not run as a service.
 - System package state remains with the operating system's native package
   manager. Downloaded ISO images are local user-managed data.
 
-**License exceptions:** none.
+**License exceptions:** bundled SQLite through `rusqlite` for local package
+history, snapshots, and restore metadata. SQLite is statically linked; the
+runtime does not require a system SQLite library. Preserve the upstream SQLite
+license notices as required by AI.md.

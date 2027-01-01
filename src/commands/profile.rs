@@ -92,13 +92,16 @@ pub enum ProfileCommands {
         yes: bool,
     },
 
+    /// Compare and apply a desired-state profile
+    Sync { name: String },
+
     /// Show available templates
     Templates,
 }
 
 pub async fn execute(
     cmd: ProfileCommands,
-    _cli: &Cli,
+    cli: &Cli,
     _config: &Config,
     output: &Output,
 ) -> Result<()> {
@@ -164,6 +167,10 @@ pub async fn execute(
             }
 
             manager.apply(&name).await?;
+        }
+
+        ProfileCommands::Sync { name } => {
+            manager.sync(&name, cli.yes, cli.dry_run).await?;
         }
 
         ProfileCommands::Templates => {

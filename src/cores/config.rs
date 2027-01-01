@@ -9,7 +9,8 @@ use tokio::fs;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Config {
-    pub template_version: String,
+    #[serde(default)]
+    pub spec_version: Option<String>,
     pub pkmgr: PkmgrConfig,
     pub defaults: Defaults,
     pub terminal: TerminalConfig,
@@ -172,7 +173,7 @@ impl Default for Config {
         });
         let temp_dir = cache_dir.join("tmp");
         Self {
-            template_version: crate::core::build_info::TEMPLATE_VERSION.to_owned(),
+            spec_version: Some(crate::core::build_info::startup_spec_version()),
             pkmgr: PkmgrConfig {
                 version: crate::core::build_info::VERSION.to_owned(),
                 last_update_check: None,
@@ -257,12 +258,6 @@ fn default_ui_mode() -> String {
     "auto".to_owned()
 }
 
-const CONFIG_RESET_CUTOFF: &str = "202612301451";
-
-fn template_version_is_stale(recorded: Option<&str>) -> bool {
-    recorded.is_none_or(|version| version < CONFIG_RESET_CUTOFF)
-}
-
 fn remove_unknown_keys(item: &mut toml_edit::Item, schema: &toml_edit::Item) -> bool {
     let (Some(table), Some(schema_table)) = (item.as_table_mut(), schema.as_table()) else {
         return false;
@@ -329,9 +324,11 @@ impl Config {
         let config_dir = Self::get_config_dir()?;
         let config_file = config_dir.join("config.toml");
         if !config_file.exists() {
-            let config = Self::default();
+            let mut config = Self::default();
+            if crate::core::app_reset::has_prior_application_data()? {
+                config.spec_version = None;
+            }
             config.save().await?;
-            let mut config = config;
             config.apply_environment_overrides()?;
             return Ok(config);
         }
@@ -339,27 +336,10 @@ impl Config {
         let content = fs::read_to_string(&config_file)
             .await
             .context(text("errors.config.read_file"))?;
-        let parsed: toml::Value =
-            toml::from_str(&content).context(text("errors.config.parse_file"))?;
-        let recorded = parsed.get("template_version").and_then(toml::Value::as_str);
-        let current = crate::core::build_info::TEMPLATE_VERSION;
-        if template_version_is_stale(recorded) {
-            backup_existing(&config_file)?;
-            let config = Self::default();
-            atomic_write(&config_file, &toml::to_string_pretty(&config)?)?;
-            eprintln!(
-                "WARN: configuration template version {} is missing or older than {}; reset to defaults",
-                recorded.unwrap_or("missing"),
-                current
-            );
-            let mut config = config;
-            config.apply_environment_overrides()?;
-            return Ok(config);
-        }
-
         let mut document = content
             .parse::<toml_edit::DocumentMut>()
             .context(text("errors.config.parse_file"))?;
+        let has_spec_version = document.get("spec_version").is_some();
         let defaults = toml::Value::try_from(Self::default())
             .context(text("errors.config.serialize_defaults"))?;
         let schema = toml::to_string(&defaults)?
@@ -375,6 +355,7 @@ impl Config {
         let mut config: Config = values
             .try_into()
             .context(text("errors.config.deserialize_merged"))?;
+        preserve_missing_spec_version(&mut config, has_spec_version);
         config.apply_environment_overrides()?;
         Ok(config)
     }
@@ -385,17 +366,13 @@ impl Config {
         let mut overrides = std::env::vars()
             .filter(|(name, _)| name.starts_with("PKMGR_CONFIG__"))
             .collect::<Vec<_>>();
-        for (name, key) in [
-            ("PKMGR_UI_MODE", "PKMGR_CONFIG__DEFAULTS__UI_MODE"),
-            ("PKMGR_COLOR", "PKMGR_CONFIG__TERMINAL__COLOR"),
-        ] {
-            if !overrides
-                .iter()
-                .any(|(override_name, _)| override_name == key)
-                && let Ok(override_value) = std::env::var(name)
-            {
-                overrides.push((key.to_owned(), override_value));
-            }
+        let key = "PKMGR_CONFIG__DEFAULTS__UI_MODE";
+        if !overrides
+            .iter()
+            .any(|(override_name, _)| override_name == key)
+            && let Ok(override_value) = std::env::var("PKMGR_UI_MODE")
+        {
+            overrides.push((key.to_owned(), override_value));
         }
         overrides.sort_by(|left, right| left.0.cmp(&right.0));
         apply_environment_overrides(&mut value, overrides.into_iter())?;
@@ -484,7 +461,19 @@ impl Config {
     }
 }
 
+fn preserve_missing_spec_version(config: &mut Config, has_spec_version: bool) {
+    if !has_spec_version {
+        config.spec_version = None;
+    }
+}
+
 fn stable_user_dir(kind: &str) -> Result<PathBuf> {
+    let container = std::env::var("PKMGR_CONTAINER")
+        .ok()
+        .is_some_and(|value| crate::core::boolean::is_truthy(&value));
+    if let Some(path) = container_user_dir(kind, container) {
+        return Ok(path);
+    }
     let mut path = match kind {
         "config" => dirs::config_dir(),
         "data" => dirs::data_local_dir(),
@@ -499,6 +488,18 @@ fn stable_user_dir(kind: &str) -> Result<PathBuf> {
     path.push(kind);
 
     Ok(path)
+}
+
+fn container_user_dir(kind: &str, container: bool) -> Option<PathBuf> {
+    if !container {
+        return None;
+    }
+    let root = match kind {
+        "config" => "/config",
+        "data" => "/data",
+        _ => return None,
+    };
+    Some(PathBuf::from(root).join(crate::core::build_info::INTERNAL_NAME))
 }
 
 pub(crate) fn set_private_dir(path: &std::path::Path) -> Result<()> {
@@ -622,8 +623,8 @@ mod tests {
         assert_eq!(config.logging.retention, "0");
         assert!(config.logging.compress);
         assert_eq!(
-            config.template_version,
-            crate::core::build_info::TEMPLATE_VERSION
+            config.spec_version.as_deref(),
+            Some(crate::core::build_info::startup_spec_version().as_str())
         );
         assert_eq!(config.terminal.color, "auto");
         assert!(config.terminal.emoji);
@@ -701,19 +702,40 @@ mod tests {
     }
 
     #[test]
+    fn container_configuration_and_data_paths_use_the_project_mounts() {
+        assert_eq!(
+            container_user_dir("config", true),
+            Some(PathBuf::from("/config/pkmgr"))
+        );
+        assert_eq!(
+            container_user_dir("data", true),
+            Some(PathBuf::from("/data/pkmgr"))
+        );
+        assert_eq!(container_user_dir("cache", true), None);
+        assert_eq!(container_user_dir("config", false), None);
+    }
+
+    #[test]
     fn config_serialization_round_trips_defaults() {
         let config = Config::default();
         let serialized = toml::to_string(&config).expect("config serializes");
         let parsed: Config = toml::from_str(&serialized).expect("config parses");
 
         assert_eq!(parsed.pkmgr.install_id, config.pkmgr.install_id);
-        assert_eq!(parsed.template_version, config.template_version);
+        assert_eq!(parsed.spec_version, config.spec_version);
         assert_eq!(parsed.terminal.color, config.terminal.color);
         assert_eq!(parsed.terminal.emoji, config.terminal.emoji);
         assert_eq!(parsed.defaults.theme, config.defaults.theme);
         assert_eq!(parsed.defaults.ui_mode, config.defaults.ui_mode);
         assert_eq!(parsed.paths.cache_dir, config.paths.cache_dir);
         assert_eq!(parsed.binary_sources.asset_preference.len(), 3);
+    }
+
+    #[test]
+    fn existing_configs_without_a_spec_version_do_not_receive_one() {
+        let mut config = Config::default();
+        preserve_missing_spec_version(&mut config, false);
+        assert_eq!(config.spec_version, None);
     }
 
     #[test]
@@ -731,18 +753,10 @@ mod tests {
     }
 
     #[test]
-    fn config_template_reset_threshold_is_inclusive_and_requires_a_version() {
-        assert!(template_version_is_stale(None));
-        assert!(template_version_is_stale(Some("202612301450")));
-        assert!(!template_version_is_stale(Some("202612301451")));
-        assert!(!template_version_is_stale(Some("202612301452")));
-    }
-
-    #[test]
     fn unknown_keys_are_removed_recursively_and_comments_are_retained() {
         let content = format!(
-            "# user note\ntemplate_version = \"{}\"\nunknown_root = true\n\n[terminal]\n# color preference\ncolor = \"auto\"\nemoji = true\nunknown_nested = 4\n",
-            crate::core::build_info::TEMPLATE_VERSION
+            "# user note\nspec_version = {:?}\nunknown_root = true\n\n[terminal]\n# color preference\ncolor = \"auto\"\nemoji = true\nunknown_nested = 4\n",
+            crate::core::build_info::PKMGR_SPEC_VERSION
         );
         let mut document = content
             .parse::<toml_edit::DocumentMut>()

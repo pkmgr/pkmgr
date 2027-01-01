@@ -1,5 +1,11 @@
 # Project-Specific Technical Contracts
 
+## App reset
+
+app_reset: true
+reset_cutoff: 202612312135
+set_by: specification
+
 ## Date and Time Formatting
 
 - The Rust date and time library is Jiff, declared in `Cargo.toml`.

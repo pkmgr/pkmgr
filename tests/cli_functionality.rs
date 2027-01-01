@@ -45,7 +45,11 @@ fn invalid_configuration_returns_78_and_reports_the_error_on_stderr() {
         .join(pkmgr::core::build_info::INTERNAL_ORG)
         .join(pkmgr::core::build_info::INTERNAL_NAME);
     std::fs::create_dir_all(&config_dir).expect("create isolated config directory");
-    std::fs::write(config_dir.join("config.toml"), "defaults = [\n").expect("write invalid config");
+    let config = format!(
+        "spec_version = {:?}\ndefaults = [\n",
+        pkmgr::core::build_info::startup_spec_version()
+    );
+    std::fs::write(config_dir.join("config.toml"), config).expect("write invalid config");
 
     let output = Command::new(env!("CARGO_BIN_EXE_pkmgr"))
         .args(["--ui", "cli", "about"])

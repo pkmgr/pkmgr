@@ -3,6 +3,7 @@ use crate::core::config::Config;
 use crate::ui::output::Output;
 use crate::ui::prompt::Prompt;
 use anyhow::{Context, Result, bail};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
@@ -643,6 +644,92 @@ impl ProfileManager {
             "domain.profiles.manager.profile.applied.successfully",
         ));
 
+        Ok(())
+    }
+
+    /// Compare a profile's supported package set with installed system packages and apply additions.
+    pub async fn sync(&self, name: &str, yes: bool, dry_run: bool) -> Result<()> {
+        let profile = Profile::load(name)?;
+        let platform = crate::core::platform::PlatformInfo::detect_async().await?;
+        let package_manager = crate::managers::PackageManagerFactory::create(&platform)?;
+        if !package_manager.is_available().await {
+            bail!(
+                "Detected package manager '{}' is unavailable",
+                package_manager.name()
+            );
+        }
+        validate_profile_for_apply(&profile, Some(package_manager.name()))?;
+
+        let desired = profile
+            .packages
+            .system
+            .iter()
+            .map(|package| package.name.clone())
+            .collect::<BTreeSet<_>>();
+        let installed = package_manager
+            .list_installed()
+            .await?
+            .into_iter()
+            .map(|package| package.name.to_ascii_lowercase())
+            .collect::<BTreeSet<_>>();
+        let additions = desired
+            .iter()
+            .filter(|name| !installed.contains(&name.to_ascii_lowercase()))
+            .cloned()
+            .collect::<Vec<_>>();
+        let rows = desired
+            .iter()
+            .map(|name| {
+                vec![
+                    name.clone(),
+                    crate::common::i18n::text(if installed.contains(&name.to_ascii_lowercase()) {
+                        "commands.profile.sync.present"
+                    } else {
+                        "commands.profile.sync.install"
+                    }),
+                ]
+            })
+            .collect::<Vec<_>>();
+        self.output.print_header(&crate::common::i18n::text_with(
+            "commands.profile.sync.header",
+            &[("name", name)],
+        ));
+        if rows.is_empty() {
+            self.output
+                .info(&crate::common::i18n::text("commands.profile.sync.empty"));
+            return Ok(());
+        }
+        self.output.print_table(
+            &[
+                &crate::common::i18n::text("commands.profile.sync.package"),
+                &crate::common::i18n::text("commands.profile.sync.action"),
+            ],
+            &rows,
+        );
+        if additions.is_empty() {
+            self.output
+                .info(&crate::common::i18n::text("commands.profile.sync.current"));
+            return Ok(());
+        }
+        if dry_run {
+            return Ok(());
+        }
+        if !yes
+            && !self
+                .prompt
+                .confirm(&crate::common::i18n::text("commands.profile.sync.confirm"))?
+        {
+            self.output
+                .info(&crate::common::i18n::text("commands.profile.cancelled"));
+            return Ok(());
+        }
+        let result = package_manager.install(&additions).await?;
+        if !result.success {
+            bail!("{}", result.message);
+        }
+        self.output.success(&crate::common::i18n::text(
+            "commands.profile.sync.completed",
+        ));
         Ok(())
     }
 }

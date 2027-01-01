@@ -8,8 +8,10 @@ use crate::ui::output::{Output, OutputFormat};
 pub mod about;
 pub mod binary;
 pub mod cache;
+pub mod capabilities;
 pub mod config;
 pub mod doctor;
+pub mod history;
 pub mod info;
 pub mod install;
 pub mod iso;
@@ -19,6 +21,7 @@ pub mod profile;
 pub mod recovery;
 pub mod remove;
 pub mod repos;
+pub mod restore;
 pub mod scope;
 pub mod search;
 pub mod shell;
@@ -27,6 +30,7 @@ pub mod update;
 pub mod usb;
 pub mod whatis;
 pub mod where_pkg;
+pub mod why;
 
 pub fn localize_help(command: &mut clap::Command, key_path: &str) {
     let mut localized = command.clone();
@@ -489,6 +493,53 @@ pub enum Commands {
         packages: Option<Vec<String>>,
     },
 
+    /// Search package snapshots or compare two snapshots
+    History {
+        /// Search package names, versions, managers, sources, and operations
+        query: Option<String>,
+        /// Limit results to a package name
+        #[arg(long)]
+        package: Option<String>,
+        /// Limit results to a manager or source
+        #[arg(long)]
+        source: Option<String>,
+        /// Include snapshots at or after this timestamp
+        #[arg(long)]
+        since: Option<String>,
+        /// Include snapshots at or before this timestamp
+        #[arg(long)]
+        until: Option<String>,
+        #[command(subcommand)]
+        action: Option<history::HistoryAction>,
+    },
+
+    /// Restore package state from a recorded snapshot
+    Restore {
+        /// Snapshot ordinal or timestamp; defaults to the newest snapshot
+        snapshot: Option<String>,
+        /// Restore only the named package; may be repeated
+        #[arg(long = "package", action = clap::ArgAction::Append)]
+        packages: Vec<String>,
+    },
+
+    /// Explain why a package is installed
+    Why {
+        /// Package name
+        package: String,
+        /// Show installed packages that depend on this package
+        #[arg(
+            long,
+            num_args = 0..=1,
+            default_missing_value = "true",
+            default_value = "false",
+            value_parser = parse_boolean_argument
+        )]
+        reverse: bool,
+    },
+
+    /// Show package operations supported by this platform and installed managers
+    Capabilities,
+
     /// Search system package manager
     #[command(alias = "s")]
     Search {
@@ -629,11 +680,34 @@ pub async fn execute(cli: Cli, config: Config, output: Output) -> Result<()> {
         None => return Ok(()), // Should not happen due to check in main
     };
 
-    match command {
+    let capture = if let Some((name, target)) = tracked_operation(&command, cli.dry_run) {
+        Some(crate::history::runtime::OperationCapture::begin(&config, name, target).await?)
+    } else {
+        None
+    };
+
+    let result = match command {
         Commands::About => about::execute_about(&output),
         Commands::Install { packages } => install::execute(packages, &cli, &config, &output).await,
         Commands::Remove { packages } => remove::execute(packages, &cli, &config, &output).await,
         Commands::Update { packages } => update::execute(packages, &cli, &config, &output).await,
+        Commands::History {
+            query,
+            package,
+            source,
+            since,
+            until,
+            action,
+        } => history::execute(
+            query, package, source, since, until, action, &config, &output,
+        ),
+        Commands::Restore { snapshot, packages } => {
+            restore::execute(snapshot, packages, &cli, &config, &output).await
+        }
+        Commands::Why { package, reverse } => {
+            why::execute(package, reverse, &config, &output).await
+        }
+        Commands::Capabilities => capabilities::execute(&output).await,
         Commands::Search { query } => search::execute(query, &cli, &config, &output).await,
         Commands::List { list_type } => list::execute(list_type, &cli, &config, &output).await,
         Commands::Info { package } => info::execute(package, &cli, &config, &output).await,
@@ -704,7 +778,76 @@ pub async fn execute(cli: Cli, config: Config, output: Output) -> Result<()> {
             }
             Ok(())
         }
+    };
+
+    if let Some(capture) = capture {
+        let finish_result = capture.finish(&result);
+        if let Err(finish_error) = finish_result {
+            return Err(match result {
+                Ok(()) => finish_error,
+                Err(operation_error) => operation_error.context(format!(
+                    "failed to record package operation result: {finish_error}"
+                )),
+            });
+        }
     }
+    result
+}
+
+fn tracked_operation(command: &Commands, dry_run: bool) -> Option<(&'static str, Option<String>)> {
+    match command {
+        Commands::Install { packages } if !packages.is_empty() => {
+            Some(("install", Some(packages.join(" "))))
+        }
+        Commands::Remove { packages } if !packages.is_empty() => {
+            Some(("remove", Some(packages.join(" "))))
+        }
+        Commands::Update { packages } if !dry_run => {
+            Some(("update", packages.as_ref().map(|items| items.join(" "))))
+        }
+        Commands::Profile(profile::ProfileCommands::Apply { name, .. }) => {
+            Some(("profile_apply", Some(name.clone())))
+        }
+        Commands::Profile(profile::ProfileCommands::Sync { name }) if !dry_run => {
+            Some(("profile_sync", Some(name.clone())))
+        }
+        Commands::Restore { snapshot, packages } if !dry_run => Some((
+            "restore",
+            Some(format!(
+                "{}{}",
+                snapshot.as_deref().unwrap_or("latest"),
+                if packages.is_empty() {
+                    String::new()
+                } else {
+                    format!(" {}", packages.join(" "))
+                }
+            )),
+        )),
+        Commands::Tools(tools::ToolsCommands::Install { names, .. }) if !names.is_empty() => {
+            Some(("tool_install", Some(names.join(" "))))
+        }
+        Commands::Tools(tools::ToolsCommands::Update { name }) => {
+            Some(("tool_update", name.clone()))
+        }
+        Commands::Tools(tools::ToolsCommands::Remove { name }) => {
+            Some(("tool_remove", Some(name.clone())))
+        }
+        Commands::Binary(binary::BinaryCommands::Install { repo }) => {
+            Some(("binary_install", Some(repo.clone())))
+        }
+        Commands::Binary(binary::BinaryCommands::Update { name }) => {
+            Some(("binary_update", name.clone()))
+        }
+        Commands::Binary(binary::BinaryCommands::Remove { name }) => {
+            Some(("binary_remove", Some(name.clone())))
+        }
+        _ => None,
+    }
+}
+
+fn parse_boolean_argument(value: &str) -> Result<bool, String> {
+    crate::core::boolean::parse(value)
+        .ok_or_else(|| format!("unrecognized boolean value {value:?}"))
 }
 
 #[cfg(test)]

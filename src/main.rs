@@ -90,7 +90,9 @@ fn application_exit_code(error: &anyhow::Error) -> u8 {
     if error.downcast_ref::<CliParseError>().is_some() {
         return 2;
     }
-    if error.downcast_ref::<toml::de::Error>().is_some() {
+    if error.downcast_ref::<toml::de::Error>().is_some()
+        || error.downcast_ref::<toml_edit::TomlError>().is_some()
+    {
         return 78;
     }
     if error.downcast_ref::<serde_json::Error>().is_some() {
@@ -201,6 +203,16 @@ async fn wait_for_shutdown_signal() -> Result<()> {
 }
 
 async fn run() -> Result<()> {
+    let args: Vec<OsString> = env::args_os().collect();
+    let _instance_lock = if !startup_reset_is_skipped(&args) {
+        let instance_lock = pkmgr::core::app_reset::run_startup_reset()?;
+        let data_dir = pkmgr::core::config::Config::default().get_data_dir()?;
+        pkmgr::core::migrations::run(&data_dir, None)?;
+        Some(instance_lock)
+    } else {
+        None
+    };
+
     // Get the command name from argv[0] for symlink detection
     let program_name = env::args()
         .next()
@@ -215,7 +227,6 @@ async fn run() -> Result<()> {
 
     // Check if we were called as a language command (symlink)
     let detector = SymlinkDetector::new();
-    let args: Vec<OsString> = env::args_os().collect();
     let is_universal_option = args.iter().skip(1).any(|arg| {
         matches!(
             arg.to_str(),
@@ -415,14 +426,28 @@ async fn run() -> Result<()> {
     result
 }
 
+fn startup_reset_is_skipped(args: &[OsString]) -> bool {
+    if env::var_os("COMPLETE").is_some() {
+        return true;
+    }
+    args.iter()
+        .skip(1)
+        .any(|arg| matches!(arg.to_str(), Some("--help" | "-h" | "--version" | "-v")))
+        || args.windows(2).any(|pair| {
+            matches!(pair[0].to_str(), Some("shell" | "--shell"))
+                && pair[1].to_str() == Some("completions")
+        })
+}
+
 #[cfg(test)]
 mod tests {
+    use std::ffi::OsString;
     use std::sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
     };
 
-    use super::{application_exit_code, select_operation};
+    use super::{application_exit_code, select_operation, startup_reset_is_skipped};
     use pkmgr::utils::http_client;
 
     fn install_tls_provider() {
@@ -432,6 +457,26 @@ mod tests {
                 .install_default()
                 .expect("install AWS-LC TLS provider for binary tests");
         });
+    }
+
+    #[test]
+    fn help_version_and_shell_completion_skip_startup_reset() {
+        for args in [
+            vec!["pkmgr", "--help"],
+            vec!["pkmgr", "config", "--help"],
+            vec!["pkmgr", "--version"],
+            vec!["pkmgr", "shell", "completions", "bash"],
+            vec!["pkmgr", "--shell", "completions", "fish"],
+        ] {
+            let args = args.into_iter().map(OsString::from).collect::<Vec<_>>();
+            assert!(startup_reset_is_skipped(&args), "{args:?}");
+        }
+
+        let args = ["pkmgr", "list"]
+            .into_iter()
+            .map(OsString::from)
+            .collect::<Vec<_>>();
+        assert!(!startup_reset_is_skipped(&args));
     }
 
     #[test]

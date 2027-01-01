@@ -1611,6 +1611,33 @@ DEALINGS IN THE SOFTWARE.
 - uuid 1.30.0 (https://github.com/uuid-rs/uuid)
 ## MIT License
 
+Copyright (c) 2014 The rusqlite developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+### Used by
+
+- libsqlite3-sys 0.41.0 (https://github.com/rusqlite/rusqlite)
+- rusqlite 0.44.0 (https://github.com/rusqlite/rusqlite)
+## MIT License
+
 Copyright (c) 2014-2026 Alex Crichton
 
 Permission is hereby granted, free of charge, to any
@@ -1768,6 +1795,32 @@ DEALINGS IN THE SOFTWARE.
 - is_executable 1.0.6 (https://github.com/fitzgen/is_executable)
 - unicode-segmentation 1.14.0 (https://github.com/unicode-rs/unicode-segmentation)
 - unicode-width 0.2.3 (https://github.com/unicode-rs/unicode-width)
+## MIT License
+
+Copyright (c) 2015 The rust-openssl-verify Developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+### Used by
+
+- fallible-iterator 0.3.0 (https://github.com/sfackler/rust-fallible-iterator)
 ## MIT License
 
 Copyright (c) 2015 fangyuanziti
@@ -2053,6 +2106,32 @@ DEALINGS IN THE SOFTWARE.
 - rustc_version 0.4.1 (https://github.com/djc/rustc-version-rs)
 ## MIT License
 
+Copyright (c) 2016 The fallible-streaming-iterator Developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+### Used by
+
+- fallible-streaming-iterator 0.1.9 (https://github.com/sfackler/fallible-streaming-iterator)
+## MIT License
+
 Copyright (c) 2016 Tomasz Miąsko
 
 Permission is hereby granted, free of charge, to any
@@ -2263,6 +2342,39 @@ SOFTWARE.
 ### Used by
 
 - memoffset 0.9.1 (https://github.com/Gilnaa/memoffset)
+## MIT License
+
+Copyright (c) 2017 Jim McGrath
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+
+### Used by
+
+- vcpkg 0.2.15 (https://github.com/mcgoo/vcpkg-rs)
 ## MIT License
 
 Copyright (c) 2017 Redox OS Developers
@@ -3222,9 +3334,9 @@ DEALINGS IN THE SOFTWARE.
 
 ### Used by
 
-- zbus 6.11.1 (https://github.com/z-galaxy/zbus/)
-- zbus_macros 6.11.1 (https://github.com/z-galaxy/zbus/)
-- zbus_utils 6.2.2 (https://github.com/z-galaxy/zbus/)
+- zbus 6.12.0 (https://github.com/z-galaxy/zbus/)
+- zbus_macros 6.12.0 (https://github.com/z-galaxy/zbus/)
+- zbus_utils 6.3.0 (https://github.com/z-galaxy/zbus/)
 ## MIT License
 
 Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
@@ -3799,6 +3911,34 @@ SOFTWARE.
 
 MIT License
 
+Copyright (c) 2024 Spxg
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+### Used by
+
+- sqlite-wasm-rs 0.7.1 (https://github.com/Spxg/sqlite-wasm-rs)
+## MIT License
+
+MIT License
+
 Copyright (c) 2025 rutrum
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -3851,12 +3991,14 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 - include_dir_macros 0.7.4 (https://github.com/Michael-F-Bryan/include_dir)
 - r-efi 7.2.0 (https://github.com/r-efi/r-efi)
 - rcgen 0.13.2 (https://github.com/rustls/rcgen)
+- rsqlite-vfs 0.2.0 (https://github.com/Spxg/sqlite-wasm-rs)
 - winapi-i686-pc-windows-gnu 0.4.0 (https://github.com/retep998/winapi-rs)
 - winapi-x86_64-pc-windows-gnu 0.4.0 (https://github.com/retep998/winapi-rs)
 - windows-link 0.101.0 (https://github.com/microsoft/windows-rs)
 - windows-link 0.2.1 (https://github.com/microsoft/windows-rs)
 - windows-sys 0.101.0 (https://github.com/microsoft/windows-rs)
 - windows-sys 0.48.0 (https://github.com/microsoft/windows-rs)
+- windows-sys 0.52.0 (https://github.com/microsoft/windows-rs)
 - windows-sys 0.59.0 (https://github.com/microsoft/windows-rs)
 - windows-sys 0.61.2 (https://github.com/microsoft/windows-rs)
 - windows-targets 0.48.5 (https://github.com/microsoft/windows-rs)
@@ -4646,6 +4788,38 @@ SOFTWARE.
 ### Used by
 
 - generic-array 0.14.7 (https://github.com/fizyk20/generic-array.git)
+## MIT License
+
+This work is derived in part from the `linked-hash-map` crate, Copyright (c)
+2015 The Rust Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+### Used by
+
+- hashlink 0.12.3 (https://github.com/djc/hashlink)
 ## Mozilla Public License 2.0
 
 Mozilla Public License Version 2.0
@@ -5168,4 +5342,29 @@ freely, subject to the following restrictions:
 ### Used by
 
 - zlib-rs 0.6.10 (https://github.com/trifectatechfoundation/zlib-rs)
+## zlib License
+
+Copyright (c) 2024 Orson Peters
+
+This software is provided 'as-is', without any express or implied warranty. In
+no event will the authors be held liable for any damages arising from the use of
+this software.
+
+Permission is granted to anyone to use this software for any purpose, including
+commercial applications, and to alter it and redistribute it freely, subject to
+the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim
+    that you wrote the original software. If you use this software in a product,
+    an acknowledgment in the product documentation would be appreciated but is
+    not required.
+
+2. Altered source versions must be plainly marked as such, and must not be
+    misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
+
+### Used by
+
+- foldhash 0.2.0 (https://github.com/orlp/foldhash)
 <!-- END GENERATED: third-party crate attributions -->

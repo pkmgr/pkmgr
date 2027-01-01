@@ -1,3 +1,4 @@
+use include_dir::{Dir, include_dir};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::OnceLock;
@@ -7,6 +8,7 @@ const SUPPORTED_LANGUAGES: [&str; 17] = [
     "zh",
 ];
 
+static EMBEDDED_LOCALES: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/src/common/i18n/locales");
 static CATALOGS: OnceLock<HashMap<&'static str, Value>> = OnceLock::new();
 
 pub fn current_language() -> &'static str {
@@ -187,7 +189,11 @@ fn catalogs() -> &'static HashMap<&'static str, Value> {
         SUPPORTED_LANGUAGES
             .iter()
             .map(|language| {
-                let source = crate::data::embedded_text(&format!("locales/{language}.json"));
+                let path = format!("{language}.json");
+                let source = EMBEDDED_LOCALES
+                    .get_file(&path)
+                    .and_then(|file| file.contents_utf8())
+                    .unwrap_or_else(|| panic!("missing or invalid embedded locale: {path}"));
                 let catalog: Value = serde_json::from_str(source).unwrap_or_else(|error| {
                     panic!("embedded {language} catalog is invalid: {error}")
                 });

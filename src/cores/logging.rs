@@ -495,7 +495,7 @@ fn parse_level(value: &str) -> Result<LevelFilter> {
     }
 }
 
-fn platform_log_dir() -> Result<PathBuf> {
+pub(crate) fn platform_log_dir() -> Result<PathBuf> {
     let org = crate::core::build_info::INTERNAL_ORG;
     let name = crate::core::build_info::INTERNAL_NAME;
     #[cfg(target_os = "macos")]

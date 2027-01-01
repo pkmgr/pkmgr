@@ -94,6 +94,8 @@ Use `pkmgr --help` and a command's `--help` option to see the flags and actions
 available in the installed version. Global options include `--dry-run`,
 `--explain`, `--yes`, `--user`, `--global`, `--quiet`, `--verbose`,
 `--format table|json|plain`, and `--ui gui|tui|cli`.
+The full command and flag reference is also available in the
+[pkmgr(1) manual](src/data/man/1/pkmgr.1).
 
 ## TUI and CLI behavior
 
@@ -139,7 +141,8 @@ On first run, pkmgr creates a TOML configuration file in the per-user
 configuration directory. Configuration, data, logs, and cache are kept in
 separate per-user locations under the stable `pkmgr/pkmgr` application
 identity. Native system package state remains managed by the operating system's
-package manager.
+package manager. In container images, configuration and data use `/config/pkmgr`
+and `/data/pkmgr`.
 
 The default configuration controls installation preference, language version
 defaults, UI mode, output style, log level and rotation, network retries,
@@ -151,6 +154,23 @@ saved settings. `pkmgr config theme` opens a selector for dark, light, or
 automatic mode and saves the choice for future runs. Theme defaults to dark;
 automatic mode follows the freedesktop portal preference on Linux and BSD, the
 personalization setting on Windows, and the interface style on macOS.
+
+Configuration is not migrated between releases. When a setting is renamed or
+its format changes, reconfigure it with the current setting name; unknown
+configuration keys are removed when the file loads, with a `.bak` copy kept
+beside the file.
+
+This release resets pkmgr state once when the saved specification version is older
+than the reset cutoff. It deletes the contents of pkmgr's configuration, data,
+cache, and log directories, including saved settings, managed metadata, caches,
+backup data within those directories, and non-audit logs. It keeps any `ssl/`,
+`tor/`, and `i2p/` directories, the audit log when present, and the updater's
+previous binary copy beside the installed executable. The reset makes no
+backup, and there is no backup to restore. Native package-manager state and
+files in the configured install directory are not part of this reset. A custom
+data or cache path outside pkmgr's app-owned path is left untouched and named
+in one warning. If an updater backup of the previous binary is present beside
+the installed executable, it is kept and a warning names both versions.
 
 Profiles can be imported from local JSON or TOML files and applied with
 `pkmgr profile apply`. pkmgr does not execute shell commands stored in a
@@ -181,8 +201,6 @@ Environment variables that affect runtime behavior:
   the config file and built-in defaults.
 - `PKMGR_UI_MODE`: select `auto`, `gui`, `tui`, or `cli`; `--ui` takes
   precedence, followed by `defaults.ui_mode` and then this variable.
-- `PKMGR_COLOR`: compatibility alias for
-  `PKMGR_CONFIG__DEFAULTS__COLOR_OUTPUT`; `--color` takes precedence.
 - `NO_COLOR`: any non-empty value disables ANSI color and emoji output.
 - `TERM=dumb` and truthy `CI` values: prevent automatic selection of
   color-dependent interactive terminal behavior.

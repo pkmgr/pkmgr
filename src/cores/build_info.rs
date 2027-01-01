@@ -1,7 +1,12 @@
 use jiff::Timestamp;
 
 pub const VERSION: &str = env!("APP_VERSION");
-pub const TEMPLATE_VERSION: &str = env!("APP_TEMPLATE_VERSION");
+pub const PKMGR_SPEC_VERSION: &str = env!("PKMGR_SPEC_VERSION");
+pub const APP_RESET: bool = app_reset_value(env!("APP_RESET"));
+pub const APP_RESET_CUTOFF: &str = env!("APP_RESET_CUTOFF");
+pub const APP_BASE_RESET_CUTOFF: &str = env!("APP_BASE_RESET_CUTOFF");
+pub const APP_SPEC_RESET_CUTOFF: &str = env!("APP_SPEC_RESET_CUTOFF");
+pub const APP_RESET_FLOOR: &str = env!("APP_RESET_FLOOR");
 pub const COMMIT_ID: &str = env!("APP_COMMIT_ID");
 pub const BUILD_EPOCH: i64 = match option_env!("APP_BUILD_EPOCH") {
     Some(value) => match parse_epoch(value) {
@@ -13,6 +18,37 @@ pub const BUILD_EPOCH: i64 = match option_env!("APP_BUILD_EPOCH") {
 pub const OFFICIAL_SITE: &str = env!("APP_OFFICIAL_SITE");
 pub const INTERNAL_NAME: &str = env!("APP_INTERNAL_NAME");
 pub const INTERNAL_ORG: &str = env!("APP_INTERNAL_ORG");
+
+pub fn reset_cutoff_in_force() -> &'static str {
+    if !APP_RESET && !APP_RESET_FLOOR.is_empty() {
+        APP_RESET_FLOOR
+    } else if APP_RESET && timestamp_reached(APP_RESET_CUTOFF) {
+        APP_RESET_CUTOFF
+    } else {
+        APP_BASE_RESET_CUTOFF
+    }
+}
+
+pub fn startup_spec_version() -> String {
+    let mut version = PKMGR_SPEC_VERSION.to_owned();
+    if APP_RESET && !APP_SPEC_RESET_CUTOFF.is_empty() && timestamp_reached(APP_SPEC_RESET_CUTOFF) {
+        version = version.max(APP_SPEC_RESET_CUTOFF.to_owned());
+    }
+    version.max(APP_RESET_FLOOR.to_owned())
+}
+
+pub const fn reset_enabled() -> bool {
+    APP_RESET || !APP_RESET_FLOOR.is_empty()
+}
+
+fn timestamp_reached(value: &str) -> bool {
+    Timestamp::now().strftime("%Y%m%d%H%M").to_string().as_str() >= value
+}
+
+const fn app_reset_value(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    bytes.len() == 4 && bytes[0] == b't' && bytes[1] == b'r' && bytes[2] == b'u' && bytes[3] == b'e'
+}
 
 const fn parse_epoch(value: &str) -> Option<i64> {
     let bytes = value.as_bytes();

@@ -1,6 +1,52 @@
 use serde_json::Value;
 
 #[test]
+fn man_page_includes_every_visible_cli_command_and_flag() {
+    use clap::CommandFactory;
+
+    fn check_command(command: &clap::Command, path: &mut Vec<String>, manual: &str) {
+        if command.get_name() == "help" {
+            return;
+        }
+        let section = if path.is_empty() {
+            "pkmgr".to_owned()
+        } else {
+            format!("pkmgr {}", path.join(" "))
+        };
+        assert!(
+            manual.contains(&format!(".SS {section}\n")),
+            "man page is missing command section {section}"
+        );
+        for argument in command
+            .get_arguments()
+            .filter(|argument| !argument.is_hide_set())
+        {
+            if let Some(long) = argument.get_long() {
+                assert!(
+                    manual.contains(&format!("--{long}")),
+                    "man page is missing --{long} for {section}"
+                );
+            }
+            if let Some(short) = argument.get_short() {
+                assert!(
+                    manual.contains(&format!("-{short}")),
+                    "man page is missing -{short} for {section}"
+                );
+            }
+        }
+        for child in command.get_subcommands() {
+            path.push(child.get_name().to_owned());
+            check_command(child, path, manual);
+            path.pop();
+        }
+    }
+
+    let manual = include_str!("../src/data/man/1/pkmgr.1");
+    let command = pkmgr::commands::Cli::command().version(pkmgr::core::build_info::VERSION);
+    check_command(&command, &mut Vec::new(), manual);
+}
+
+#[test]
 fn cargo_metadata_keeps_the_unspecified_official_site_empty() {
     let manifest = include_str!("../Cargo.toml");
     assert!(
@@ -15,6 +61,159 @@ fn official_site_uses_only_the_first_site_file_line() {
     assert!(
         build_script.contains("site.lines().next().unwrap_or(\"\").trim()"),
         "site.txt metadata must use its first line, matching the project specification"
+    );
+}
+
+#[test]
+fn legacy_color_environment_variable_is_not_supported() {
+    let legacy_environment_variable = "PKMGR_COLOR";
+    for (file, contents) in [
+        ("AUDIT.AI.md", include_str!("../AUDIT.AI.md")),
+        ("README.md", include_str!("../README.md")),
+        (
+            "src/cores/config.rs",
+            include_str!("../src/cores/config.rs"),
+        ),
+        ("src/ui/output.rs", include_str!("../src/ui/output.rs")),
+    ] {
+        assert!(
+            !contents.contains(legacy_environment_variable),
+            "{file} must not preserve the legacy color environment alias"
+        );
+    }
+}
+
+fn spec_app_reset(spec: &str) -> bool {
+    let mut in_section = false;
+    let mut in_fence = false;
+    let mut values = Vec::new();
+    for line in spec.lines() {
+        if line.trim_start().starts_with("```") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        if line.starts_with("## ") {
+            if in_section {
+                break;
+            }
+            in_section = line.trim() == "## App reset";
+            continue;
+        }
+        if !in_section || line.trim_start().starts_with('#') {
+            continue;
+        }
+        if let Some((key, value)) = line.split_once(':')
+            && key.trim() == "app_reset"
+        {
+            values.push(value.trim().to_ascii_lowercase());
+        }
+    }
+    let Some(value) = values.first() else {
+        return false;
+    };
+    values.iter().all(|candidate| candidate == value)
+        && pkmgr::core::boolean::parse(value) == Some(true)
+}
+
+#[test]
+fn app_reset_build_setting_matches_the_user_spec_override() {
+    let spec = include_str!("../SPEC.md");
+    let ai_cutoff = include_str!("../AI.md")
+        .lines()
+        .find(|line| line.contains("**The reset cutoff** is `"))
+        .and_then(|line| line.split("**The reset cutoff** is `").nth(1))
+        .and_then(|value| value.get(..12))
+        .expect("AI.md declares a reset cutoff");
+    let spec_cutoff = spec
+        .lines()
+        .find_map(|line| {
+            let (key, value) = line.split_once(':')?;
+            (key.trim() == "reset_cutoff").then(|| value.trim())
+        })
+        .unwrap_or(ai_cutoff);
+    let expected_cutoff = [ai_cutoff, spec_cutoff]
+        .into_iter()
+        .max()
+        .expect("reset cutoff candidates exist");
+    assert_eq!(pkmgr::core::build_info::APP_RESET, spec_app_reset(spec));
+    assert_eq!(pkmgr::core::build_info::APP_RESET_CUTOFF, expected_cutoff);
+    let title_version = include_str!("../AI.md")
+        .lines()
+        .next()
+        .and_then(|line| line.rsplit_once(" - 0.0."))
+        .map(|(_, version)| version)
+        .expect("AI.md title contains a specification version");
+    assert_eq!(pkmgr::core::build_info::PKMGR_SPEC_VERSION, title_version);
+    assert_eq!(
+        pkmgr::core::build_info::APP_SPEC_RESET_CUTOFF,
+        spec.lines()
+            .find_map(|line| {
+                let (key, value) = line.split_once(':')?;
+                (key.trim() == "reset_cutoff").then(|| value.trim())
+            })
+            .unwrap_or("")
+    );
+    assert_eq!(
+        pkmgr::core::build_info::APP_RESET_FLOOR,
+        spec.lines()
+            .find_map(|line| {
+                let (key, value) = line.split_once(':')?;
+                (key.trim() == "reset_floor").then(|| value.trim())
+            })
+            .unwrap_or("")
+    );
+}
+
+#[test]
+fn app_reset_is_gated_before_cli_startup_processing() {
+    let main = include_str!("../src/main.rs");
+    let startup = main
+        .split_once("async fn run() -> Result<()> {")
+        .expect("application startup function exists")
+        .1;
+    let gate = startup
+        .find("startup_reset_is_skipped(&args)")
+        .expect("non-work startup paths skip reset");
+    let reset = startup
+        .find("app_reset::run_startup_reset()")
+        .expect("startup reset is invoked for work commands");
+    let arguments = startup
+        .find("let program_name")
+        .expect("startup argument processing exists");
+    assert!(
+        gate < reset,
+        "reset must be gated before startup processing"
+    );
+    assert!(reset < arguments, "work reset runs before CLI processing");
+}
+
+#[test]
+fn locale_catalogs_are_stored_in_the_i18n_package() {
+    let languages = [
+        "ar", "be", "bn", "de", "en", "es", "fa", "fr", "it", "ja", "ko", "pl", "pt", "ru", "th",
+        "uk", "zh",
+    ];
+    for language in languages {
+        assert!(
+            std::path::Path::new("src/common/i18n/locales")
+                .join(format!("{language}.json"))
+                .is_file(),
+            "locale catalog {language} must live with the i18n package"
+        );
+    }
+    assert!(!std::path::Path::new("src/data/locales").exists());
+}
+
+#[test]
+fn binary_state_uses_only_the_current_plural_install_path_field() {
+    let implementation = include_str!("../src/commands/binary.rs");
+    let legacy_field = format!("\"{}_{}\"", "installed", "path");
+    assert!(
+        !implementation.contains(&legacy_field),
+        "binary records must not read or write the legacy singular path field"
     );
 }
 
@@ -351,9 +550,11 @@ fn makefile_exposes_only_the_specified_targets() {
 
     assert_eq!(
         targets,
-        ["build", "clean", "docker", "help", "release", "test"]
-            .into_iter()
-            .collect(),
+        [
+            "build", "clean", "docker", "help", "lint", "release", "test"
+        ]
+        .into_iter()
+        .collect(),
         "the Makefile target set must match AI.md PART 5"
     );
 }
@@ -375,7 +576,7 @@ fn macos_local_build_uses_zig() {
         .split_once("\nbuild:\n")
         .expect("Makefile must have a build target")
         .1
-        .split_once("\ntest:\n")
+        .split_once("\ntest: lint\n")
         .expect("build target ends before test")
         .0;
 
@@ -404,11 +605,15 @@ fn docker_target_loads_the_local_platform_image() {
 }
 
 #[test]
-fn docker_build_context_includes_the_ai_template_version_source() {
+fn docker_build_context_includes_the_ai_spec_version_source() {
     let dockerignore = include_str!("../.dockerignore");
     assert!(
         dockerignore.lines().any(|line| line.trim() == "!AI.md"),
-        "the Docker build context must include AI.md for template-version metadata"
+        "the Docker build context must include AI.md for specification-version metadata"
+    );
+    assert!(
+        dockerignore.lines().any(|line| line.trim() == "!SPEC.md"),
+        "Docker builds must include SPEC.md for the build-time reset setting"
     );
 }
 

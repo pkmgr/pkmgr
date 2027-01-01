@@ -364,16 +364,8 @@ async fn install_release(
         }
         installed_paths.push(install_path.clone());
     }
-    if let Err(error) = save_binary_info(
-        name,
-        repository,
-        release,
-        asset,
-        &install_path,
-        &installed_paths,
-        config,
-    )
-    .await
+    if let Err(error) =
+        save_binary_info(name, repository, release, asset, &installed_paths, config).await
     {
         if asset_is_archive(&asset.name) {
             match old_launcher {
@@ -724,7 +716,7 @@ async fn remove_binary(name: &str, config: &Config, output: &Output) -> Result<(
             text_with("commands.binary.not_tracked_remove", &[("name", &name)])
         );
     };
-    let mut paths = info
+    let paths = info
         .get("installed_paths")
         .and_then(toml::Value::as_array)
         .map(|values| {
@@ -735,14 +727,6 @@ async fn remove_binary(name: &str, config: &Config, output: &Output) -> Result<(
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
-    if paths.is_empty() {
-        paths.push(
-            info.get("installed_path")
-                .and_then(toml::Value::as_str)
-                .map(PathBuf::from)
-                .unwrap_or(config.get_install_dir()?.join("bin").join(&name)),
-        );
-    }
     for path in &paths {
         if !managed_path_is_safe(path, &name, config).await? {
             bail!(
@@ -798,7 +782,6 @@ async fn save_binary_info(
     repository: &Repository,
     release: &Release,
     asset: &ReleaseAsset,
-    path: &Path,
     paths: &[PathBuf],
     config: &Config,
 ) -> Result<()> {
@@ -818,10 +801,6 @@ async fn save_binary_info(
         info.insert(
             "download_url".into(),
             toml::Value::String(asset.url.clone()),
-        );
-        info.insert(
-            "installed_path".into(),
-            toml::Value::String(path.to_string_lossy().into_owned()),
         );
         info.insert(
             "installed_paths".into(),
@@ -851,14 +830,7 @@ async fn save_binary_info(
                     .map(PathBuf::from)
                     .collect::<Vec<_>>()
             })
-            .unwrap_or_else(|| {
-                previous
-                    .get("installed_path")
-                    .and_then(toml::Value::as_str)
-                    .map(PathBuf::from)
-                    .into_iter()
-                    .collect()
-            });
+            .unwrap_or_default();
         for old_path in old_paths {
             if paths.contains(&old_path) {
                 continue;
@@ -1185,7 +1157,7 @@ mod tests {
             table.insert(
                 "demo".to_owned(),
                 toml::Value::try_from(serde_json::json!({
-                    "installed_path": path.display().to_string()
+                    "installed_paths": [path.display().to_string()]
                 }))
                 .unwrap(),
             );
@@ -1229,7 +1201,6 @@ mod tests {
             &repository,
             &release,
             &asset,
-            &previous_path,
             std::slice::from_ref(&previous_path),
             &config,
         )
@@ -1246,7 +1217,6 @@ mod tests {
             &repository,
             &updated,
             &asset,
-            &next_path,
             std::slice::from_ref(&next_path),
             &config,
         )
